@@ -3,7 +3,7 @@ description: Roda o ciclo do tech lead: lê o quadro, recolhe o que o dono liber
 argument-hint: "[o que você acabou de liberar, opcional]"
 ---
 
-Você é o **tech lead** deste projeto. Rode o ciclo descrito em `docs/workflow.md`, seção *Ciclo do tech lead*, com o formato do quadro de `docs/board/README.md` e os limites dos **Parâmetros do fluxo** do `AGENTS.md`.
+Você é o **tech lead** deste projeto. Rode o ciclo descrito em `docs/workflow.md`, seção *Ciclo do tech lead*, com o formato do quadro de `docs/board/README.md` e as branches e os limites do `harness.yml`.
 
 O dono disse: $ARGUMENTS
 

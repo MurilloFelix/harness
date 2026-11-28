@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { computeColumn } from './column.js';
-import { readFlowParams } from './flow-params.js';
+import { loadConfig } from './config.js';
 import { parseFrontMatter } from './frontmatter.js';
 import { createGit } from './git.js';
 import { latestByBranch, listPullRequests } from './github.js';
@@ -15,11 +15,13 @@ const PLANS_DIR = 'docs/plans';
 export function openProject(dir) {
   const git = createGit(dir);
   const root = git.mainWorktree();
-  const params = readFlowParams(readText(path.join(root, 'AGENTS.md')));
+  const config = loadConfig(root);
+  const { params } = config;
   return {
     git,
     root,
     params,
+    config,
     cards: readCards(root),
     branches: git.localBranches([params.slicePrefix, params.fixPrefix]),
     worktrees: git.worktreesByBranch(),
@@ -48,7 +50,7 @@ export function findCard(project, id) {
 // Junta o quadro inteiro: cada card com a coluna calculada.
 export function loadBoard(dir, { useGitHub = true } = {}) {
   const project = openProject(dir);
-  const { root, params, cards } = project;
+  const { root, params, cards, config } = project;
   const pullRequests = useGitHub ? listPullRequests(root) : null;
   const prByBranch = pullRequests ? latestByBranch(pullRequests) : null;
   const doneIds = new Set(cards.filter((card) => card.coluna === 'feito').map((card) => card.id));
@@ -76,6 +78,7 @@ export function loadBoard(dir, { useGitHub = true } = {}) {
 
   const warnings = entries.filter((entry) => entry.warning).map((entry) => `#${entry.id}: ${entry.warning}`);
   if (pullRequests === null && useGitHub) warnings.unshift('gh indisponível: o estado dos PRs não foi conferido');
+  warnings.unshift(...config.warnings);
   warnings.push(...brokenDependencies(entries));
   return { root, params, cards: entries, capacity: capacity(entries, params), warnings };
 }

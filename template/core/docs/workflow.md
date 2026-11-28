@@ -2,14 +2,14 @@
 
 <!-- Arquivo do Harness (genérico). Não edite aqui: mude no Harness e atualize com `install.ps1 -Update`. O que é do projeto fica no AGENTS.md. -->
 
-Como este projeto é construído com agentes de IA e com o dono. Vale para qualquer agente (Claude, Codex...) e para humanos. O que é específico do projeto (comandos, ambiente, regras de código, limites do quadro) está no [`AGENTS.md`](../AGENTS.md), nas seções **Verificação**, **Formatação**, **Ambiente manual**, **Regras**, **Critérios obrigatórios** e **Parâmetros do fluxo**.
+Como este projeto é construído com agentes de IA e com o dono. Vale para qualquer agente (Claude, Codex...) e para humanos. O que é específico do projeto (comandos, ambiente, regras de código, limites do quadro) está no [`AGENTS.md`](../AGENTS.md), nas seções **Verificação**, **Formatação**, **Ambiente manual**, **Regras**, **Critérios obrigatórios** e **Arquivos comuns entre trilhas**; as branches e os limites do fluxo ficam no [`harness.yml`](../harness.yml).
 
 Em uma frase: o dono monta épicos e cards e libera os que quer; o tech lead puxa o que dá para fazer, leva cada card pelo fluxo (plano → crítica → implementação → verificação) e para em cada ponto que é do dono; quando o dono libera, o tech lead segue. A ideia é que, quando o dono quiser trabalhar, já exista algo esperando só por ele.
 
 ## Princípios
 
 1. **Um quadro, não uma fila.** O trabalho são [cards](board/README.md) agrupados em épicos. O que bloqueia de verdade é o `depende` de cada card; a ordem dentro de um épico orienta o dono ao liberar e priorizar. Cada card de fatia é **vertical**: pequeno, entregável sozinho, testado e usado.
-2. **Limite de trabalho em andamento.** Poucas trilhas implementando e poucos planos abertos ao mesmo tempo (**Parâmetros do fluxo**). Paralelizar ao máximo não é o objetivo; ter sempre algo pronto para o dono é.
+2. **Limite de trabalho em andamento.** Poucas trilhas implementando e poucos planos abertos ao mesmo tempo (`tracks` e `open_plans` do `harness.yml`). Paralelizar ao máximo não é o objetivo; ter sempre algo pronto para o dono é.
 3. **Abstração nasce no segundo uso, não no primeiro.** Nada de "já deixei preparado para o futuro".
 4. **Toda mudança de comportamento vem com teste.** Separe decisão de efeito: a lógica é código puro com teste unitário, e a chamada ao mundo externo (SO, rede, UI, hardware) é a parte mais fina possível. Quanto mais lógica fica testável, mais critérios viram **A** em vez de **M**.
 5. **Critérios antes do código.** Quem implementa não decide o que é "pronto" depois de ver o próprio código.
@@ -99,13 +99,13 @@ O tech lead trabalha em ciclos. Um ciclo começa quando o dono pede (`/ciclo`, "
    3. **Depois de qualquer merge na integração**, trazer a integração para cada branch com trilha ocupada (merge, nunca rebase), resolver os arquivos comuns, rodar a **Verificação**, commit e push. Se a fatia já tinha verificação `APROVADO` e o merge tocou algo que um critério cita, roda um `plan-verifier` novo, e o resumo avisa o dono que a checklist dela recomeça.
 4. **Avançar o que já começou**, do mais perto do fim para o mais longe:
    1. **Item aberto em *Para o agente*:** antes da aprovação do plano, revisar o plano e rodar nova crítica; depois, escrever uma *Emenda* (o dono aprova) ou mandar o `slice-implementer` corrigir e depois rodar um `plan-verifier` novo. Marcar `[x]` com *Resolvido em* só quando terminar. Pedido de descarte: fechar o PR, remover worktree e branch, e `coluna: descartado` no card, na integração.
-   2. **Verificação `REPROVADO`:** `slice-implementer` corrige o que ela aponta → `plan-verifier` novo. **`INCOMPLETO`:** não há o que o implementador corrigir: item em *Para o dono* com o motivo (ambiente, critério ambíguo, lacuna na checklist) e as opções. Para lacuna na checklist, a opção é uma *Emenda* com a instrução que falta. Passou do limite de rodadas de verificação (**Parâmetros do fluxo**) sem `APROVADO`: item em *Para o dono*.
+   2. **Verificação `REPROVADO`:** `slice-implementer` corrige o que ela aponta → `plan-verifier` novo. **`INCOMPLETO`:** não há o que o implementador corrigir: item em *Para o dono* com o motivo (ambiente, critério ambíguo, lacuna na checklist) e as opções. Para lacuna na checklist, a opção é uma *Emenda* com a instrução que falta. Passou do limite de rodadas de verificação (`verification_rounds` do `harness.yml`) sem `APROVADO`: item em *Para o dono*.
    3. **`Status: Implementado` sem verificação do último commit:** `plan-verifier`.
    4. **Verificação `APROVADO` sem PR:** `coluna: feito` no card (na branch), commit, push e PR. Com a checklist toda marcada e sem mudanças desde a verificação, o card fica em Com você: merge.
    5. **`Status: Em implementação`** (o implementador parou: a sessão caiu, ou ele escalou e o dono já respondeu): `slice-implementer` retoma de onde parou. Não precisa de trilha nova: a fatia já ocupa uma.
    6. **`Status: Aprovado` com trilha livre**, e sem conflito com as fatias que estão implementando (campo **Trilha** dos planos): trazer a integração para a branch, `Status: Em implementação (aprovado em AAAA-MM-DD)`, commit, push, `slice-implementer`. Ao voltar `CONCLUÍDA` → `Status: Implementado (aprovado em AAAA-MM-DD)`; `ESCALADO` → item em *Para o dono* com o relatório e as opções (o status fica `Em implementação`).
    7. **Card `correcao` com branch:** `slice-implementer` em modo correção → o tech lead roda a **Verificação** → `coluna: feito`, commit, push, PR.
-   8. **Plano em crítica:** próxima rodada do `plan-critic`, passando a ele a lista dos outros cards com branch e o que cada um toca (do *Desenho* de cada plano). Passou do limite de rodadas de crítica sem aprovar, contando desde a última resposta do dono: item em *Para o dono* explicando o impasse.
+   8. **Plano em crítica:** próxima rodada do `plan-critic`, passando a ele a lista dos outros cards com branch e o que cada um toca (do *Desenho* de cada plano). Passou do limite de rodadas de crítica (`critique_rounds` do `harness.yml`) sem aprovar, contando desde a última resposta do dono: item em *Para o dono* explicando o impasse.
 5. **Puxar do Start.** Na ordem de [`board/README.md`](board/README.md#card) (prioridade, depois `id`), pulando os bloqueados:
    - **fatia**, enquanto houver menos **planos abertos** (cards de fatia com branch e plano ainda não aprovado: planejando, em crítica, esperando o dono) do que o limite: branch a partir da integração atualizada, worktree, `plan.md` a partir do card (commit e push), e crítica até aprovar.
    - **correcao**, se houver trilha livre (não conta nos planos abertos): branch `fix/<id>-<slug>`, worktree, e o passo 4.7. Se a correção não couber em *Quando pular plano e crítica*, item em *Para o dono* propondo virar fatia.
@@ -124,7 +124,7 @@ O tech lead trabalha em ciclos. Um ciclo começa quando o dono pede (`/ciclo`, "
 
 Estrutura de pastas e o porquê em [`plans/README.md`](plans/README.md).
 
-1. **Branch e worktree.** A partir da integração **atualizada**, crie `slice/<id>-<slug>` (o `id` e o `slug` do card) num worktree próprio, na pasta dos worktrees (**Parâmetros do fluxo**). Spike, plano, crítica, código e verificação vão todos nela.
+1. **Branch e worktree.** A partir da integração **atualizada**, crie `slice/<id>-<slug>` (o `id` e o `slug` do card) num worktree próprio, na pasta dos worktrees (`worktrees_dir` do `harness.yml`). Spike, plano, crítica, código e verificação vão todos nela.
 2. **Spike (opcional).** Só quando o desenho depende de algo que só se descobre rodando. Ver [Spike](#spike).
 3. **Plano.** `docs/plans/<id>-<slug>/plan.md`, a partir de [`plans/_template.md`](plans/_template.md) e do card. O tech lead escreve; o que só o dono pode decidir vai em *Decisões para o dono* (ou, se travar o desenho, em `pendencias.md` antes de seguir), e tudo o que ele assumiu sem o dono dizer vai em *Inferências*, com a base e o que muda se estiver errado. O *Onde ler* aponta os trechos de código que os subagentes precisam, com arquivo e símbolo. Todo critério de aceite tem id e tipo:
    - **A (automático):** comando exato + resultado esperado; o verificador executa.
@@ -162,7 +162,7 @@ Uma **trilha** é um card **implementando**: uma fatia com `Status: Em implement
 
 ## Branches e pull requests
 
-Nomes padrão abaixo; o `AGENTS.md` (**Parâmetros do fluxo**) pode trocá-los.
+Nomes padrão abaixo; o `harness.yml` do projeto pode trocá-los.
 
 - **Integração (`dev`):** ninguém commita direto nela, **exceto o quadro** (`docs/board/`, `chore(quadro): ...`, pelo dono ou pelo tech lead). Todo PR vai para ela. O checkout principal do repositório fica nela; as fatias ficam nos worktrees.
 - **Estável (`main`):** só recebe a integração por um card `release`, que o dono põe em Start quando quiser (o tech lead pode criar um em Ideias quando um épico atinge o *pronto quando* ou muitos cards se acumulam). O tech lead abre o PR listando os cards feitos desde o último release e atualiza a lista a cada ciclo enquanto ele estiver aberto:

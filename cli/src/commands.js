@@ -3,6 +3,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { findCard, loadBoard, locateSlice, openProject } from './board.js';
 import { formatBoard, startOrder } from './format.js';
+import { CONFIG_FILE, configKeys } from './config.js';
 import { createGit } from './git.js';
 import { checkPlan } from './plan-check.js';
 import { nextRound } from './rounds.js';
@@ -11,13 +12,14 @@ export const USAGE = `Uso: harness <comando> [opções]
 
 Comandos:
   status                         Mostra o quadro com as colunas calculadas. Não altera nada.
+  config                         Mostra a configuração do projeto (harness.yml) e de onde vem cada valor.
   check-plan <card | plan.md>    Confere a forma do plano pelo modelo antes da crítica.
   next <card> <critique|verification> [--amendment E1]
                                  Diz o caminho do próximo arquivo de rodada da fatia.
 
 Opções:
   --repo <pasta>   Pasta do projeto (padrão: a pasta atual)
-  --json           Saída em JSON (status e check-plan)
+  --json           Saída em JSON (status, config e check-plan)
   --no-gh          Não consulta os PRs no GitHub (status)`;
 
 const REPO = { repo: { type: 'string', default: process.cwd() } };
@@ -34,6 +36,28 @@ export function status(args) {
   } else {
     console.log(formatBoard(board));
   }
+  return 0;
+}
+
+export function config(args) {
+  const { values } = parseArgs({ args, options: { ...REPO, json: { type: 'boolean', default: false } } });
+  const { root, config: loaded } = openProject(values.repo);
+  if (values.json) {
+    console.log(JSON.stringify(loaded, null, 2));
+    return 0;
+  }
+  const rows = configKeys().map(({ key, name }) => {
+    const value = loaded.params[name] ?? '(vazio)';
+    return `  ${key.padEnd(20)} ${String(value).padEnd(14)} ${loaded.sources[name]}`;
+  });
+  const lines = [`Configuração de ${root}`, '', `  ${'chave'.padEnd(20)} ${'valor'.padEnd(14)} de onde vem`, ...rows];
+  if (loaded.warnings.length > 0) lines.push('', 'Avisos', ...loaded.warnings.map((warning) => `  - ${warning}`));
+  const file = path.join(root, CONFIG_FILE);
+  const hint = fs.existsSync(file)
+    ? `Para mudar, edite ${file}.`
+    : `Para mudar, crie ${file} a partir do template/project/harness.yml do Harness.`;
+  lines.push('', hint);
+  console.log(lines.join('\n'));
   return 0;
 }
 

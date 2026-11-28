@@ -1,0 +1,20 @@
+# Configuração do Harness neste projeto: as branches e os limites do fluxo.
+# A CLI `harness` e os agentes leem daqui. Mude à vontade: o `harness update` só
+# acrescenta as chaves que faltarem e nunca muda um valor seu.
+
+# Branches
+integration_branch: dev       # onde os PRs entram; o checkout principal fica nela
+stable_branch: main           # recebe a integração por um card de release
+slice_prefix: slice/          # branch de fatia: <prefixo><id>-<slug>
+fix_prefix: fix/              # branch de correção: <prefixo><id>-<slug>
+worktrees_dir: .worktrees     # pasta dos worktrees das fatias; ponha no .gitignore
+
+# Limites (o quanto anda ao mesmo tempo)
+tracks: 1                     # fatias implementando ao mesmo tempo, até o merge; mais de 1 só para fatias que não mexem nos mesmos módulos
+open_plans: 2                 # planos abertos: planejando, em crítica ou esperando você
+critique_rounds: 4            # rodadas de crítica antes de chamar você
+verification_rounds: 3        # rodadas de verificação antes de chamar você
+
+# Quadro
+first_card_id: 1              # id do primeiro card do projeto
+owner: <seu nome>             # quem aprova os planos e faz o merge

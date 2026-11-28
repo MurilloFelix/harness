@@ -34,6 +34,7 @@ template/
     docs/adr/        0000-template.md
   project/           DO PROJETO: criado uma vez, depois é seu. Nunca sobrescrito.
     AGENTS.md        regras, verificação, ambiente manual, critérios obrigatórios
+    harness.yml      branches e limites do fluxo (trilhas, planos abertos, rodadas, dono); `harness config` mostra os valores
     CLAUDE.md        só importa o AGENTS.md
     .claude/settings.json desliga a assinatura do Claude em commits e PRs (attribution); mescle se o projeto já tiver um
     docs/architecture.md
@@ -51,7 +52,9 @@ template/
 | **Ambiente manual** | plano (critérios M), crítico, verificador | "no Windows 11, com o agente rodando elevado" |
 | **Critérios obrigatórios** | autor do plano, crítico | "fatia que muda a API atualiza o explorer" |
 | **Regras** | todos | "sem `unwrap` fora de teste", "`unsafe` só em `deckify-win`" |
-| **Parâmetros do fluxo** | todos, em especial o tech lead | branch de integração `dev`, estável `main`, pasta dos worktrees, 2 trilhas, 2 planos esperando o dono, rodadas de crítica, arquivos comuns entre trilhas |
+| **Arquivos comuns entre trilhas** | autor do plano, crítico | arquitetura, índice de ADRs, o explorer da API |
+
+As branches e os limites do fluxo (branch de integração e estável, prefixos, pasta dos worktrees, trilhas, planos abertos, rodadas de crítica e de verificação, dono) ficam no `harness.yml` da raiz do projeto, um arquivo de configuração com comentários que a CLI e os agentes leem. Projeto antigo, sem ele, continua com a tabela *Parâmetros do fluxo* do `AGENTS.md`, e a CLI avisa.
 
 ## CLI `harness`
 
@@ -67,6 +70,7 @@ npm link
 | Comando | O que faz |
 |---|---|
 | `harness status` | Mostra o quadro com as colunas calculadas pela tabela de [`board/README.md`](template/core/docs/board/README.md#colunas): primeiro o que está com você (com o motivo e o arquivo a abrir), depois com o agente, bloqueado e o Start na ordem em que sai. Não altera nada. `--json` para os agentes e a futura página do quadro; `--no-gh` para não consultar os PRs; `--repo <pasta>` para outro projeto. |
+| `harness config` | Mostra a configuração do projeto, cada chave do `harness.yml` com o valor e de onde ele vem (o arquivo, a tabela antiga do `AGENTS.md` ou o padrão), e os avisos: chave desconhecida, valor inválido. |
 | `harness check-plan <card>` | Confere a forma do `plan.md` da fatia pelo [`_template.md`](template/core/docs/plans/_template.md): cabeçalho preenchido, seções obrigatórias, marcadores do modelo esquecidos, critérios A/I/M com id, `Comando:`, `Esperado:` e `Onde:`, inferências com `Base:` e `Se estiver errado:` e o *Onde ler* (arquivo grande sem símbolo, arquivo que não existe). Erro sai com código 1; aviso não bloqueia. Aceita também o caminho de um `plan.md`. Só a forma: o conteúdo é do `plan-critic`. |
 | `harness next <card> critique\|verification` | O caminho do próximo `critique-rN.md` ou `verification-rN.md` da fatia (`--amendment E1` para a crítica de uma emenda), no worktree se houver. Nenhuma rodada é sobrescrita. |
 
@@ -87,7 +91,7 @@ Depois, abra uma sessão no projeto e peça para adaptar (prompt abaixo).
 
 ### Prompt de adoção
 
-> Instalei o Harness neste projeto. Leia `docs/workflow.md`, `docs/board/README.md` e os arquivos que têm marcadores `<...>`: `AGENTS.md`, `docs/architecture.md` e `docs/adr/README.md`. Explore o código e me proponha o preenchimento: mapa do repo, comandos de **Verificação** e **Formatação** (os mesmos do CI, se houver), **Ambiente manual**, **Regras** que o código já segue, **Critérios obrigatórios** e **Parâmetros do fluxo**. Pergunte o que não der para deduzir. Não invente comandos: rode cada um antes de escrever. Se o projeto já tem um `AGENTS.md`/`CLAUDE.md`, mescle sem perder nada. Se ele tem um roadmap, proponha os épicos e os cards a partir dele (o que já foi feito fica como histórico, sem virar card).
+> Instalei o Harness neste projeto. Leia `docs/workflow.md`, `docs/board/README.md` e os arquivos que têm marcadores `<...>`: `AGENTS.md`, `harness.yml`, `docs/architecture.md` e `docs/adr/README.md`. Explore o código e me proponha o preenchimento: mapa do repo, comandos de **Verificação** e **Formatação** (os mesmos do CI, se houver), **Ambiente manual**, **Regras** que o código já segue, **Critérios obrigatórios**, **Arquivos comuns entre trilhas** e os valores do `harness.yml` (branches, limites, dono). Pergunte o que não der para deduzir. Não invente comandos: rode cada um antes de escrever. Se o projeto já tem um `AGENTS.md`/`CLAUDE.md`, mescle sem perder nada. Se ele tem um roadmap, proponha os épicos e os cards a partir dele (o que já foi feito fica como histórico, sem virar card).
 
 ## Atualizar os projetos
 
@@ -95,7 +99,7 @@ Depois, abra uma sessão no projeto e peça para adaptar (prompt abaixo).
 2. Rode `install.ps1 -Target <projeto> -Update -WhatIf`, confira, rode sem `-WhatIf`.
 3. Revise o diff no projeto e commite como `chore(harness): ...`.
 
-**Projeto que ainda usa `docs/roadmap/`** (versão do Harness anterior ao quadro): o `-Update` traz o quadro, mas não apaga o roadmap, que é do projeto. Na mesma mudança, peça ao agente para: transformar o que falta fazer em épicos e cards (`docs/board/`), deixar o que já foi feito como histórico (o roadmap antigo vira um arquivo só de leitura, ou é apagado), revisar o `AGENTS.md` (as linhas novas dos **Parâmetros do fluxo**, o prefixo `fix/<id>-<slug>`, e os links e menções ao roadmap em *O que é*, no mapa do repo e nos arquivos comuns) e pôr a pasta dos worktrees no `.gitignore`. Faça a migração sem fatia em andamento: uma branch `slice/1.3-...` aberta termina no fluxo antigo antes. Como mexe em mais do que o quadro, a migração vai por PR.
+**Projeto que ainda usa `docs/roadmap/`** (versão do Harness anterior ao quadro): o `-Update` traz o quadro, mas não apaga o roadmap, que é do projeto. Na mesma mudança, peça ao agente para: transformar o que falta fazer em épicos e cards (`docs/board/`), deixar o que já foi feito como histórico (o roadmap antigo vira um arquivo só de leitura, ou é apagado), revisar o `AGENTS.md` (o `harness.yml`, o prefixo `fix/<id>-<slug>`, e os links e menções ao roadmap em *O que é*, no mapa do repo e nos arquivos comuns) e pôr a pasta dos worktrees no `.gitignore`. Faça a migração sem fatia em andamento: uma branch `slice/1.3-...` aberta termina no fluxo antigo antes. Como mexe em mais do que o quadro, a migração vai por PR.
 
 Se uma melhoria nasceu num projeto (por exemplo, uma regra nova no crítico do Deckify), traga-a de volta para o `core/` tirando o que for específico, e mova a parte específica para a seção certa do `AGENTS.md` daquele projeto.
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFlowParams, DEFAULT_PARAMS } from '../src/flow-params.js';
+import { DEFAULT_PARAMS, fromLegacyTable, fromYaml } from '../src/config.js';
 import { parseFrontMatter } from '../src/frontmatter.js';
 import { critiqueVerdict, pendencias, pendingAmendments, planStatus, verificationState } from '../src/slice.js';
 
@@ -108,16 +108,36 @@ test('pendências: conta só os itens de primeiro nível abertos', () => {
   assert.deepEqual(pendencias(null), { owner: 0, agent: 0 });
 });
 
-test('parâmetros do fluxo: lê a tabela e mantém o padrão no que falta', () => {
-  const agents = [
-    '## Parâmetros do fluxo',
-    '',
+test('harness.yml: lê os valores, diz de onde veio cada um e mantém o padrão no resto', () => {
+  const { params, sources, warnings } = fromYaml(
+    ['# comentário', 'integration_branch: develop   # onde os PRs entram', 'tracks: 2', 'owner: Murillo'].join('\n'),
+  );
+  assert.deepEqual(params, { ...DEFAULT_PARAMS, integration: 'develop', tracks: 2, owner: 'Murillo' });
+  assert.equal(sources.tracks, 'harness.yml');
+  assert.equal(sources.openPlans, 'padrão');
+  assert.deepEqual(warnings, []);
+});
+
+test('harness.yml: chave desconhecida, valor inválido e dono do modelo viram aviso', () => {
+  const { params, warnings } = fromYaml(['trakcs: 3', 'open_plans: 0', 'slice_prefix:', 'owner: <seu nome>'].join('\n'));
+  assert.deepEqual(params, DEFAULT_PARAMS);
+  assert.equal(warnings.length, 4);
+  assert.match(warnings[0], /chave desconhecida "trakcs"/);
+  assert.match(warnings[1], /"open_plans" precisa ser um número inteiro a partir de 1; vale o padrão \(2\)/);
+});
+
+test('tabela antiga do AGENTS.md: lê o que existe e avisa que é o formato antigo', () => {
+  const table = [
     '| Parâmetro | Valor |',
     '|---|---|',
     '| Branch de integração | `develop` |',
     '| Prefixo de fatia | `feat/<id>-<slug>` |',
+    '| Pasta dos worktrees | `.wt/` (no `.gitignore`) |',
     '| Trilhas (fatias implementando, até o merge) | 2 |',
+    '| Dono (aprova e faz merge) | <nome> |',
   ].join('\n');
-  assert.deepEqual(readFlowParams(agents), { ...DEFAULT_PARAMS, integration: 'develop', slicePrefix: 'feat/', tracks: 2 });
-  assert.deepEqual(readFlowParams(null), DEFAULT_PARAMS);
+  const { params, sources, warnings } = fromLegacyTable(table);
+  assert.deepEqual(params, { ...DEFAULT_PARAMS, integration: 'develop', slicePrefix: 'feat/', worktreesDir: '.wt', tracks: 2 });
+  assert.equal(sources.integration, 'AGENTS.md');
+  assert.match(warnings[0], /formato antigo/);
 });
