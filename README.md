@@ -21,6 +21,7 @@ O fluxo completo está em [`template/core/docs/workflow.md`](template/core/docs/
 ## Estrutura
 
 ```
+home/                o que vai para a pasta do usuário (harness setup): a skill install-harness
 cli/                 a CLI `harness` (Node, sem dependências): instala e atualiza o Harness nos projetos e calcula o que é regra fixa
 template/
   core/              GENÉRICO: igual em todo projeto. Atualizado com `harness update`.
@@ -62,15 +63,19 @@ Duas funções: instalar e atualizar o Harness nos projetos, e calcular o que é
 
 **O fluxo do dia a dia não depende dela.** Você conversa com o chat; o agente roda a CLI por você quando ela está instalada e, sem ela (outra máquina, outro agente), faz o mesmo cálculo pelas regras de `docs/board/README.md` e do `_template.md`. Ninguém precisa decorar os comandos abaixo.
 
-Instale uma vez, com Node 22 ou mais novo:
+Prepare a máquina uma vez, com Node 22 ou mais novo:
 
 ```powershell
 cd cli
 npm link
+harness setup
 ```
+
+O `npm link` põe o comando `harness` no PATH, apontando para esta pasta: mudou o Harness, a CLI já está em dia. O `harness setup` grava em `~/.claude/skills/` a skill `install-harness` (fonte em [`home/`](home/.claude/skills/install-harness/SKILL.md)). É ela que deixa você pedir "instala o Harness aqui" ou `/install-harness` em qualquer pasta, antes de o projeto ter qualquer arquivo do Harness. Rode o `harness setup` de novo quando a skill mudar; o `update` avisa.
 
 | Comando | O que faz |
 |---|---|
+| `harness setup` | Prepara a máquina: grava a skill `install-harness` na pasta do usuário. `--dry-run` mostra o que faria. |
 | `harness next` | Diz onde o projeto está e o que fazer agora, em qualquer estado: pasta sem git, Harness não instalado, adoção pendente (marcadores `<...>` que sobraram), quadro vazio, o que está com você (e o que fazer, em palavras simples), quando rodar o `/cycle`. É o que o `/next` usa. |
 | `harness install [pasta]` | Instala o Harness num projeto (ver [Instalar num projeto](#instalar-num-projeto)). `--dry-run` mostra o que faria. |
 | `harness update [pasta]` | Traz a versão nova do Harness sem tocar no que é do projeto (ver [Atualizar os projetos](#atualizar-os-projetos)). `--all` para todos os projetos registrados; `--dry-run` e `--force`. |
@@ -83,7 +88,7 @@ Testes: `cd cli && npm test`.
 
 ## Instalar num projeto
 
-Pelo chat ("instala o Harness em C:\projetos\meu-app") ou no terminal:
+Pelo chat, numa sessão aberta na pasta do projeto: "instala o Harness aqui" ou `/install-harness` (precisa do `harness setup` feito uma vez). A skill mostra o que vai criar, instala com o seu sim e já segue para a adoção. Ou no terminal:
 
 ```powershell
 harness install C:\caminho\do\projeto --dry-run   # mostra o que faria

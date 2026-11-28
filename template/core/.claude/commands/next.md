@@ -7,7 +7,7 @@ O dono quer saber **o que fazer agora**. Ele pode estar voltando depois de seman
 1. Rode `harness next`. Ele já faz o diagnóstico abaixo; use a saída dele.
 2. Sem a CLI (`harness` não encontrado), faça o diagnóstico na ordem e pare no primeiro que valer:
    1. **Não é um repositório git:** proponha criar um (`git init`) e depois instalar o Harness.
-   2. **O Harness não está instalado** (sem `docs/workflow.md`): proponha instalar. Com o repositório do Harness nesta máquina: `harness install`.
+   2. **O Harness não está instalado** (sem `docs/workflow.md`): proponha instalar: "instala o Harness aqui" (a skill `/install-harness`).
    3. **Adoção pendente:** o `AGENTS.md`, o `harness.yml` ou o `docs/architecture.md` ainda têm marcadores `<...>` do modelo. Proponha o `/adopt`.
    4. **Quadro vazio** (`docs/board/cards/` sem cards): proponha descrever o que ele quer construir. Você ajuda a escrever os épicos e os cards.
    5. **Algo com o dono:** calcule as colunas pela seção *Colunas* do `docs/board/README.md` e liste o que está *Com você*.

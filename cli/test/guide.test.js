@@ -33,7 +33,7 @@ test('pasta sem git: criar o repositório e depois instalar', (t) => {
 test('repositório sem Harness: instalar', (t) => {
   const dir = tempDir(t);
   execFileSync('git', ['-C', dir, 'init', '-q']);
-  assert.match(guide(dir).now[0], /harness install/);
+  assert.match(guide(dir).now[0], /\/install-harness/);
 });
 
 test('recém-instalado: adotar, dizendo o que falta preencher', (t) => {

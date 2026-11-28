@@ -33,7 +33,7 @@ export function guide(dir, { useGitHub = true, templateRoot = path.join(HARNESS_
   if (!readManifest(root) && !fs.existsSync(path.join(root, 'docs', 'workflow.md'))) {
     return {
       where: 'O Harness não está instalado neste projeto.',
-      now: ['Instalar: peça "instala o Harness aqui" (harness install) e depois rode o /adopt.'],
+      now: ['Instalar: peça "instala o Harness aqui" (/install-harness). A skill mostra o que vai criar e já emenda na adoção.'],
       also: [],
     };
   }

@@ -15,6 +15,7 @@ Não sabe por onde começar? Rode \`harness next\`, ou peça no chat do agente: 
 
 Comandos:
   next                           Diz onde o projeto está e o que fazer agora.
+  setup                          Prepara esta máquina (uma vez, depois do npm link): a skill install-harness.
   install [pasta]                Instala o Harness num projeto.
   update [pasta] [--all]         Traz a versão nova do Harness; --all atualiza todos os projetos registrados.
   status                         Mostra o quadro com as colunas calculadas. Não altera nada.

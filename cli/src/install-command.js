@@ -12,6 +12,7 @@ import {
   readRegistry,
   register,
 } from './install.js';
+import { applySetup, planSetup, setupDrift, userHome } from './setup.js';
 
 const OPTIONS = {
   repo: { type: 'string', default: process.cwd() },
@@ -74,7 +75,28 @@ function run(target, mode, { 'dry-run': dryRun, force }) {
   applyInstall(plan, { harness });
   register(target);
   console.log(`\n${nextStep(mode, changed, harness)}`);
+  if (setupDrift().length > 0) console.log('Aviso: os arquivos do Harness nesta máquina (a skill install-harness) estão atrás; rode `harness setup`.');
   return true;
+}
+
+export function setup(args) {
+  const { values } = parseArgs({ args, options: { 'dry-run': { type: 'boolean', default: false } } });
+  const plan = planSetup();
+  console.log(`Harness → ${userHome()}`);
+  for (const item of plan) console.log(`  ${item.action.padEnd(10)} ${item.file}`);
+  if (values['dry-run']) {
+    console.log('\nNada foi alterado (--dry-run).');
+    return 0;
+  }
+  applySetup(plan);
+  console.log(
+    [
+      '',
+      'Pronto. Em qualquer pasta, peça ao agente "instala o Harness aqui" (ou /install-harness).',
+      'Numa sessão do agente que já estava aberta, a skill aparece na próxima sessão.',
+    ].join('\n'),
+  );
+  return 0;
 }
 
 function refuse(target, mode) {
