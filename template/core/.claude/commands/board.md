@@ -10,4 +10,5 @@ Mostre o quadro deste projeto. **Não altere nada**: nem arquivos, nem branches,
    2. **Com o agente**, **Bloqueado** (com o card que bloqueia) e **Start** (na ordem em que sai).
    3. Uma linha com as trilhas e os planos abertos contra os limites, e a contagem de **Backlog**, **Ideias** e **Feito**.
    4. Os avisos, se houver.
-3. Termine com o próximo passo, como o `/next` diria.
+3. Se o dono quiser ver no navegador, ofereça o `harness web`: a mesma página, com o plano, as críticas e as verificações de cada card.
+4. Termine com o próximo passo, como o `/next` diria.
