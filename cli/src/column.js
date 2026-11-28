@@ -1,0 +1,84 @@
+// Coluna de um card pelas regras de `docs/board/README.md` (seção Colunas). Função pura:
+// quem chama junta o card, a branch, o PR e os arquivos da fatia.
+//
+// `pr` é `null` quando não há PR e `undefined` quando o estado dos PRs não pôde ser consultado.
+
+const OWNER_COLUMNS = ['ideias', 'backlog', 'start', 'feito', 'descartado'];
+
+export function computeColumn({ card, branch, pr, slice, openDependencies = [], releasePr }) {
+  if (card.tipo === 'release') return releaseColumn(card, releasePr);
+  if (!branch) return columnWithoutBranch(card, openDependencies);
+  return columnWithBranch(card, pr, slice);
+}
+
+function columnWithoutBranch(card, openDependencies) {
+  if (!OWNER_COLUMNS.includes(card.coluna)) {
+    return { column: 'ideias', warning: `coluna desconhecida: ${card.coluna ?? '(vazia)'}` };
+  }
+  if (card.coluna === 'start' && openDependencies.length > 0) {
+    return { column: 'bloqueado', detail: `espera ${openDependencies.map((id) => `#${id}`).join(', ')}` };
+  }
+  return { column: card.coluna };
+}
+
+function columnWithBranch(card, pr, slice) {
+  const shared = sharedRules(pr, slice);
+  if (shared) return shared;
+  if (card.tipo === 'correcao') {
+    if (pr?.state === 'OPEN') return owner('merge', { link: pr.url });
+    if (pr === undefined) return agent('corrigindo ou abrindo o PR', { warning: 'estado do PR não conferido (sem gh)' });
+    return agent('corrigindo');
+  }
+  return sliceRules(pr, slice);
+}
+
+// Linhas 1 a 4 da tabela, que valem para fatia e correção.
+function sharedRules(pr, slice) {
+  if (pr?.state === 'MERGED') return { column: 'feito', detail: 'PR mergeado: apagar a branch e o worktree' };
+  if (pr?.state === 'CLOSED') return owner('decisao', { detail: 'PR fechado sem merge: descartar ou voltar com o PR', link: pr.url });
+  if (slice?.pendencias.owner > 0) return owner('decisao', { file: 'pendencias.md' });
+  if (slice?.pendencias.agent > 0) return agent('atendendo pedido do dono', { file: 'pendencias.md' });
+  return null;
+}
+
+// Linhas 5 a 10.
+function sliceRules(pr, slice) {
+  if (!slice?.hasPlan) return agent('planejando');
+  if (slice.pendingAmendments.length > 0) {
+    return owner('emenda', { file: 'plan.md', detail: slice.pendingAmendments.join(', ') });
+  }
+  const verification = slice.lastVerification;
+  if (verification?.result === 'aprovado' && (pr?.state === 'OPEN' || pr === undefined)) {
+    const reason = verification.checklistOpen > 0 ? 'teste' : 'merge';
+    const extra = pr === undefined ? { warning: 'estado do PR não conferido (sem gh)' } : { link: pr.url };
+    return owner(reason, { file: verification.file, ...extra });
+  }
+  const byStatus = {
+    aprovado: 'esperando trilha',
+    'em-implementacao': 'implementando',
+    implementado: verification ? 'verificando ou abrindo o PR' : 'verificando',
+  };
+  if (byStatus[slice.planStatus]) return agent(byStatus[slice.planStatus]);
+  const verdict = slice.lastCritique?.verdict;
+  if (verdict === 'aprovado' || verdict === 'aprovado-com-ressalvas') return owner('plano', { file: 'plan.md' });
+  return agent(slice.lastCritique ? 'revisando o plano' : 'planejando');
+}
+
+function releaseColumn(card, releasePr) {
+  if (card.coluna === 'feito' || card.coluna === 'descartado') return { column: card.coluna };
+  if (releasePr?.state === 'OPEN') return owner('release', { link: releasePr.url });
+  if (releasePr?.state === 'MERGED') return { column: 'feito', detail: 'PR de release mergeado: marcar o card como feito' };
+  if (card.coluna === 'start' && releasePr === undefined) {
+    return agent('abrir ou acompanhar o PR de release', { warning: 'estado do PR não conferido (sem gh)' });
+  }
+  if (card.coluna === 'start') return agent('abrir o PR de release');
+  return columnWithoutBranch(card, []);
+}
+
+function owner(reason, extra = {}) {
+  return { column: 'dono', reason, ...extra };
+}
+
+function agent(detail, extra = {}) {
+  return { column: 'agente', detail, ...extra };
+}
