@@ -1,0 +1,124 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { formatGuide, fromBoard, guide, pendingAdoption } from '../src/guide.js';
+import { applyInstall, planInstall } from '../src/install.js';
+
+const BIN = fileURLToPath(new URL('../bin/harness.js', import.meta.url));
+const TEMPLATE = fileURLToPath(new URL('../../template', import.meta.url));
+
+function tempDir(t) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-guide-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+const card = (id, column, extra = {}) => ({ id, titulo: `Card ${id}`, tipo: 'fatia', column, ...extra });
+const board = (cards, capacity = {}) => ({
+  cards,
+  capacity: { tracks: { used: 0, limit: 1 }, openPlans: { used: 0, limit: 2 }, ...capacity },
+  warnings: [],
+});
+
+test('pasta sem git: criar o repositório e depois instalar', (t) => {
+  const { now } = guide(tempDir(t));
+  assert.match(now[0], /git init/);
+  assert.match(now[1], /instala o Harness/);
+});
+
+test('repositório sem Harness: instalar', (t) => {
+  const dir = tempDir(t);
+  execFileSync('git', ['-C', dir, 'init', '-q']);
+  assert.match(guide(dir).now[0], /\/install-harness/);
+});
+
+test('recém-instalado: adotar, dizendo o que falta preencher', (t) => {
+  const dir = tempDir(t);
+  execFileSync('git', ['-C', dir, 'init', '-q']);
+  applyInstall(planInstall(dir), { harness: { commit: 'teste' } });
+  const result = guide(dir, { useGitHub: false });
+  assert.match(result.now[0], /\/adopt/);
+  assert.match(result.now[0], /AGENTS\.md \(\d+\)/);
+  assert.match(result.now[0], /harness\.yml \(1\)/);
+});
+
+test('adoção: linhas do modelo com <...> que continuam iguais; <id> e <slug> não contam', (t) => {
+  const dir = tempDir(t);
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# AGENTS\n\ndocs/board/    cards/<id>-<slug>.md\n<1 parágrafo: o que o projeto faz.>\n');
+  const templateDir = tempDir(t);
+  fs.writeFileSync(path.join(templateDir, 'AGENTS.md'), '# AGENTS\n\ndocs/board/    cards/<id>-<slug>.md\n<1 parágrafo: o que o projeto faz.>\n<pasta>  <o que mora nela>\n');
+  assert.deepEqual(pendingAdoption(dir, templateDir), [{ file: 'AGENTS.md', count: 1 }]);
+});
+
+test('quadro vazio: contar o que quer construir', () => {
+  const result = fromBoard(board([]));
+  assert.match(result.now[0], /quadro está vazio/);
+  assert.equal(result.where, 'Harness pronto, quadro vazio.');
+});
+
+test('o que é do dono vem primeiro, com o que fazer e onde', () => {
+  const result = fromBoard(
+    board([
+      card(31, 'dono', { reason: 'plano', file: 'C:/wt/plan.md' }),
+      card(32, 'dono', { reason: 'emenda', detail: 'E2' }),
+      card(33, 'agente', { detail: 'implementando' }),
+    ]),
+  );
+  assert.match(result.now[0], /^#31 Card 31: aprovar o plano: .*"aprovo o plano do #31".*\(C:\/wt\/plan\.md\)$/);
+  assert.match(result.now[1], /"aprovo a E2 do #32"/);
+  assert.match(result.now[2], /\/cycle.*#33/);
+  assert.equal(result.where, '2 com você, 1 com o agente.');
+});
+
+test('Start puxável vira /cycle; sem vaga, fica em Também', () => {
+  const free = fromBoard(board([card(40, 'start')]));
+  assert.match(free.now[0], /\/cycle.*#40/);
+  const full = fromBoard(board([card(40, 'start')], { openPlans: { used: 2, limit: 2 } }));
+  assert.ok(!full.now.some((item) => item.includes('/cycle')));
+  assert.ok(full.also.some((item) => item.includes('esperando vaga de plano ou trilha: #40')));
+});
+
+test('plano aprovado sem trilha livre não manda rodar o ciclo', () => {
+  const result = fromBoard(
+    board([card(50, 'agente', { detail: 'esperando trilha' })], { tracks: { used: 1, limit: 1 } }),
+  );
+  assert.ok(!result.now.some((item) => item.includes('/cycle')));
+  assert.ok(result.also.some((item) => item.includes('#50: plano aprovado, esperando uma trilha livre (1/1 ocupadas)')));
+});
+
+test('só Ideias e Backlog: dizer "libera o #N"', () => {
+  const result = fromBoard(board([card(60, 'backlog'), card(61, 'ideias')]));
+  assert.match(result.now[0], /"libera o #N".*#60 Card 60; #61 Card 61/);
+});
+
+test('bloqueado e avisos do quadro vão em Também', () => {
+  const result = fromBoard({ ...board([card(70, 'bloqueado', { detail: 'espera #69' }), card(69, 'backlog')]), warnings: ['aviso x'] });
+  assert.ok(result.also.includes('#70 Card 70: espera #69.'));
+  assert.ok(result.also.includes('aviso x'));
+});
+
+test('formato: onde está, agora numerado e também', () => {
+  const text = formatGuide({ where: 'x.', now: ['a', 'b'], also: ['c'] });
+  assert.equal(text, 'Onde está: x.\n\nAgora\n  1. a\n  2. b\n\nTambém\n  - c');
+});
+
+test('a CLI: harness next e o help apontam para o guia', (t) => {
+  const dir = tempDir(t);
+  assert.match(execFileSync('node', [BIN, 'next', '--repo', dir], { encoding: 'utf8' }), /^Onde está: Esta pasta ainda não é um repositório git\./);
+  assert.match(execFileSync('node', [BIN], { encoding: 'utf8' }), /Não sabe por onde começar\? Rode `harness next`/);
+});
+
+test('o update acrescenta o import do guia ao CLAUDE.md que já existe, sem mexer no resto', (t) => {
+  const dir = tempDir(t);
+  fs.writeFileSync(path.join(dir, 'CLAUDE.md'), '@AGENTS.md\n\nMinhas notas.\n');
+  const plan = planInstall(dir, { templateRoot: TEMPLATE });
+  const item = plan.actions.find((action) => action.file === 'CLAUDE.md');
+  assert.equal(item.action, 'acrescentar');
+  applyInstall(plan, { harness: { commit: 'teste' } });
+  assert.equal(fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8'), '@AGENTS.md\n\nMinhas notas.\n@docs/guide.md\n');
+  assert.equal(planInstall(dir, { templateRoot: TEMPLATE }).actions.find((action) => action.file === 'CLAUDE.md').action, 'igual');
+});

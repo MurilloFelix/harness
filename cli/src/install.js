@@ -9,6 +9,7 @@ import { parseFlatYaml } from './frontmatter.js';
 
 export const HARNESS_ROOT = path.normalize(fileURLToPath(new URL('../../', import.meta.url)));
 export const MANIFEST = '.harness/manifest.json';
+const CLAUDE_FILE = 'CLAUDE.md';
 
 // Instala ou atualiza o Harness num projeto.
 //
@@ -40,25 +41,32 @@ export function planInstall(target, { force = false, templateRoot = path.join(HA
     nextFiles[file] = action.action === 'manter' ? installed : sourceHash;
   }
 
-  for (const file of Object.keys(manifest?.files ?? {})) {
+  // Arquivo que saiu do core: o manifesto diz que ele foi instalado; sem manifesto, vale o
+  // histórico do git do Harness (o arquivo do projeto é igual a alguma versão antiga do core).
+  const history = removedFromCore(templateRoot, nextFiles);
+  const candidates = new Set([...Object.keys(manifest?.files ?? {}), ...history.keys()]);
+  for (const file of candidates) {
     if (file in nextFiles) continue;
     const local = hashOrNull(path.join(target, file));
     if (local === null) continue;
-    if (local === manifest.files[file] || force) actions.push({ layer: 'core', file, action: 'remover', note: 'saiu do Harness' });
+    const known = manifest?.files[file] ? new Set([manifest.files[file]]) : history.get(file) ?? new Set();
+    if (known.has(local) || force) actions.push({ layer: 'core', file, action: 'remover', note: 'saiu do Harness' });
     else {
       actions.push({ layer: 'core', file, action: 'manter', note: 'saiu do Harness, mas foi alterado no projeto; apague à mão se não usa' });
-      nextFiles[file] = manifest.files[file];
+      if (manifest?.files[file]) nextFiles[file] = manifest.files[file];
     }
   }
 
   for (const file of listFiles(projectDir)) {
-    if (file === CONFIG_FILE) continue;
+    if (file === CONFIG_FILE || file === CLAUDE_FILE) continue;
     const source = path.join(projectDir, file);
     const local = hashOrNull(path.join(target, file));
     const action = local === null ? 'criar' : local === hashFile(source) ? 'igual' : 'manter';
     actions.push({ layer: 'project', file, source, action });
   }
   actions.push(configAction(target, path.join(projectDir, CONFIG_FILE)));
+  const imports = importsAction(target, path.join(projectDir, CLAUDE_FILE));
+  if (imports) actions.push(imports);
   actions.push(gitignoreAction(target));
 
   return { target, manifest, actions, files: nextFiles };
@@ -187,6 +195,26 @@ function setValue(yaml, key, value) {
   });
 }
 
+// O CLAUDE.md é do projeto, mas precisa importar o que o Harness carrega em toda sessão (o
+// guia): as linhas `@...` do modelo que faltarem são acrescentadas no fim, e nada mais muda.
+function importsAction(target, templateFile) {
+  if (!fs.existsSync(templateFile)) return null;
+  const template = fs.readFileSync(templateFile, 'utf8');
+  const dest = path.join(target, CLAUDE_FILE);
+  if (!fs.existsSync(dest)) return { layer: 'project', file: CLAUDE_FILE, action: 'criar', content: template };
+  const current = fs.readFileSync(dest, 'utf8');
+  const lines = new Set(current.split(/\r?\n/).map((line) => line.trim()));
+  const missing = template.split(/\r?\n/).filter((line) => line.startsWith('@') && !lines.has(line.trim()));
+  if (missing.length === 0) return { layer: 'project', file: CLAUDE_FILE, action: 'igual' };
+  return {
+    layer: 'project',
+    file: CLAUDE_FILE,
+    action: 'acrescentar',
+    content: `${current.replace(/\s*$/, '\n')}${missing.join('\n')}\n`,
+    note: `importa ${missing.map((line) => line.slice(1)).join(', ')}`,
+  };
+}
+
 // Num quadro que já existe, o primeiro id é o menor que está lá.
 function lowestCardId(target) {
   const dir = path.join(target, 'docs', 'board', 'cards');
@@ -216,6 +244,37 @@ function gitignoreAction(target) {
   };
 }
 
+// Os arquivos que já estiveram no core e saíram, com o hash de cada versão que tiveram, pelo
+// histórico do git do Harness. Template fora de um repositório git: nenhum.
+function removedFromCore(templateRoot, current) {
+  const result = new Map();
+  const git = (args) => execFileSync('git', ['-C', templateRoot, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
+  let prefix;
+  try {
+    prefix = git(['rev-parse', '--show-prefix']).trim();
+  } catch {
+    return result;
+  }
+  const coreRef = `${prefix}core/`;
+  const deleted = git(['log', '--format=', '--name-only', '--diff-filter=D', '--', `:(top)${coreRef}`])
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .map((name) => name.slice(coreRef.length))
+    .filter((name) => !(name in current));
+  for (const file of new Set(deleted)) {
+    const hashes = new Set();
+    for (const commit of git(['log', '--format=%H', '--', `:(top)${coreRef}${file}`]).split(/\r?\n/).filter(Boolean)) {
+      try {
+        hashes.add(hashText(git(['show', `${commit}:${coreRef}${file}`])));
+      } catch {
+        // No commit que apagou o arquivo ele não existe: só as versões anteriores contam.
+      }
+    }
+    result.set(file, hashes);
+  }
+  return result;
+}
+
 // --- arquivos ---
 
 function listFiles(dir, base = dir) {
@@ -230,8 +289,11 @@ function listFiles(dir, base = dir) {
 
 // Hash do conteúdo com fim de linha LF, para o CRLF do Windows não parecer edição.
 function hashFile(file) {
-  const text = fs.readFileSync(file).toString('utf8').replace(/\r\n/g, '\n');
-  return crypto.createHash('sha256').update(text).digest('hex').slice(0, 16);
+  return hashText(fs.readFileSync(file).toString('utf8'));
+}
+
+function hashText(text) {
+  return crypto.createHash('sha256').update(text.replace(/\r\n/g, '\n')).digest('hex').slice(0, 16);
 }
 
 function hashOrNull(file) {

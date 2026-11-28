@@ -2,7 +2,7 @@
 
 Instruções para qualquer agente de IA (Claude, Codex...) e para humanos trabalhando no **<nome do projeto>**. **Leia isto, [`docs/workflow.md`](docs/workflow.md) e [`docs/architecture.md`](docs/architecture.md) antes de escrever código.**
 
-O fluxo de trabalho (quadro de cards, tech lead, plano → crítica → implementação → verificação, branches, PR, definição de pronto) é o do Harness e está em [`docs/workflow.md`](docs/workflow.md). Este arquivo guarda só o que é **deste projeto**. Os agentes em `.claude/agents/` procuram as seções abaixo pelo nome: não as renomeie.
+Ao começar, siga o [`docs/guide.md`](docs/guide.md): ele diz como orientar o dono e quais comandos existem. O fluxo de trabalho (quadro de cards, tech lead, plano → crítica → implementação → verificação, branches, PR, definição de pronto) é o do Harness e está em [`docs/workflow.md`](docs/workflow.md). Este arquivo guarda só o que é **deste projeto**. Os agentes em `.claude/agents/` procuram as seções abaixo pelo nome: não as renomeie.
 
 ## O que é
 
@@ -17,7 +17,7 @@ docs/board/    o quadro: cards/<id>-<slug>.md e epics/<slug>.md
 docs/plans/    um plano por fatia: plan.md, critique-rN.md, verification-rN.md (e spike.md, pendencias.md, se houver)
 harness.yml    branches e limites do fluxo (trilhas, planos abertos, rodadas)
 .claude/agents/ subagentes do fluxo: plan-critic, slice-implementer, plan-verifier
-.claude/commands/ /ciclo (o tech lead avança o quadro) e /quadro (só mostra)
+.claude/commands/ /next, /board, /cycle, /adopt e /update-harness (ver docs/guide.md)
 ```
 
 ## Regras

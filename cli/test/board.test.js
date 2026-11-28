@@ -103,15 +103,15 @@ test('a CLI imprime o quadro e o JSON com a ordem do Start', () => {
 
 const cli = (...args) => execFileSync('node', [BIN, ...args, '--repo', repo], { encoding: 'utf8', stdio: 'pipe' });
 
-test('next diz o próximo arquivo de rodada, no worktree ou na branch', () => {
+test('round diz o próximo arquivo de rodada, no worktree ou na branch', () => {
   const worktree = path.join(repo, '.worktrees', '4-em-critica', 'docs/plans/4-em-critica');
-  assert.equal(cli('next', '4', 'critique').trim(), path.join(worktree, 'critique-r3.md'));
-  assert.equal(cli('next', '4', 'critique', '--amendment', 'E1').trim(), path.join(worktree, 'critique-e1-r1.md'));
-  assert.equal(cli('next', '6', 'verification').trim(), 'slice/6-sem-worktree:docs/plans/6-sem-worktree/verification-r1.md');
+  assert.equal(cli('round', '4', 'critique').trim(), path.join(worktree, 'critique-r3.md'));
+  assert.equal(cli('round', '4', 'critique', '--amendment', 'E1').trim(), path.join(worktree, 'critique-e1-r1.md'));
+  assert.equal(cli('round', '6', 'verification').trim(), 'slice/6-sem-worktree:docs/plans/6-sem-worktree/verification-r1.md');
 });
 
-test('next e check-plan recusam card sem branch', () => {
-  assert.throws(() => cli('next', '2', 'critique'), (error) => error.status === 1 && /não tem branch/.test(error.stderr));
+test('round e check-plan recusam card sem branch', () => {
+  assert.throws(() => cli('round', '2', 'critique'), (error) => error.status === 1 && /não tem branch/.test(error.stderr));
   assert.throws(() => cli('check-plan', '99'), (error) => /o card #99 não existe/.test(error.stderr));
 });
 

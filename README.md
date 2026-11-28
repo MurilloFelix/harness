@@ -21,11 +21,13 @@ O fluxo completo está em [`template/core/docs/workflow.md`](template/core/docs/
 ## Estrutura
 
 ```
+home/                o que vai para a pasta do usuário (harness setup): a skill install-harness
 cli/                 a CLI `harness` (Node, sem dependências): instala e atualiza o Harness nos projetos e calcula o que é regra fixa
 template/
   core/              GENÉRICO: igual em todo projeto. Atualizado com `harness update`.
     .claude/agents/  plan-critic, slice-implementer, plan-verifier
-    .claude/commands/ /ciclo (o tech lead avança o quadro) e /quadro (só mostra)
+    .claude/commands/ /next (o que fazer agora), /board, /cycle, /adopt e /update-harness
+    docs/guide.md    carregado em toda sessão pelo CLAUDE.md: orientar o dono, próximo passo sempre, tudo pelo chat
     .github/         template de PR
     docs/workflow.md quadro, tech lead e ciclo, fluxo de fatia, spike, trilhas, branches, PR, release, definição de pronto
     docs/board/      README (formato e colunas) + _card.md e _epic.md
@@ -61,27 +63,32 @@ Duas funções: instalar e atualizar o Harness nos projetos, e calcular o que é
 
 **O fluxo do dia a dia não depende dela.** Você conversa com o chat; o agente roda a CLI por você quando ela está instalada e, sem ela (outra máquina, outro agente), faz o mesmo cálculo pelas regras de `docs/board/README.md` e do `_template.md`. Ninguém precisa decorar os comandos abaixo.
 
-Instale uma vez, com Node 22 ou mais novo:
+Prepare a máquina uma vez, com Node 22 ou mais novo:
 
 ```powershell
 cd cli
 npm link
+harness setup
 ```
+
+O `npm link` põe o comando `harness` no PATH, apontando para esta pasta: mudou o Harness, a CLI já está em dia. O `harness setup` grava em `~/.claude/skills/` a skill `install-harness` (fonte em [`home/`](home/.claude/skills/install-harness/SKILL.md)). É ela que deixa você pedir "instala o Harness aqui" ou `/install-harness` em qualquer pasta, antes de o projeto ter qualquer arquivo do Harness. Rode o `harness setup` de novo quando a skill mudar; o `update` avisa.
 
 | Comando | O que faz |
 |---|---|
+| `harness setup` | Prepara a máquina: grava a skill `install-harness` na pasta do usuário. `--dry-run` mostra o que faria. |
+| `harness next` | Diz onde o projeto está e o que fazer agora, em qualquer estado: pasta sem git, Harness não instalado, adoção pendente (marcadores `<...>` que sobraram), quadro vazio, o que está com você (e o que fazer, em palavras simples), quando rodar o `/cycle`. É o que o `/next` usa. |
 | `harness install [pasta]` | Instala o Harness num projeto (ver [Instalar num projeto](#instalar-num-projeto)). `--dry-run` mostra o que faria. |
 | `harness update [pasta]` | Traz a versão nova do Harness sem tocar no que é do projeto (ver [Atualizar os projetos](#atualizar-os-projetos)). `--all` para todos os projetos registrados; `--dry-run` e `--force`. |
 | `harness status` | Mostra o quadro com as colunas calculadas pela tabela de [`board/README.md`](template/core/docs/board/README.md#colunas): primeiro o que está com você (com o motivo e o arquivo a abrir), depois com o agente, bloqueado e o Start na ordem em que sai. Não altera nada. `--json` para os agentes e a futura página do quadro; `--no-gh` para não consultar os PRs; `--repo <pasta>` para outro projeto. |
 | `harness config` | Mostra a configuração do projeto, cada chave do `harness.yml` com o valor e de onde ele vem (o arquivo, a tabela antiga do `AGENTS.md` ou o padrão), e os avisos: chave desconhecida, valor inválido. |
 | `harness check-plan <card>` | Confere a forma do `plan.md` da fatia pelo [`_template.md`](template/core/docs/plans/_template.md): cabeçalho preenchido, seções obrigatórias, marcadores do modelo esquecidos, critérios A/I/M com id, `Comando:`, `Esperado:` e `Onde:`, inferências com `Base:` e `Se estiver errado:` e o *Onde ler* (arquivo grande sem símbolo, arquivo que não existe). Erro sai com código 1; aviso não bloqueia. Aceita também o caminho de um `plan.md`. Só a forma: o conteúdo é do `plan-critic`. |
-| `harness next <card> critique\|verification` | O caminho do próximo `critique-rN.md` ou `verification-rN.md` da fatia (`--amendment E1` para a crítica de uma emenda), no worktree se houver. Nenhuma rodada é sobrescrita. |
+| `harness round <card> critique\|verification` | O caminho do próximo `critique-rN.md` ou `verification-rN.md` da fatia (`--amendment E1` para a crítica de uma emenda), no worktree se houver. Nenhuma rodada é sobrescrita. |
 
 Testes: `cd cli && npm test`.
 
 ## Instalar num projeto
 
-Pelo chat ("instala o Harness em C:\projetos\meu-app") ou no terminal:
+Pelo chat, numa sessão aberta na pasta do projeto: "instala o Harness aqui" ou `/install-harness` (precisa do `harness setup` feito uma vez). A skill mostra o que vai criar, instala com o seu sim e já segue para a adoção. Ou no terminal:
 
 ```powershell
 harness install C:\caminho\do\projeto --dry-run   # mostra o que faria
@@ -92,7 +99,19 @@ harness install C:\caminho\do\projeto
 - Grava o `.harness/manifest.json` (commite junto): o hash de cada arquivo do core instalado. É por ele que o `update` sabe o que o projeto alterou.
 - Registra o projeto em `~/.harness/projects.json`, para o `update --all`.
 
-Depois, abra uma sessão no projeto e peça para adotar o Harness (prompt abaixo).
+Depois, abra uma sessão no projeto e rode o `/adopt` (ou peça "adapta o Harness a este projeto"). Fora do Claude Code, passe ao agente o prompt abaixo, que é o mesmo do `.claude/commands/adopt.md`.
+
+### Usar no dia a dia
+
+Você não precisa decorar nada. Em qualquer projeto com o Harness, o agente carrega o [`docs/guide.md`](template/core/docs/guide.md) em toda sessão. Por ele, o agente se orienta sozinho, termina toda resposta com o próximo passo e registra o que você decide no chat ("libera o 31", "aprovo o plano do 31"). Quando não souber por onde seguir, digite `/next` ou pergunte "e agora?".
+
+| Comando | Quando usar |
+|---|---|
+| `/next` | não sabe o que fazer agora, voltou depois de um tempo, primeiro contato |
+| `/board` | ver o quadro |
+| `/cycle` | o tech lead avança tudo o que está liberado e para no que é seu |
+| `/adopt` | logo depois de instalar o Harness |
+| `/update-harness` | trazer a versão nova do Harness para o projeto |
 
 ### Prompt de adoção
 
@@ -116,7 +135,7 @@ O que o `update` faz com cada arquivo:
 
 O `update` para, sem mexer em nada, se algum arquivo que ele mudaria tem mudança sem commit no projeto. O `harness status` avisa quando o core do projeto está atrás do Harness.
 
-**Projeto instalado antes do manifesto** (pelo antigo `install.ps1`): o primeiro `update` atualiza todo o core que difere, marcado como "sem manifesto: confira o diff", e cria o manifesto. Daí em diante vale a tabela acima.
+**Projeto instalado antes do manifesto** (pelo antigo `install.ps1`): o primeiro `update` atualiza todo o core que difere, marcado como "sem manifesto: confira o diff", remove os arquivos que saíram do core e que são iguais a alguma versão antiga deles no histórico do Harness (como o `/ciclo` e o `/quadro`), e cria o manifesto. Daí em diante vale a tabela acima.
 
 **Projeto que ainda usa `docs/roadmap/`** (versão do Harness anterior ao quadro): o `update` traz o quadro, mas não apaga o roadmap, que é do projeto. Na mesma mudança, peça ao agente para: transformar o que falta fazer em épicos e cards (`docs/board/`), deixar o que já foi feito como histórico (o roadmap antigo vira um arquivo só de leitura, ou é apagado), revisar o `AGENTS.md` (o `harness.yml`, o prefixo `fix/<id>-<slug>`, e os links e menções ao roadmap em *O que é*, no mapa do repo e nos arquivos comuns) e pôr a pasta dos worktrees no `.gitignore`. Faça a migração sem fatia em andamento: uma branch `slice/1.3-...` aberta termina no fluxo antigo antes. Como mexe em mais do que o quadro, a migração vai por PR.
 

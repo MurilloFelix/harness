@@ -6,22 +6,27 @@ import { formatBoard, startOrder } from './format.js';
 import { CONFIG_FILE, configKeys } from './config.js';
 import { createGit } from './git.js';
 import { checkPlan } from './plan-check.js';
+import { formatGuide, guide } from './guide.js';
 import { nextRound } from './rounds.js';
 
 export const USAGE = `Uso: harness <comando> [opções]
 
+Não sabe por onde começar? Rode \`harness next\`, ou peça no chat do agente: "e agora?".
+
 Comandos:
+  next                           Diz onde o projeto está e o que fazer agora.
+  setup                          Prepara esta máquina (uma vez, depois do npm link): a skill install-harness.
   install [pasta]                Instala o Harness num projeto.
   update [pasta] [--all]         Traz a versão nova do Harness; --all atualiza todos os projetos registrados.
   status                         Mostra o quadro com as colunas calculadas. Não altera nada.
   config                         Mostra a configuração do projeto (harness.yml) e de onde vem cada valor.
   check-plan <card | plan.md>    Confere a forma do plano pelo modelo antes da crítica.
-  next <card> <critique|verification> [--amendment E1]
+  round <card> <critique|verification> [--amendment E1]
                                  Diz o caminho do próximo arquivo de rodada da fatia.
 
 Opções:
   --repo <pasta>   Pasta do projeto (padrão: a pasta atual)
-  --json           Saída em JSON (status, config e check-plan)
+  --json           Saída em JSON (next, status, config e check-plan)
   --no-gh          Não consulta os PRs no GitHub (status)
   --dry-run        Mostra o que install e update fariam, sem mudar nada
   --force          install e update: sobrescrevem o core alterado no projeto e ignoram mudanças sem commit`;
@@ -40,6 +45,16 @@ export function status(args) {
   } else {
     console.log(formatBoard(board));
   }
+  return 0;
+}
+
+export function next(args) {
+  const { values } = parseArgs({
+    args,
+    options: { ...REPO, json: { type: 'boolean', default: false }, 'no-gh': { type: 'boolean', default: false } },
+  });
+  const result = guide(values.repo, { useGitHub: !values['no-gh'] });
+  console.log(values.json ? JSON.stringify(result, null, 2) : formatGuide(result));
   return 0;
 }
 
@@ -83,14 +98,14 @@ export function checkPlanCommand(args) {
   return result.errors.length > 0 ? 1 : 0;
 }
 
-export function next(args) {
+export function round(args) {
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
     options: { ...REPO, amendment: { type: 'string' } },
   });
   if (positionals.length !== 2 || !/^\d+$/.test(positionals[0])) {
-    throw new Error('uso: harness next <card> <critique|verification> [--amendment E1]');
+    throw new Error('uso: harness round <card> <critique|verification> [--amendment E1]');
   }
   const [id, kind] = positionals;
   const { slice } = sliceOfCard(values.repo, Number(id));
