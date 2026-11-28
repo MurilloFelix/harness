@@ -1,6 +1,6 @@
 # Fluxo de trabalho
 
-<!-- Arquivo do Harness (genérico). Não edite aqui: mude no Harness e atualize com `install.ps1 -Update`. O que é do projeto fica no AGENTS.md. -->
+<!-- Arquivo do Harness (genérico). Não edite aqui: mude no Harness e atualize com `harness update`. O que é do projeto fica no AGENTS.md. -->
 
 Como este projeto é construído com agentes de IA e com o dono. Vale para qualquer agente (Claude, Codex...) e para humanos. O que é específico do projeto (comandos, ambiente, regras de código, limites do quadro) está no [`AGENTS.md`](../AGENTS.md), nas seções **Verificação**, **Formatação**, **Ambiente manual**, **Regras**, **Critérios obrigatórios** e **Arquivos comuns entre trilhas**; as branches e os limites do fluxo ficam no [`harness.yml`](../harness.yml).
 

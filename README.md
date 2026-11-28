@@ -21,10 +21,9 @@ O fluxo completo está em [`template/core/docs/workflow.md`](template/core/docs/
 ## Estrutura
 
 ```
-install.ps1          instala/atualiza o Harness num projeto
-cli/                 a CLI `harness` (Node, sem dependências): o que dá para calcular sai daqui, não do agente
+cli/                 a CLI `harness` (Node, sem dependências): instala e atualiza o Harness nos projetos e calcula o que é regra fixa
 template/
-  core/              GENÉRICO: igual em todo projeto. Atualizado com `-Update`.
+  core/              GENÉRICO: igual em todo projeto. Atualizado com `harness update`.
     .claude/agents/  plan-critic, slice-implementer, plan-verifier
     .claude/commands/ /ciclo (o tech lead avança o quadro) e /quadro (só mostra)
     .github/         template de PR
@@ -58,7 +57,9 @@ As branches e os limites do fluxo (branch de integração e estável, prefixos, 
 
 ## CLI `harness`
 
-O que é regra fixa e dá para calcular dos arquivos e do git (a coluna de cada card, os limites de trilhas e planos abertos) sai de um comando, e não do agente lendo prosa. O agente chama o comando e age sobre a saída.
+Duas funções: instalar e atualizar o Harness nos projetos, e calcular o que é regra fixa (a coluna de cada card, os limites de trilhas e planos abertos, a forma do plano), para o agente não fazer isso lendo prosa.
+
+**O fluxo do dia a dia não depende dela.** Você conversa com o chat; o agente roda a CLI por você quando ela está instalada e, sem ela (outra máquina, outro agente), faz o mesmo cálculo pelas regras de `docs/board/README.md` e do `_template.md`. Ninguém precisa decorar os comandos abaixo.
 
 Instale uma vez, com Node 22 ou mais novo:
 
@@ -69,6 +70,8 @@ npm link
 
 | Comando | O que faz |
 |---|---|
+| `harness install [pasta]` | Instala o Harness num projeto (ver [Instalar num projeto](#instalar-num-projeto)). `--dry-run` mostra o que faria. |
+| `harness update [pasta]` | Traz a versão nova do Harness sem tocar no que é do projeto (ver [Atualizar os projetos](#atualizar-os-projetos)). `--all` para todos os projetos registrados; `--dry-run` e `--force`. |
 | `harness status` | Mostra o quadro com as colunas calculadas pela tabela de [`board/README.md`](template/core/docs/board/README.md#colunas): primeiro o que está com você (com o motivo e o arquivo a abrir), depois com o agente, bloqueado e o Start na ordem em que sai. Não altera nada. `--json` para os agentes e a futura página do quadro; `--no-gh` para não consultar os PRs; `--repo <pasta>` para outro projeto. |
 | `harness config` | Mostra a configuração do projeto, cada chave do `harness.yml` com o valor e de onde ele vem (o arquivo, a tabela antiga do `AGENTS.md` ou o padrão), e os avisos: chave desconhecida, valor inválido. |
 | `harness check-plan <card>` | Confere a forma do `plan.md` da fatia pelo [`_template.md`](template/core/docs/plans/_template.md): cabeçalho preenchido, seções obrigatórias, marcadores do modelo esquecidos, critérios A/I/M com id, `Comando:`, `Esperado:` e `Onde:`, inferências com `Base:` e `Se estiver errado:` e o *Onde ler* (arquivo grande sem símbolo, arquivo que não existe). Erro sai com código 1; aviso não bloqueia. Aceita também o caminho de um `plan.md`. Só a forma: o conteúdo é do `plan-critic`. |
@@ -78,16 +81,18 @@ Testes: `cd cli && npm test`.
 
 ## Instalar num projeto
 
+Pelo chat ("instala o Harness em C:\projetos\meu-app") ou no terminal:
+
 ```powershell
-pwsh ./install.ps1 -Target C:\caminho\do\projeto -WhatIf   # mostra o que faria
-pwsh ./install.ps1 -Target C:\caminho\do\projeto
+harness install C:\caminho\do\projeto --dry-run   # mostra o que faria
+harness install C:\caminho\do\projeto
 ```
 
-- Arquivos que não existem são criados.
-- Arquivos de `project/` que já existem são **mantidos** (nunca sobrescritos).
-- Arquivos de `core/` que já existem e diferem são mantidos e listados como `difere`; use `-Update` para sobrescrevê-los.
+- Cria os arquivos do `core/` e do `project/` do template, o `harness.yml` e a linha da pasta dos worktrees no `.gitignore`.
+- Grava o `.harness/manifest.json` (commite junto): o hash de cada arquivo do core instalado. É por ele que o `update` sabe o que o projeto alterou.
+- Registra o projeto em `~/.harness/projects.json`, para o `update --all`.
 
-Depois, abra uma sessão no projeto e peça para adaptar (prompt abaixo).
+Depois, abra uma sessão no projeto e peça para adotar o Harness (prompt abaixo).
 
 ### Prompt de adoção
 
@@ -96,10 +101,24 @@ Depois, abra uma sessão no projeto e peça para adaptar (prompt abaixo).
 ## Atualizar os projetos
 
 1. Mude o fluxo **aqui** no Harness (em `template/core/`), não direto num projeto, e commite aqui primeiro (o Harness é um repositório git: o histórico dele é o changelog do fluxo).
-2. Rode `install.ps1 -Target <projeto> -Update -WhatIf`, confira, rode sem `-WhatIf`.
-3. Revise o diff no projeto e commite como `chore(harness): ...`.
+2. No projeto, peça "atualiza o Harness" no chat, ou rode `harness update` (`--dry-run` para ver antes; `harness update --all` para todos os projetos registrados).
+3. Revise o diff no projeto e commite como `chore(harness): atualiza para <commit>`, com o `.harness/manifest.json`.
 
-**Projeto que ainda usa `docs/roadmap/`** (versão do Harness anterior ao quadro): o `-Update` traz o quadro, mas não apaga o roadmap, que é do projeto. Na mesma mudança, peça ao agente para: transformar o que falta fazer em épicos e cards (`docs/board/`), deixar o que já foi feito como histórico (o roadmap antigo vira um arquivo só de leitura, ou é apagado), revisar o `AGENTS.md` (o `harness.yml`, o prefixo `fix/<id>-<slug>`, e os links e menções ao roadmap em *O que é*, no mapa do repo e nos arquivos comuns) e pôr a pasta dos worktrees no `.gitignore`. Faça a migração sem fatia em andamento: uma branch `slice/1.3-...` aberta termina no fluxo antigo antes. Como mexe em mais do que o quadro, a migração vai por PR.
+O que o `update` faz com cada arquivo:
+
+| Arquivo | O que acontece |
+|---|---|
+| core que o projeto não alterou | atualizado |
+| core alterado no projeto | **mantido**, com aviso: a mudança tem de ir para o Harness. `--force` sobrescreve |
+| core que saiu do Harness | removido, se o projeto não o alterou (é assim que um comando renomeado some do projeto) |
+| do projeto (`AGENTS.md`, arquitetura...) | nunca sobrescrito; só criado se faltar |
+| `harness.yml` | só ganha as chaves novas, no fim e com a data; nenhum valor seu muda. Num projeto antigo, nasce dos valores da tabela *Parâmetros do fluxo* do `AGENTS.md` e do menor id do quadro |
+
+O `update` para, sem mexer em nada, se algum arquivo que ele mudaria tem mudança sem commit no projeto. O `harness status` avisa quando o core do projeto está atrás do Harness.
+
+**Projeto instalado antes do manifesto** (pelo antigo `install.ps1`): o primeiro `update` atualiza todo o core que difere, marcado como "sem manifesto: confira o diff", e cria o manifesto. Daí em diante vale a tabela acima.
+
+**Projeto que ainda usa `docs/roadmap/`** (versão do Harness anterior ao quadro): o `update` traz o quadro, mas não apaga o roadmap, que é do projeto. Na mesma mudança, peça ao agente para: transformar o que falta fazer em épicos e cards (`docs/board/`), deixar o que já foi feito como histórico (o roadmap antigo vira um arquivo só de leitura, ou é apagado), revisar o `AGENTS.md` (o `harness.yml`, o prefixo `fix/<id>-<slug>`, e os links e menções ao roadmap em *O que é*, no mapa do repo e nos arquivos comuns) e pôr a pasta dos worktrees no `.gitignore`. Faça a migração sem fatia em andamento: uma branch `slice/1.3-...` aberta termina no fluxo antigo antes. Como mexe em mais do que o quadro, a migração vai por PR.
 
 Se uma melhoria nasceu num projeto (por exemplo, uma regra nova no crítico do Deckify), traga-a de volta para o `core/` tirando o que for específico, e mova a parte específica para a seção certa do `AGENTS.md` daquele projeto.
 

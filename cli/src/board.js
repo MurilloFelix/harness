@@ -4,6 +4,7 @@ import { computeColumn } from './column.js';
 import { loadConfig } from './config.js';
 import { parseFrontMatter } from './frontmatter.js';
 import { createGit } from './git.js';
+import { coreDrift } from './install.js';
 import { latestByBranch, listPullRequests } from './github.js';
 import { readSlice } from './slice.js';
 
@@ -79,11 +80,15 @@ export function loadBoard(dir, { useGitHub = true } = {}) {
   const warnings = entries.filter((entry) => entry.warning).map((entry) => `#${entry.id}: ${entry.warning}`);
   if (pullRequests === null && useGitHub) warnings.unshift('gh indisponível: o estado dos PRs não foi conferido');
   warnings.unshift(...config.warnings);
+  const drift = coreDrift(root);
+  if (drift?.length > 0) {
+    warnings.push(`${drift.length} arquivo(s) do core estão atrás do Harness: peça "atualiza o Harness" no chat ou rode harness update`);
+  }
   warnings.push(...brokenDependencies(entries));
   return { root, params, cards: entries, capacity: capacity(entries, params), warnings };
 }
 
-// Os limites dos Parâmetros do fluxo: trilha é card implementando até o merge; plano aberto
+// Os limites do harness.yml: trilha é card implementando até o merge; plano aberto
 // é fatia com branch e plano ainda não aprovado.
 function capacity(entries, params) {
   const active = entries.filter((entry) => entry.branch && entry.column !== 'feito');

@@ -1,0 +1,114 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import {
+  applyInstall,
+  dirtyTouched,
+  HARNESS_ROOT,
+  harnessVersion,
+  MANIFEST,
+  planInstall,
+  readManifest,
+  readRegistry,
+  register,
+} from './install.js';
+
+const OPTIONS = {
+  repo: { type: 'string', default: process.cwd() },
+  'dry-run': { type: 'boolean', default: false },
+  force: { type: 'boolean', default: false },
+};
+
+export function install(args) {
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: OPTIONS });
+  const target = path.resolve(positionals[0] ?? values.repo);
+  return run(target, 'install', values) ? 0 : 1;
+}
+
+export function update(args) {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { ...OPTIONS, all: { type: 'boolean', default: false } },
+  });
+  if (!values.all) return run(path.resolve(positionals[0] ?? values.repo), 'update', values) ? 0 : 1;
+
+  const projects = readRegistry();
+  if (projects.length === 0) {
+    console.log('Nenhum projeto registrado ainda. Cada `harness install` ou `harness update` registra o projeto.');
+    return 0;
+  }
+  let ok = true;
+  for (const project of projects) {
+    ok = run(project, 'update', values) && ok;
+    console.log('');
+  }
+  return ok ? 0 : 1;
+}
+
+function run(target, mode, { 'dry-run': dryRun, force }) {
+  const harness = harnessVersion();
+  console.log(`Harness ${harness.commit} → ${target}`);
+  const refusal = refuse(target, mode);
+  if (refusal) {
+    console.log(`  ${refusal}`);
+    return false;
+  }
+  if (harness.dirty) console.log('  Aviso: o template do Harness tem mudanças sem commit; o projeto recebe a versão do disco.');
+
+  const plan = planInstall(target, { force });
+  const dirty = dryRun || force ? [] : dirtyTouched(plan);
+  if (dirty.length > 0) {
+    console.log('  Parei: estes arquivos têm mudança sem commit e seriam mexidos pela atualização.');
+    for (const file of dirty) console.log(`    - ${file}`);
+    console.log('  Commite ou descarte essas mudanças e rode de novo (ou use --force).');
+    return false;
+  }
+
+  printPlan(plan);
+  const changed = plan.actions.some((item) => !['igual', 'manter'].includes(item.action));
+  if (dryRun) {
+    console.log('\nNada foi alterado (--dry-run).');
+    return true;
+  }
+  applyInstall(plan, { harness });
+  register(target);
+  console.log(`\n${nextStep(mode, changed, harness)}`);
+  return true;
+}
+
+function refuse(target, mode) {
+  if (!fs.existsSync(target)) return 'Esta pasta não existe.';
+  if (path.resolve(target) === path.resolve(HARNESS_ROOT)) return 'Esta é a pasta do próprio Harness: o alvo tem de ser um projeto.';
+  const installed = readManifest(target) !== null || fs.existsSync(path.join(target, 'docs', 'workflow.md'));
+  if (mode === 'install' && readManifest(target)) return 'O Harness já está instalado aqui. Para trazer a versão nova, use `harness update`.';
+  if (mode === 'update' && !installed) return 'O Harness não está instalado aqui. Use `harness install`.';
+  return null;
+}
+
+const ORDER = ['criar', 'atualizar', 'acrescentar', 'remover', 'manter', 'igual'];
+
+function printPlan(plan) {
+  const shown = plan.actions
+    .filter((item) => item.action !== 'igual')
+    .sort((a, b) => ORDER.indexOf(a.action) - ORDER.indexOf(b.action) || a.file.localeCompare(b.file));
+  for (const item of shown) {
+    const layer = item.layer === 'core' ? 'core' : 'projeto';
+    console.log(`  ${layer.padEnd(8)} ${item.action.padEnd(12)} ${item.file}${item.note ? `  (${item.note})` : ''}`);
+  }
+  const counts = ORDER.map((action) => [action, plan.actions.filter((item) => item.action === action).length])
+    .filter(([, count]) => count > 0)
+    .map(([action, count]) => `${count} ${action}`);
+  console.log(`  ${counts.join(' · ')}`);
+}
+
+function nextStep(mode, changed, harness) {
+  if (mode === 'install') {
+    return [
+      'Próximo passo: abra uma sessão do agente neste projeto e peça para adotar o Harness.',
+      'Ele preenche os marcadores <...> do AGENTS.md, do harness.yml e do docs/architecture.md a partir do código e pergunta o que não der para deduzir.',
+    ].join('\n');
+  }
+  if (!changed) return 'Já está em dia com o Harness.';
+  return `Próximo passo: revise com \`git diff\` e commite como \`chore(harness): atualiza para ${harness.commit}\` (inclua o ${MANIFEST}).`;
+}

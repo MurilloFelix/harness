@@ -1,6 +1,6 @@
 # Quadro
 
-<!-- Arquivo do Harness (genérico). Não edite aqui: mude no Harness e atualize com `install.ps1 -Update`. O que é do projeto fica no AGENTS.md. -->
+<!-- Arquivo do Harness (genérico). Não edite aqui: mude no Harness e atualize com `harness update`. O que é do projeto fica no AGENTS.md. -->
 
 O trabalho do projeto é um quadro de **cards** agrupados em **épicos**. Não há fases nem uma ordem global: o que bloqueia é o `depende` de cada card. Como o quadro anda está em [`docs/workflow.md`](../workflow.md#quadro); aqui está o formato dos arquivos e como cada coluna é calculada.
 
