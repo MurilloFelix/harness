@@ -1,12 +1,14 @@
 import { escape, renderMarkdown, splitFrontMatter } from './markdown.js';
 
+// Na ordem do fluxo do workflow, da esquerda para a direita: Ideias → Backlog → Start →
+// Com o agente ⇄ Com você → Feito. Bloqueado fica ao lado do Start, de onde ele sai.
 const COLUMNS = [
-  ['dono', 'Com você'],
-  ['agente', 'Com o agente'],
+  ['ideias', 'Ideias'],
+  ['backlog', 'Backlog'],
   ['start', 'Start'],
   ['bloqueado', 'Bloqueado'],
-  ['backlog', 'Backlog'],
-  ['ideias', 'Ideias'],
+  ['agente', 'Com o agente'],
+  ['dono', 'Com você'],
   ['feito', 'Feito'],
 ];
 const REASONS = { plano: 'aprovar o plano', decisao: 'decidir', emenda: 'aprovar a emenda', teste: 'testar', merge: 'fazer o merge', release: 'release' };
