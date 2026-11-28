@@ -15,6 +15,40 @@ export function section(markdown, title) {
   return lines.slice(start + 1, end < 0 ? undefined : end).join('\n');
 }
 
+// Linhas fora de blocos de código (``` ou ````), com o número da linha no arquivo.
+export function linesOutsideFences(markdown) {
+  const result = [];
+  let fence = null;
+  markdown.split(/\r?\n/).forEach((text, index) => {
+    const marker = /^\s*(`{3,})/.exec(text)?.[1];
+    if (marker && (fence === null || marker.length >= fence.length)) {
+      fence = fence === null ? marker : null;
+      return;
+    }
+    if (fence === null) result.push({ text, number: index + 1 });
+  });
+  return result;
+}
+
+// Itens de primeiro nível (`- ...`) com as linhas recuadas que vêm abaixo deles.
+export function topLevelItems(lines) {
+  const items = [];
+  let current = null;
+  for (const line of lines) {
+    if (/^- /.test(line.text)) {
+      current = { first: line, text: line.text };
+      items.push(current);
+    } else if (/^#{1,6} /.test(line.text)) {
+      current = null;
+    } else if (current && (/^\s/.test(line.text) || line.text === '')) {
+      current.text += `\n${line.text}`;
+    } else {
+      current = null;
+    }
+  }
+  return items;
+}
+
 export function field(markdown, label) {
   const wanted = normalize(label);
   for (const line of markdown.split(/\r?\n/)) {

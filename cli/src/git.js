@@ -17,6 +17,9 @@ export function createGit(dir) {
     mainWorktree() {
       return worktrees(run(['worktree', 'list', '--porcelain']))[0].path;
     },
+    topLevel() {
+      return path.normalize(run(['rev-parse', '--show-toplevel']).trim());
+    },
     worktreesByBranch() {
       const map = new Map();
       for (const tree of worktrees(run(['worktree', 'list', '--porcelain']))) {

@@ -1,19 +1,7 @@
 #!/usr/bin/env node
-import { parseArgs } from 'node:util';
-import { loadBoard } from '../src/board.js';
-import { formatBoard, startOrder } from '../src/format.js';
+import { checkPlanCommand, next, status, USAGE } from '../src/commands.js';
 
-const USAGE = `Uso: harness <comando> [opções]
-
-Comandos:
-  status    Mostra o quadro com as colunas calculadas. Não altera nada.
-
-Opções de status:
-  --json      Saída em JSON, para os agentes e a página do quadro
-  --no-gh     Não consulta os PRs no GitHub
-  --repo <p>  Pasta do projeto (padrão: a pasta atual)`;
-
-const commands = { status };
+const commands = { status, 'check-plan': checkPlanCommand, next };
 
 function main(argv) {
   const [name, ...rest] = argv;
@@ -27,25 +15,6 @@ function main(argv) {
     return 2;
   }
   return command(rest);
-}
-
-function status(args) {
-  const { values } = parseArgs({
-    args,
-    options: {
-      json: { type: 'boolean', default: false },
-      'no-gh': { type: 'boolean', default: false },
-      repo: { type: 'string', default: process.cwd() },
-    },
-  });
-  const board = loadBoard(values.repo, { useGitHub: !values['no-gh'] });
-  if (values.json) {
-    const start = startOrder(board.cards.filter((card) => card.column === 'start')).map((card) => card.id);
-    console.log(JSON.stringify({ ...board, startOrder: start }, null, 2));
-  } else {
-    console.log(formatBoard(board));
-  }
-  return 0;
 }
 
 try {

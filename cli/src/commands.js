@@ -1,0 +1,123 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import { findCard, loadBoard, locateSlice, openProject } from './board.js';
+import { formatBoard, startOrder } from './format.js';
+import { createGit } from './git.js';
+import { checkPlan } from './plan-check.js';
+import { nextRound } from './rounds.js';
+
+export const USAGE = `Uso: harness <comando> [opções]
+
+Comandos:
+  status                         Mostra o quadro com as colunas calculadas. Não altera nada.
+  check-plan <card | plan.md>    Confere a forma do plano pelo modelo antes da crítica.
+  next <card> <critique|verification> [--amendment E1]
+                                 Diz o caminho do próximo arquivo de rodada da fatia.
+
+Opções:
+  --repo <pasta>   Pasta do projeto (padrão: a pasta atual)
+  --json           Saída em JSON (status e check-plan)
+  --no-gh          Não consulta os PRs no GitHub (status)`;
+
+const REPO = { repo: { type: 'string', default: process.cwd() } };
+
+export function status(args) {
+  const { values } = parseArgs({
+    args,
+    options: { ...REPO, json: { type: 'boolean', default: false }, 'no-gh': { type: 'boolean', default: false } },
+  });
+  const board = loadBoard(values.repo, { useGitHub: !values['no-gh'] });
+  if (values.json) {
+    const start = startOrder(board.cards.filter((card) => card.column === 'start')).map((card) => card.id);
+    console.log(JSON.stringify({ ...board, startOrder: start }, null, 2));
+  } else {
+    console.log(formatBoard(board));
+  }
+  return 0;
+}
+
+export function checkPlanCommand(args) {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { ...REPO, json: { type: 'boolean', default: false } },
+  });
+  const target = single(positionals, 'check-plan precisa de um card ou do caminho de um plan.md');
+  const { plan, label, fileInfo } = /^\d+$/.test(target) ? planOfCard(values.repo, Number(target)) : planAtPath(target);
+  const result = checkPlan(plan, { fileInfo });
+
+  if (values.json) {
+    console.log(JSON.stringify({ plan: label, ...result }, null, 2));
+  } else {
+    console.log(formatCheck(label, result));
+  }
+  return result.errors.length > 0 ? 1 : 0;
+}
+
+export function next(args) {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { ...REPO, amendment: { type: 'string' } },
+  });
+  if (positionals.length !== 2 || !/^\d+$/.test(positionals[0])) {
+    throw new Error('uso: harness next <card> <critique|verification> [--amendment E1]');
+  }
+  const [id, kind] = positionals;
+  const { slice } = sliceOfCard(values.repo, Number(id));
+  console.log(slice.pathOf(nextRound(slice.source.list(), kind, values.amendment ?? null)));
+  return 0;
+}
+
+function planOfCard(repo, id) {
+  const { project, slice } = sliceOfCard(repo, id);
+  const plan = slice.source.read('plan.md');
+  if (plan === null) throw new Error(`a fatia de #${id} ainda não tem plan.md (${slice.pathOf('plan.md')})`);
+  const fileInfo = slice.worktree
+    ? fileInfoFromDisk(slice.worktree)
+    : (file) => linesOf(project.git.readFile(slice.branch, file));
+  return { plan, label: slice.pathOf('plan.md'), fileInfo };
+}
+
+function planAtPath(file) {
+  const plan = fs.readFileSync(file, 'utf8');
+  const root = createGit(path.dirname(path.resolve(file))).topLevel();
+  return { plan, label: path.resolve(file), fileInfo: fileInfoFromDisk(root) };
+}
+
+function sliceOfCard(repo, id) {
+  const project = openProject(repo);
+  const card = findCard(project, id);
+  const slice = locateSlice(project, card);
+  if (!slice.source) throw new Error(`o card #${id} não tem branch de fatia ou de correção`);
+  return { project, card, slice };
+}
+
+function fileInfoFromDisk(root) {
+  return (file) => {
+    try {
+      return linesOf(fs.readFileSync(path.join(root, file), 'utf8'));
+    } catch {
+      return null;
+    }
+  };
+}
+
+function linesOf(text) {
+  if (text === null) return null;
+  return { lines: text.split(/\r?\n/).length - (text.endsWith('\n') ? 1 : 0) };
+}
+
+function single(positionals, message) {
+  if (positionals.length !== 1) throw new Error(message);
+  return positionals[0];
+}
+
+function formatCheck(label, { errors, warnings }) {
+  const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+  const lines = [`${label}: ${plural(errors.length, 'erro', 'erros')}, ${plural(warnings.length, 'aviso', 'avisos')}`];
+  if (errors.length > 0) lines.push('', 'Erros (corrija antes da crítica)', ...errors.map((error) => `  - ${error}`));
+  if (warnings.length > 0) lines.push('', 'Avisos', ...warnings.map((warning) => `  - ${warning}`));
+  return lines.join('\n');
+}

@@ -10,23 +10,52 @@ import { readSlice } from './slice.js';
 const CARDS_DIR = 'docs/board/cards';
 const PLANS_DIR = 'docs/plans';
 
-// Junta o quadro inteiro: os cards da integração (o checkout principal, inclusive o que o
-// dono editou sem commitar) e, para cada card com branch, os arquivos da fatia.
-export function loadBoard(dir, { useGitHub = true } = {}) {
+// O projeto visto pelo Harness: o checkout principal (a integração, inclusive o que o dono
+// editou sem commitar), os parâmetros do fluxo, os cards, as branches e os worktrees.
+export function openProject(dir) {
   const git = createGit(dir);
   const root = git.mainWorktree();
   const params = readFlowParams(readText(path.join(root, 'AGENTS.md')));
-  const cards = readCards(root);
-  const branches = git.localBranches([params.slicePrefix, params.fixPrefix]);
-  const worktrees = git.worktreesByBranch();
+  return {
+    git,
+    root,
+    params,
+    cards: readCards(root),
+    branches: git.localBranches([params.slicePrefix, params.fixPrefix]),
+    worktrees: git.worktreesByBranch(),
+  };
+}
+
+// Onde estão os arquivos da fatia de um card: no worktree, se houver; senão, na branch.
+// Sem branch, `source` é null.
+export function locateSlice(project, card) {
+  const branch = findBranch(card, project.branches, project.params);
+  const worktree = branch ? project.worktrees.get(branch) ?? null : null;
+  return {
+    branch,
+    worktree,
+    source: branch ? sliceSource(project.git, branch, worktree, card.base) : null,
+    pathOf: (file) => locate(file, card.base, branch, worktree),
+  };
+}
+
+export function findCard(project, id) {
+  const card = project.cards.find((candidate) => candidate.id === id);
+  if (!card) throw new Error(`o card #${id} não existe em ${CARDS_DIR}`);
+  return card;
+}
+
+// Junta o quadro inteiro: cada card com a coluna calculada.
+export function loadBoard(dir, { useGitHub = true } = {}) {
+  const project = openProject(dir);
+  const { root, params, cards } = project;
   const pullRequests = useGitHub ? listPullRequests(root) : null;
   const prByBranch = pullRequests ? latestByBranch(pullRequests) : null;
   const doneIds = new Set(cards.filter((card) => card.coluna === 'feito').map((card) => card.id));
 
   const entries = cards.map((card) => {
-    const branch = findBranch(card, branches, params);
-    const worktree = branch ? worktrees.get(branch) ?? null : null;
-    const slice = branch ? readSlice(sliceSource(git, branch, worktree, card.base)) : null;
+    const { branch, worktree, source, pathOf } = locateSlice(project, card);
+    const slice = source ? readSlice(source) : null;
     const result = computeColumn({
       card,
       branch,
@@ -41,7 +70,7 @@ export function loadBoard(dir, { useGitHub = true } = {}) {
       worktree,
       planStatus: slice?.planStatus ?? null,
       ...result,
-      file: locate(result.file, card.base, branch, worktree),
+      file: pathOf(result.file),
     };
   });
 
