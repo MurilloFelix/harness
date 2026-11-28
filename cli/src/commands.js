@@ -20,6 +20,7 @@ Comandos:
   install [pasta]                Instala o Harness num projeto.
   update [pasta] [--all]         Traz a versão nova do Harness; --all atualiza todos os projetos registrados.
   status                         Mostra o quadro com as colunas calculadas. Não altera nada.
+  web                            Abre a página do quadro no navegador (só lê; --port, --no-open).
   config                         Mostra a configuração do projeto (harness.yml) e de onde vem cada valor.
   check-plan <card | plan.md>    Confere a forma do plano pelo modelo antes da crítica.
   check-epic <slug>              Confere a forma do épico (a spec) e, quebrado, se todo requisito tem card.

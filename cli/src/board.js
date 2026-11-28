@@ -50,10 +50,11 @@ export function findCard(project, id) {
 }
 
 // Junta o quadro inteiro: cada card com a coluna calculada.
-export function loadBoard(dir, { useGitHub = true } = {}) {
+// `pullRequestsFor` troca a consulta ao gh (a página do quadro usa uma com cache).
+export function loadBoard(dir, { useGitHub = true, pullRequestsFor = listPullRequests } = {}) {
   const project = openProject(dir);
   const { root, params, cards, config } = project;
-  const pullRequests = useGitHub ? listPullRequests(root) : null;
+  const pullRequests = useGitHub ? pullRequestsFor(root) : null;
   const prByBranch = pullRequests ? latestByBranch(pullRequests) : null;
   const doneIds = new Set(cards.filter((card) => card.coluna === 'feito').map((card) => card.id));
 
