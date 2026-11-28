@@ -256,14 +256,14 @@ function removedFromCore(templateRoot, current) {
     return result;
   }
   const coreRef = `${prefix}core/`;
-  const deleted = git(['log', '--format=', '--name-only', '--diff-filter=D', '--', coreRef])
+  const deleted = git(['log', '--format=', '--name-only', '--diff-filter=D', '--', `:(top)${coreRef}`])
     .split(/\r?\n/)
     .filter(Boolean)
     .map((name) => name.slice(coreRef.length))
     .filter((name) => !(name in current));
   for (const file of new Set(deleted)) {
     const hashes = new Set();
-    for (const commit of git(['log', '--format=%H', '--', `${coreRef}${file}`]).split(/\r?\n/).filter(Boolean)) {
+    for (const commit of git(['log', '--format=%H', '--', `:(top)${coreRef}${file}`]).split(/\r?\n/).filter(Boolean)) {
       try {
         hashes.add(hashText(git(['show', `${commit}:${coreRef}${file}`])));
       } catch {

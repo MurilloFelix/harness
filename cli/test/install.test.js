@@ -126,8 +126,11 @@ test('projeto antigo: o harness.yml nasce da tabela do AGENTS.md e do menor id d
 });
 
 test('sem manifesto, o histórico do git do Harness diz o que saiu do core', (t) => {
-  const template = fakeTemplate(t);
-  const git = (...args) => execFileSync('git', ['-C', template, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args]);
+  // O template fica numa subpasta do repositório, como no Harness de verdade.
+  const repo = tempDir(t, 'harness-repo-');
+  fs.cpSync(fakeTemplate(t), path.join(repo, 'template'), { recursive: true });
+  const template = path.join(repo, 'template');
+  const git = (...args) => execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args]);
   git('init', '-q');
   write(template, 'core/.claude/commands/ciclo.md', 'ciclo v1\n');
   git('add', '.');
