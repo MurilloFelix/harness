@@ -18,6 +18,8 @@ O dono pode usar estes comandos ou pedir a mesma coisa com as próprias palavras
 | Comando | Quando usar | Em palavras |
 |---|---|---|
 | `/next` | não sabe o que fazer agora | "e agora?", "onde a gente parou?" |
+| `/spec` | começar algo novo: vira um épico refinado | "quero fazer X" |
+| `/breakdown` | quebrar o épico refinado em cards | "quebra em cards" |
 | `/board` | ver o quadro | "mostra o quadro" |
 | `/cycle` | o tech lead avança tudo o que está liberado | "segue", "libera o 31 e segue" |
 | `/adopt` | logo depois de instalar o Harness | "adapta o Harness a este projeto" |

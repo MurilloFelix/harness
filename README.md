@@ -26,7 +26,7 @@ cli/                 a CLI `harness` (Node, sem dependências): instala e atuali
 template/
   core/              GENÉRICO: igual em todo projeto. Atualizado com `harness update`.
     .claude/agents/  plan-critic, slice-implementer, plan-verifier
-    .claude/commands/ /next (o que fazer agora), /board, /cycle, /adopt e /update-harness
+    .claude/commands/ /next (o que fazer agora), /spec, /breakdown, /board, /cycle, /adopt e /update-harness
     docs/guide.md    carregado em toda sessão pelo CLAUDE.md: orientar o dono, próximo passo sempre, tudo pelo chat
     .github/         template de PR
     docs/workflow.md quadro, tech lead e ciclo, fluxo de fatia, spike, trilhas, branches, PR, release, definição de pronto
@@ -83,6 +83,7 @@ O `npm link` põe o comando `harness` no PATH, apontando para esta pasta: mudou 
 | `harness config` | Mostra a configuração do projeto, cada chave do `harness.yml` com o valor e de onde ele vem (o arquivo, a tabela antiga do `AGENTS.md` ou o padrão), e os avisos: chave desconhecida, valor inválido. |
 | `harness check-plan <card>` | Confere a forma do `plan.md` da fatia pelo [`_template.md`](template/core/docs/plans/_template.md): cabeçalho preenchido, seções obrigatórias, marcadores do modelo esquecidos, critérios A/I/M com id, `Comando:`, `Esperado:` e `Onde:`, inferências com `Base:` e `Se estiver errado:` e o *Onde ler* (arquivo grande sem símbolo, arquivo que não existe). Erro sai com código 1; aviso não bloqueia. Aceita também o caminho de um `plan.md`. Só a forma: o conteúdo é do `plan-critic`. |
 | `harness round <card> critique\|verification` | O caminho do próximo `critique-rN.md` ou `verification-rN.md` da fatia (`--amendment E1` para a crítica de uma emenda), no worktree se houver. Nenhuma rodada é sobrescrita. |
+| `harness check-epic <slug>` | Confere a forma do épico (a spec) pelo [`_epic.md`](template/core/docs/board/_epic.md): status, seções, marcadores do modelo, requisitos com id e inferências com base. No épico `quebrado`, confere a cobertura: todo requisito no `cobre` de algum card, nenhum card cobrindo requisito que não existe. No `rascunho`, o que falta é só aviso. |
 
 Testes: `cd cli && npm test`.
 
@@ -108,6 +109,8 @@ Você não precisa decorar nada. Em qualquer projeto com o Harness, o agente car
 | Comando | Quando usar |
 |---|---|
 | `/next` | não sabe o que fazer agora, voltou depois de um tempo, primeiro contato |
+| `/spec` | começar algo novo: o pedido vira um épico refinado, com requisitos, riscos e inferências |
+| `/breakdown` | quebrar o épico refinado em cards verticais, cobrindo todos os requisitos |
 | `/board` | ver o quadro |
 | `/cycle` | o tech lead avança tudo o que está liberado e para no que é seu |
 | `/adopt` | logo depois de instalar o Harness |

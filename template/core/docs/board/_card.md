@@ -6,6 +6,7 @@ coluna: ideias  # ideias | backlog | start | feito | descartado (as outras colun
 tipo: fatia     # fatia | correcao | release
 depende: []     # ids que precisam estar mergeados antes de começar
 tags: []        # módulos, áreas, assuntos
+cobre: []       # requisitos do épico que este card entrega (R1, R2)
 prioridade:     # opcional; menor sai primeiro do Start
 ---
 

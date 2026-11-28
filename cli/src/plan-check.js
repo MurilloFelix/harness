@@ -1,4 +1,4 @@
-import { field, linesOutsideFences, normalize, topLevelItems } from './markdown.js';
+import { field, headingLines, linesOutsideFences, topLevelItems } from './markdown.js';
 import { planStatus } from './slice.js';
 
 // Confere a forma do plan.md pelo `docs/plans/_template.md`, antes de ele ir para a crítica.
@@ -140,16 +140,4 @@ function checkReadPoints(lines, designLines, fileInfo, errors, warnings) {
       warnings.push(`Onde ler: \`${file}\` tem ${info.lines} linhas e não diz a função, o tipo ou o padrão de busca`);
     }
   }
-}
-
-// As linhas de uma seção `##` (nível 2) ou subseção `###` (nível 3), até o próximo título do
-// mesmo nível ou acima. O título casa pelo começo, sem acento nem caixa.
-function headingLines(lines, level, title) {
-  const wanted = normalize(title);
-  const marker = '#'.repeat(level);
-  const start = lines.findIndex(({ text }) => text.startsWith(`${marker} `) && normalize(text.slice(level + 1)).startsWith(wanted));
-  if (start < 0) return null;
-  const stop = new RegExp(`^#{1,${level}} `);
-  const end = lines.findIndex(({ text }, index) => index > start && stop.test(text));
-  return lines.slice(start + 1, end < 0 ? undefined : end);
 }

@@ -147,6 +147,16 @@ test('o harness.yml do template é lido sem aviso além do dono', () => {
   assert.ok(Object.entries(sources).every(([name, source]) => name === 'owner' || source === 'harness.yml'));
 });
 
+test('check-epic: rascunho passa com avisos, quebrado sem card sai com 1, slug desconhecido é erro', (t) => {
+  const file = path.join(repo, 'docs/board/epics/som.md');
+  write(repo, 'docs/board/epics/som.md', '---\nslug: som\ntitulo: Som\nstatus: rascunho\n---\n\n# Som\n\n## Requisitos\n\n- **R1:** toca.\n');
+  t.after(() => fs.rmSync(file));
+  assert.match(cli('check-epic', 'som'), /\(rascunho\): 0 erros, \d+ avisos/);
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('status: rascunho', 'status: quebrado'));
+  assert.throws(() => cli('check-epic', 'som'), (error) => error.status === 1 && /épico quebrado sem nenhum card/.test(error.stdout));
+  assert.throws(() => cli('check-epic', 'nada'), (error) => /o épico "nada" não existe/.test(error.stderr));
+});
+
 test('a CLI recusa comando desconhecido com código 2', () => {
   assert.throws(() => execFileSync('node', [BIN, 'voar'], { stdio: 'pipe' }), (error) => error.status === 2);
 });

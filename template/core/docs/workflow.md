@@ -122,6 +122,20 @@ O tech lead trabalha em ciclos. Um ciclo começa quando o dono pede (`/cycle`, "
 
 **Card sem branch e sem decisão do dono** (Ideias, Backlog) não é tocado pelo tech lead, a não ser que o dono peça.
 
+## Do pedido aos cards
+
+Trabalho de mais de um card começa num **épico**, que é a spec: o dono conta o que quer, e o tech lead transforma isso em objetivo, escopo, requisitos com id, riscos e inferências, antes de qualquer card.
+
+```
+pedido ──► /spec: rascunho ──► investigação ──► perguntas (até 2 rodadas) ──► dono aprova: refinado ──► /breakdown: cards no Backlog (quebrado)
+```
+
+1. **`/spec`** ([`.claude/commands/spec.md`](../.claude/commands/spec.md)). O tech lead investiga o código, os ADRs e os cards antes de perguntar, junta todas as dúvidas numa rodada, com a opção recomendada em primeiro, e registra como inferência tudo o que o dono não disse. O que fica sem resposta depois de 2 rodadas vai para *Em aberto*. Com o sim do dono, o épico fica `refinado`.
+2. **`/breakdown`** ([`.claude/commands/breakdown.md`](../.claude/commands/breakdown.md)). O tech lead propõe a tabela de cards: verticais, com `depende` só onde bloqueia de verdade e o `cobre` de cada um. Todo requisito tem de estar coberto. Com o sim do dono, cria os cards em Backlog, e o épico fica `quebrado`.
+3. **Liberar.** Daqui em diante é o quadro: o dono diz "libera o #N", e cada card segue o fluxo de uma fatia. O plano do card entrega os requisitos do `cobre`, e o crítico confere.
+
+Trabalho de um card só não precisa de épico: o card nasce direto, com o *O que entrega* e o *Fora*.
+
 ## Fluxo de uma fatia
 
 Estrutura de pastas e o porquê em [`plans/README.md`](plans/README.md).
