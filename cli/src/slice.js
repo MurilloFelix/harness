@@ -1,3 +1,4 @@
+import { planChangedSinceApproval } from './edits.js';
 import { field, normalize, section, topLevelBoxes } from './markdown.js';
 
 const PLAN_STATUSES = [
@@ -15,6 +16,7 @@ export function readSlice(source) {
   const plan = source.read('plan.md');
   return {
     hasPlan: plan !== null,
+    planChanged: plan !== null && planChangedSinceApproval(plan),
     planStatus: plan === null ? null : planStatus(plan),
     pendingAmendments: plan === null ? [] : pendingAmendments(plan),
     lastCritique: lastRound(files, /^critique-r(\d+)\.md$/, (text) => ({ verdict: critiqueVerdict(text) }), source),
