@@ -8,7 +8,11 @@ const OWNER_COLUMNS = ['ideias', 'backlog', 'start', 'feito', 'descartado'];
 export function computeColumn({ card, branch, pr, slice, openDependencies = [], releasePr }) {
   if (card.tipo === 'release') return releaseColumn(card, releasePr);
   if (!branch) return columnWithoutBranch(card, openDependencies);
-  return columnWithBranch(card, pr, slice);
+  const result = columnWithBranch(card, pr, slice);
+  if (slice?.planChanged && result.column !== 'feito') {
+    return { ...result, warning: 'o plano mudou depois da aprovação, fora das Emendas: volte o texto ou registre uma emenda' };
+  }
+  return result;
 }
 
 function columnWithoutBranch(card, openDependencies) {

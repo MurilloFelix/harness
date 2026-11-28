@@ -1,6 +1,7 @@
 # <id>: <título>
 
 - **Status:** Rascunho | Em crítica (revisão N; [crítica N-1](critique-rN-1.md): <veredito>) | Aprovado (AAAA-MM-DD) | Em implementação (aprovado em AAAA-MM-DD) | Implementado (aprovado em AAAA-MM-DD)
+- **Aprovação:** _(gravada na aprovação, pelo `harness approve` ou pela página do quadro: a data e o hash do plano. Não edite à mão.)_
 - **Data:** AAAA-MM-DD
 - **Card:** [#<id> <título>](../../board/cards/<id>-<slug>.md)
 - **Épico:** [<título>](../../board/epics/<slug>.md) | _nenhum_

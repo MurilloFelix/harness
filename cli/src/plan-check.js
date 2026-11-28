@@ -1,5 +1,6 @@
 import { field, headingLines, linesOutsideFences, topLevelItems } from './markdown.js';
 import { planStatus } from './slice.js';
+import { planChangedSinceApproval } from './edits.js';
 
 // Confere a forma do plan.md pelo `docs/plans/_template.md`, antes de ele ir para a crítica.
 // Só a forma: se o conteúdo faz sentido é trabalho do plan-critic.
@@ -37,6 +38,7 @@ export function checkPlan(plan, { fileInfo = () => null } = {}) {
   const lines = linesOutsideFences(plan);
 
   checkHeader(plan, errors);
+  if (planChangedSinceApproval(plan)) errors.push('o plano mudou depois da aprovação, fora das Emendas (o hash da Aprovação não bate): volte o texto ou registre a mudança como emenda');
   const missing = REQUIRED_SECTIONS.filter((title) => !headingLines(lines, 2, title));
   for (const title of missing) errors.push(`falta a seção "## ${title}"`);
   checkMarkers(lines, errors);

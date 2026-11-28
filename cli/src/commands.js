@@ -26,6 +26,8 @@ Comandos:
   check-epic <slug>              Confere a forma do épico (a spec) e, quebrado, se todo requisito tem card.
   round <card> <critique|verification> [--amendment E1]
                                  Diz o caminho do próximo arquivo de rodada da fatia.
+  approve <card> [--amendment E1] Registra a aprovação do dono: o plano (com a data e o hash) ou uma emenda.
+  move <card> <coluna>           Muda a coluna de um card sem branch (ideias, backlog, start, descartado).
 
 Opções:
   --repo <pasta>   Pasta do projeto (padrão: a pasta atual)

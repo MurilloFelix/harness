@@ -6,7 +6,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { byRound, createServer } from '../src/web/server.js';
+import { fileURLToPath } from 'node:url';
 import { inline, renderMarkdown, splitFrontMatter } from '../web/markdown.js';
+
+const BIN = fileURLToPath(new URL('../bin/harness.js', import.meta.url));
 
 // --- markdown ---
 
@@ -67,15 +70,15 @@ function write(file, text) {
   fs.writeFileSync(path.join(repo, file), text);
 }
 
-function get(pathname, { method = 'GET', host = `127.0.0.1:${port}` } = {}) {
+function get(pathname, { method = 'GET', host = `127.0.0.1:${port}`, headers = {}, body = null } = {}) {
   return new Promise((resolve, reject) => {
-    const request = http.request({ host: '127.0.0.1', port, path: pathname, method, headers: { host } }, (response) => {
+    const request = http.request({ host: '127.0.0.1', port, path: pathname, method, headers: { host, ...headers } }, (response) => {
       let data = '';
       response.on('data', (chunk) => (data += chunk));
       response.on('end', () => resolve({ status: response.statusCode, type: response.headers['content-type'], data }));
     });
     request.on('error', reject);
-    request.end();
+    request.end(body ?? undefined);
   });
 }
 
@@ -87,6 +90,7 @@ const json = async (pathname) => {
 before(async () => {
   repo = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-web-'));
   git('init', '-q', '-b', 'dev');
+  write('docs/board/cards/2-video.md', '---\nid: 2\ntitulo: Vídeo\ncoluna: ideias  # ideias | backlog | start\n---\n# 2: Vídeo\n');
   write('docs/board/cards/1-som.md', '---\nid: 1\ntitulo: Som\ncoluna: start\nepico: audio\ncobre: [R1]\n---\n# 1: Som\n');
   write('docs/board/epics/audio.md', '---\nslug: audio\ntitulo: Áudio\nstatus: quebrado\n---\n## Requisitos\n\n- **R1:** toca.\n- **R2:** volume.\n');
   git('add', '.');
@@ -144,4 +148,55 @@ test('servidor: só GET, e só por 127.0.0.1 ou localhost', async () => {
   assert.equal((await get('/api/board?p=0', { method: 'POST' })).status, 405);
   assert.equal((await get('/api/board?p=0', { host: 'malicioso.exemplo:80' })).status, 403);
   assert.equal((await get('/', { host: `localhost:${port}` })).status, 200);
+});
+
+// --- decisões do dono (POST /api/action) ---
+
+const post = (action, headers = { 'x-harness': '1', origin: `http://127.0.0.1:${port}`, 'content-type': 'application/json' }) =>
+  get('/api/action', { method: 'POST', headers, body: JSON.stringify({ p: 0, ...action }) }).then((response) => ({
+    status: response.status,
+    body: JSON.parse(response.data),
+  }));
+
+test('ação: sem o cabeçalho da página ou de outra origem, recusa sem gravar', async () => {
+  assert.equal((await post({ type: 'move', id: 2, column: 'start' }, { 'content-type': 'application/json' })).status, 403);
+  assert.equal((await post({ type: 'move', id: 2, column: 'start' }, { 'x-harness': '1', origin: 'http://malicioso.exemplo' })).status, 403);
+  assert.match(fs.readFileSync(path.join(repo, 'docs/board/cards/2-video.md'), 'utf8'), /coluna: ideias/);
+});
+
+test('ação: o card diz o que o dono pode fazer e a versão de cada arquivo', async () => {
+  const { body } = await json('/api/card?p=0&id=1');
+  assert.equal(body.actions.approvePlan, true);
+  assert.equal(body.actions.move, null, 'card com branch não muda de coluna à mão');
+  assert.match(body.versions['plan.md'], /^[0-9a-f]{12}$/);
+  assert.deepEqual((await json('/api/card?p=0&id=2')).body.actions.move, ['backlog', 'start', 'descartado']);
+});
+
+test('ação: aprovar com a versão velha do arquivo recusa; com a certa, aprova e o card anda', async () => {
+  assert.equal((await post({ type: 'approve-plan', id: 1, expect: '000000000000' })).status, 409);
+  const { body } = await json('/api/card?p=0&id=1');
+  const approved = await post({ type: 'approve-plan', id: 1, expect: body.versions['plan.md'] });
+  assert.equal(approved.status, 200);
+  assert.match(approved.body.message, /aprovado/);
+  const plan = fs.readFileSync(path.join(repo, '.worktrees/1-som/docs/plans/1-som/plan.md'), 'utf8');
+  assert.match(plan, /^- \*\*Status:\*\* Aprovado \(\d{4}-\d{2}-\d{2}\)\n- \*\*Aprovação:\*\* .*hash [0-9a-f]{12}$/m);
+  const card = (await json('/api/board?p=0')).body.board.cards.find((entry) => entry.id === 1);
+  assert.deepEqual([card.column, card.detail], ['agente', 'esperando trilha']);
+  assert.equal((await post({ type: 'approve-plan', id: 1 })).status, 409, 'aprovar de novo é recusado');
+});
+
+test('ação: plano mudado depois da aprovação vira aviso no quadro', async () => {
+  const file = path.join(repo, '.worktrees/1-som/docs/plans/1-som/plan.md');
+  fs.appendFileSync(file, '\n## Passos\n\n1. passo novo\n');
+  const card = (await json('/api/board?p=0')).body.board.cards.find((entry) => entry.id === 1);
+  assert.match(card.warning, /mudou depois da aprovação/);
+});
+
+test('ação: mover o card sem branch, pela página e pela CLI', async () => {
+  assert.equal((await post({ type: 'move', id: 2, column: 'start' })).status, 200);
+  assert.match(fs.readFileSync(path.join(repo, 'docs/board/cards/2-video.md'), 'utf8'), /coluna: start {2}# ideias/);
+  const cli = execFileSync('node', [BIN, 'move', '2', 'backlog', '--repo', repo], { encoding: 'utf8' });
+  assert.match(cli, /#2 movido para backlog/);
+  assert.throws(() => execFileSync('node', [BIN, 'move', '1', 'start', '--repo', repo], { stdio: 'pipe' }), (error) => error.status === 1 && /já tem branch/.test(error.stderr));
+  assert.throws(() => execFileSync('node', [BIN, 'approve', '2', '--repo', repo], { stdio: 'pipe' }), (error) => /não tem branch de fatia/.test(error.stderr));
 });

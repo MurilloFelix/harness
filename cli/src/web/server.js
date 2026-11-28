@@ -3,10 +3,12 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findCard, loadBoard, locateSlice, openProject } from '../board.js';
+import { checklistItems, EditError, openQuestions, OWNER_COLUMNS, pendingAmendmentIds } from '../edits.js';
 import { readEpics } from '../epics.js';
 import { startOrder } from '../format.js';
 import { listPullRequests } from '../github.js';
 import { fromBoard } from '../guide.js';
+import { fileVersion, performAction } from '../owner-actions.js';
 import { readRegistry } from '../install.js';
 
 const STATIC_DIR = fileURLToPath(new URL('../../web/', import.meta.url));
@@ -17,10 +19,11 @@ const STATIC = {
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
 };
 const PR_CACHE_MS = 30_000;
+const MAX_BODY = 64 * 1024;
 
-// A página do quadro: só lê os arquivos do projeto e o git, nunca grava (nesta versão).
-// Só aceita GET, só responde a quem chama por 127.0.0.1 ou localhost (contra DNS rebinding)
-// e só serve arquivos da pasta de uma fatia que estão na lista dela.
+// A página do quadro. Lê os arquivos do projeto e o git; grava só as decisões do dono
+// (POST /api/action), nos mesmos arquivos que ele editaria à mão. Só responde a quem chama
+// por 127.0.0.1 ou localhost (contra DNS rebinding) e só serve arquivos da pasta da fatia.
 export function createServer({ projects, useGitHub = true, pullRequestsFor = cachedPullRequests() }) {
   const server = http.createServer((request, response) => {
     try {
@@ -40,8 +43,9 @@ export function projectList(current) {
 
 function handle(request, response, context) {
   if (!allowedHost(request.headers.host, context.port)) return send(response, 403, { error: 'host não permitido' });
-  if (request.method !== 'GET') return send(response, 405, { error: 'a página só lê' });
   const url = new URL(request.url, 'http://localhost');
+  if (request.method === 'POST' && url.pathname === '/api/action') return actionRoute(request, response, context);
+  if (request.method !== 'GET') return send(response, 405, { error: 'método não permitido' });
   if (STATIC[url.pathname]) return sendStatic(response, ...STATIC[url.pathname]);
 
   const routes = { '/api/projects': projectsRoute, '/api/board': boardRoute, '/api/card': cardRoute, '/api/file': fileRoute, '/api/epic': epicRoute };
@@ -76,11 +80,57 @@ function cardRoute(params, context) {
   const slice = locateSlice(project, card);
   const body = fs.readFileSync(path.join(project.root, card.cardFile), 'utf8');
   const files = slice.source ? slice.source.list().filter((name) => name.endsWith('.md')).sort(byRound) : [];
+  const versions = { card: fileVersion(body) };
+  for (const name of files) versions[name] = fileVersion(slice.source.read(name));
   return {
     card,
     body,
     slice: { branch: slice.branch, worktree: slice.worktree, files },
+    versions,
+    actions: availableActions(project, card, slice, context),
   };
+}
+
+// O que o dono pode fazer neste card agora, pela coluna calculada. Editar a fatia pede o
+// worktree nesta máquina, porque é nele que o dono edita e o tech lead commita.
+function availableActions(project, card, slice, context) {
+  const board = loadBoard(project.root, { useGitHub: context.useGitHub, pullRequestsFor: context.pullRequestsFor });
+  const entry = board.cards.find((candidate) => candidate.id === card.id);
+  const actions = { move: null, approvePlan: false, amendments: [], checklist: null, questions: [] };
+  if (!slice.branch && card.tipo !== 'release') actions.move = OWNER_COLUMNS.filter((column) => column !== card.coluna);
+  if (!slice.worktree || entry.column !== 'dono') return actions;
+  const plan = slice.source.read('plan.md');
+  if (entry.reason === 'plano') actions.approvePlan = true;
+  if (entry.reason === 'emenda' && plan) actions.amendments = pendingAmendmentIds(plan);
+  if (entry.reason === 'decisao') actions.questions = openQuestions(slice.source.read('pendencias.md') ?? '').map(({ index, text }) => ({ index, text }));
+  if (entry.reason === 'teste' || entry.reason === 'merge') {
+    const name = entry.file ? path.basename(entry.file) : null;
+    if (name) actions.checklist = { file: name, items: checklistItems(slice.source.read(name) ?? '') };
+  }
+  return actions;
+}
+
+// Grava uma decisão do dono. Só com o cabeçalho `x-harness` e a origem da própria página: um
+// site qualquer aberto no navegador não consegue mandar os dois.
+function actionRoute(request, response, context) {
+  const origin = request.headers.origin;
+  if (request.headers['x-harness'] !== '1' || (origin && !allowedOrigin(origin, context.port))) {
+    return send(response, 403, { error: 'só a página do quadro pode gravar' });
+  }
+  let raw = '';
+  request.on('data', (chunk) => {
+    raw += chunk;
+    if (raw.length > MAX_BODY) request.destroy();
+  });
+  request.on('end', () => {
+    try {
+      const { p, ...action } = JSON.parse(raw || '{}');
+      const root = projectOf(new URLSearchParams({ p: String(p ?? 0) }), context);
+      send(response, 200, performAction(root, action));
+    } catch (error) {
+      send(response, error instanceof EditError ? 409 : 400, { error: error.message });
+    }
+  });
 }
 
 function fileRoute(params, context) {
@@ -137,6 +187,10 @@ export function byRound(a, b) {
     return index < 0 ? 0 : x[index] - (y[index] ?? 0);
   };
   return group(a) - group(b) || byNumbers() || a.localeCompare(b);
+}
+
+function allowedOrigin(origin, port) {
+  return [`http://127.0.0.1:${port}`, `http://localhost:${port}`].includes(origin);
 }
 
 function allowedHost(host, port) {

@@ -1,4 +1,4 @@
-import { escape, renderMarkdown, splitFrontMatter } from './markdown.js';
+import { escape, inline, renderMarkdown, splitFrontMatter } from './markdown.js';
 
 // Na ordem do fluxo do workflow, da esquerda para a direita: Ideias → Backlog → Start →
 // Com o agente ⇄ Com você → Feito. Bloqueado fica ao lado do Start, de onde ele sai.
@@ -89,7 +89,7 @@ function renderNow(guide) {
     : '';
   $('now').innerHTML = `
     <div class="where">${escape(guide.where)}</div>
-    <ol class="steps">${guide.now.map((item) => `<li>${linkCards(escape(item))}</li>`).join('')}</ol>
+    <ol class="steps">${guide.now.map((item) => `<li>${linkCards(inline(item))}</li>`).join('')}</ol>
     ${also}
     <p class="hint">Tudo o que é seu dá para responder no chat do agente: "aprovo o plano do #31", "libera o #40", "e agora?".</p>`;
 }
@@ -177,6 +177,8 @@ async function openCard(id, file = null) {
   const current = file && data.slice.files.includes(file) ? file : 'card';
   $('files').innerHTML = tabs.map(([key, text]) => `<button data-file="${escape(key)}" aria-pressed="${key === current}" class="${fileClass(key)}">${escape(text)}</button>`).join('');
   $('files').dataset.card = id;
+  state.card = { id, ...data };
+  renderActions(data.actions);
   if (current === 'card') showDoc(data.body, data.card.cardFile);
   else await showFile(id, current);
   openDrawer();
@@ -185,6 +187,78 @@ async function openCard(id, file = null) {
 async function showFile(id, name) {
   const data = await api(`/api/file?p=${state.project}&id=${id}&name=${encodeURIComponent(name)}`);
   showDoc(data.text, data.path);
+  enableChecklist(name);
+}
+
+// --- decisões do dono pela página ---
+
+const MOVES = { ideias: 'Ideias', backlog: 'Backlog', start: 'Liberar (Start)', descartado: 'Descartar' };
+
+function renderActions(actions) {
+  const parts = [];
+  if (actions.move?.length) {
+    parts.push(`<div class="act-row"><span class="act-label">Mover para</span>${actions.move
+      .map((column) => `<button class="act${column === 'start' ? ' primary' : ''}${column === 'descartado' ? ' danger' : ''}" data-act="move" data-column="${column}">${MOVES[column]}</button>`)
+      .join('')}</div>`);
+  }
+  if (actions.approvePlan) {
+    parts.push(`<div class="act-row"><button class="act primary" data-act="approve-plan">Aprovar o plano</button><span class="act-note">Leia antes as <em>Decisões para o dono</em> e as <em>Inferências</em>, na aba Plano. Aprovado, o plano congela: mudança só por emenda.</span></div>`);
+  }
+  for (const id of actions.amendments) {
+    parts.push(`<div class="act-row"><button class="act primary" data-act="approve-amendment" data-amendment="${id}">Aprovar a emenda ${id}</button><span class="act-note">Ela está no fim da aba Plano. Para recusar, diga no chat o que não serve.</span></div>`);
+  }
+  for (const question of actions.questions) {
+    parts.push(`
+      <form class="question" data-index="${question.index}">
+        <div class="q-text">${renderMarkdown(question.text)}</div>
+        <textarea name="answer" rows="2" placeholder="Sua resposta (a letra da opção já basta)" required></textarea>
+        <button class="act primary" type="submit">Responder</button>
+      </form>`);
+  }
+  if (actions.checklist) {
+    parts.push(`<div class="act-row"><button class="act" data-file="${escape(actions.checklist.file)}">Abrir a checklist</button><span class="act-note">Marque cada item M depois de testar. O que falhar, conte no chat.</span></div>`);
+  }
+  $('actions').innerHTML = parts.join('');
+  $('actions').hidden = parts.length === 0;
+}
+
+function enableChecklist(name) {
+  const checklist = state.card?.actions.checklist;
+  if (!checklist || checklist.file !== name) return;
+  for (const input of $('doc').querySelectorAll('label.task input')) {
+    const id = /^(M\d+):/.exec(input.parentElement.textContent.trim())?.[1];
+    if (!id) continue;
+    input.disabled = false;
+    input.dataset.item = id;
+  }
+}
+
+async function act(action, file) {
+  const { id, versions } = state.card;
+  try {
+    const response = await fetch('/api/action', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-harness': '1' },
+      body: JSON.stringify({ p: state.project, id, expect: versions[file], ...action }),
+    });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error);
+    toast(`${body.message}. O tech lead commita no próximo ciclo.`);
+  } catch (error) {
+    toast(`Não gravei: ${error.message}`, true);
+  }
+  state.raw = '';
+  await refresh();
+  await openCard(id, state.open?.file ?? null);
+}
+
+function toast(message, bad = false) {
+  const element = $('toast');
+  element.textContent = message;
+  element.classList.toggle('bad', bad);
+  element.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => (element.hidden = true), 6000);
 }
 
 async function openEpic(slug) {
@@ -192,6 +266,7 @@ async function openEpic(slug) {
   writeHash();
   const data = await api(`/api/epic?p=${state.project}&slug=${encodeURIComponent(slug)}`);
   $('drawer-title').innerHTML = `<div class="kicker">Épico · ${escape(data.status ?? 'formato antigo')}</div><h2>${escape(slug)}</h2>`;
+  $('actions').hidden = true;
   $('files').innerHTML = '';
   showDoc(data.text, data.path);
   openDrawer();
@@ -245,9 +320,10 @@ document.addEventListener('click', async (event) => {
   if (!target) return;
   if (target.dataset.card) return openCard(Number(target.dataset.card));
   if (target.dataset.epic) return openEpic(target.dataset.epic);
+  if (target.dataset.act) return decide(target);
   if (target.dataset.file) {
     const id = Number($('files').dataset.card);
-    for (const button of $('files').children) button.setAttribute('aria-pressed', String(button === target));
+    for (const button of $('files').children) button.setAttribute('aria-pressed', String(button.dataset.file === target.dataset.file));
     state.open = { kind: 'card', id, file: target.dataset.file === 'card' ? null : target.dataset.file };
     writeHash();
     if (target.dataset.file === 'card') return openCard(id);
@@ -264,6 +340,33 @@ document.addEventListener('click', async (event) => {
   }
   if (target.dataset.copy) navigator.clipboard?.writeText(target.dataset.copy);
   if (target.id === 'close') closeDrawer();
+});
+
+// Toda decisão pede confirmação: ela grava no arquivo do projeto.
+function decide(button) {
+  const id = state.card.id;
+  const { act: type, column, amendment } = button.dataset;
+  if (type === 'move') {
+    const question = column === 'descartado' ? `Descartar o #${id}? Ele sai do quadro e fica como histórico.` : `Mover o #${id} para ${MOVES[column]}?`;
+    if (confirm(question)) act({ type, column }, 'card');
+  }
+  if (type === 'approve-plan' && confirm(`Aprovar o plano do #${id}?\n\nOs critérios ficam congelados: daqui em diante, mudança só por emenda.`)) {
+    act({ type }, 'plan.md');
+  }
+  if (type === 'approve-amendment' && confirm(`Aprovar a emenda ${amendment} do #${id}?`)) act({ type, amendment }, 'plan.md');
+}
+
+document.addEventListener('submit', (event) => {
+  const form = event.target.closest('form.question');
+  if (!form) return;
+  event.preventDefault();
+  act({ type: 'answer', index: Number(form.dataset.index), answer: form.answer.value }, 'pendencias.md');
+});
+
+document.addEventListener('change', (event) => {
+  const input = event.target;
+  if (!input.dataset?.item) return;
+  act({ type: 'checklist', item: input.dataset.item, checked: input.checked }, state.card.actions.checklist.file);
 });
 
 $('scrim').addEventListener('click', closeDrawer);
