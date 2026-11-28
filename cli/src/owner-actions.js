@@ -26,6 +26,7 @@ export function fileVersion(text) {
 
 export function performAction(dir, action, { date = today() } = {}) {
   const project = openProject(dir);
+  if (action.type === 'vision') return saveVision(project, action, date);
   const card = findCard(project, Number(action.id));
   const handler = HANDLERS[action.type];
   if (!handler) throw new EditError(`ação desconhecida: ${action.type}`);
@@ -76,6 +77,39 @@ const HANDLERS = {
     return { file, message: `pergunta respondida em #${card.id}` };
   },
 };
+
+// A visão é do projeto, não de um card: fica no checkout principal, na integração, como o
+// quadro. Cada gravação deixa uma linha em *Mudanças* (a que o dono escreveu, ou uma genérica).
+export const VISION_FILE = 'docs/vision.md';
+
+function saveVision(project, { text, change, expect }, date) {
+  if (typeof text !== 'string' || !text.trim()) throw new EditError('a visão está vazia');
+  const file = path.join(project.root, VISION_FILE);
+  const exists = fs.existsSync(file);
+  if (exists) read(file, expect);
+  else if (expect) throw new EditError('a visão foi apagada desde que você abriu: recarregue');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  write(file, withChange(text, (change ?? '').trim() || (exists ? 'editada na página do quadro' : 'visão criada'), date));
+  return { file, message: exists ? 'visão atualizada' : 'visão criada' };
+}
+
+// Acrescenta "- data: o que mudou." no fim da seção Mudanças, se ela existir.
+export function withChange(text, change, date) {
+  const lines = text.replace(/\r\n/g, '\n').replace(/\n*$/, '\n').split('\n');
+  const start = lines.findIndex((line) => /^## Mudanças\s*$/.test(line));
+  if (start < 0) return lines.join('\n');
+  // A linha de exemplo do modelo sai quando entra a primeira de verdade.
+  const example = lines.findIndex((line, index) => index > start && /^- AAAA-MM-DD:/.test(line));
+  if (example >= 0) lines.splice(example, 1);
+  let end = lines.findIndex((line, index) => index > start && /^## /.test(line));
+  if (end < 0) end = lines.length;
+  while (end > start + 1 && lines[end - 1].trim() === '') end--;
+  const entry = `- ${date}: ${change.replace(/\.$/, '')}.`;
+  // Seção vazia: uma linha em branco depois do título, como no resto do arquivo.
+  if (end === start + 1) lines.splice(end, 0, '', entry);
+  else lines.splice(end, 0, entry);
+  return lines.join('\n').replace(/\n*$/, '\n');
+}
 
 // O arquivo da fatia no worktree: é ali que o dono edita, e o tech lead commita depois.
 function sliceFile(project, card, name) {

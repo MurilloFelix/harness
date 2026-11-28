@@ -26,13 +26,14 @@ cli/                 a CLI `harness` (Node, sem dependências): instala e atuali
 template/
   core/              GENÉRICO: igual em todo projeto. Atualizado com `harness update`.
     .claude/agents/  plan-critic, slice-implementer, plan-verifier
-    .claude/commands/ /next (o que fazer agora), /spec, /breakdown, /board, /cycle, /adopt e /update-harness
+    .claude/commands/ /next (o que fazer agora), /spec, /breakdown, /vision, /board, /cycle, /adopt e /update-harness
     docs/guide.md    carregado em toda sessão pelo CLAUDE.md: orientar o dono, próximo passo sempre, tudo pelo chat
     .github/         template de PR
     docs/workflow.md quadro, tech lead e ciclo, fluxo de fatia, spike, trilhas, branches, PR, release, definição de pronto
     docs/board/      README (formato e colunas) + _card.md e _epic.md
     docs/plans/      README + _template.md do plano
     docs/adr/        0000-template.md
+    docs/_vision.md  modelo da visão do projeto (opcional, para projeto que nasce com o Harness)
   project/           DO PROJETO: criado uma vez, depois é seu. Nunca sobrescrito.
     AGENTS.md        regras, verificação, ambiente manual, critérios obrigatórios
     harness.yml      branches e limites do fluxo (trilhas, planos abertos, rodadas, dono); `harness config` mostra os valores
@@ -79,7 +80,7 @@ O `npm link` põe o comando `harness` no PATH, apontando para esta pasta: mudou 
 | `harness next` | Diz onde o projeto está e o que fazer agora, em qualquer estado: pasta sem git, Harness não instalado, adoção pendente (marcadores `<...>` que sobraram), quadro vazio, o que está com você (e o que fazer, em palavras simples), quando rodar o `/cycle`. É o que o `/next` usa. |
 | `harness install [pasta]` | Instala o Harness num projeto (ver [Instalar num projeto](#instalar-num-projeto)). `--dry-run` mostra o que faria. |
 | `harness update [pasta]` | Traz a versão nova do Harness sem tocar no que é do projeto (ver [Atualizar os projetos](#atualizar-os-projetos)). `--all` para todos os projetos registrados; `--dry-run` e `--force`. |
-| `harness web` | Abre no navegador a página do quadro, só em `127.0.0.1`. Mostra o que fazer agora, as colunas calculadas, a gaveta de cada card (o card, o plano, as pendências, cada crítica e cada verificação, com a checklist do dono) e os épicos, com os requisitos e os cards que cobrem cada um. Atualiza sozinha a cada 5 s e troca de projeto entre os registrados. Também grava o que é seu, com confirmação e só se o arquivo não mudou desde que você abriu: liberar ou mover cards sem branch, aprovar o plano (com o hash) e as emendas, responder as perguntas de *Para o dono* e marcar a checklist. Não commita: o tech lead commita no ciclo seguinte. `--port`, `--no-open`, `--no-gh`. |
+| `harness web` | Abre no navegador a página do quadro, só em `127.0.0.1`. Mostra o que fazer agora, as colunas calculadas, a gaveta de cada card (o card, o plano, as pendências, cada crítica e cada verificação, com a checklist do dono) os épicos, com os requisitos e os cards que cobrem cada um, e a visão do projeto, que dá para criar e editar ali. Atualiza sozinha a cada 5 s e troca de projeto entre os registrados. Também grava o que é seu, com confirmação e só se o arquivo não mudou desde que você abriu: liberar ou mover cards sem branch, aprovar o plano (com o hash) e as emendas, responder as perguntas de *Para o dono* e marcar a checklist. Não commita: o tech lead commita no ciclo seguinte. `--port`, `--no-open`, `--no-gh`. |
 | `harness status` | Mostra o quadro com as colunas calculadas pela tabela de [`board/README.md`](template/core/docs/board/README.md#colunas): primeiro o que está com você (com o motivo e o arquivo a abrir), depois com o agente, bloqueado e o Start na ordem em que sai. Não altera nada. `--json` para os agentes e a futura página do quadro; `--no-gh` para não consultar os PRs; `--repo <pasta>` para outro projeto. |
 | `harness config` | Mostra a configuração do projeto, cada chave do `harness.yml` com o valor e de onde ele vem (o arquivo, a tabela antiga do `AGENTS.md` ou o padrão), e os avisos: chave desconhecida, valor inválido. |
 | `harness check-plan <card>` | Confere a forma do `plan.md` da fatia pelo [`_template.md`](template/core/docs/plans/_template.md): cabeçalho preenchido, seções obrigatórias, marcadores do modelo esquecidos, critérios A/I/M com id, `Comando:`, `Esperado:` e `Onde:`, inferências com `Base:` e `Se estiver errado:` e o *Onde ler* (arquivo grande sem símbolo, arquivo que não existe). Erro sai com código 1; aviso não bloqueia. Aceita também o caminho de um `plan.md`. Só a forma: o conteúdo é do `plan-critic`. |
@@ -112,8 +113,9 @@ Você não precisa decorar nada. Em qualquer projeto com o Harness, o agente car
 | Comando | Quando usar |
 |---|---|
 | `/next` | não sabe o que fazer agora, voltou depois de um tempo, primeiro contato |
-| `/spec` | começar algo novo: o pedido vira um épico refinado, com requisitos, riscos e inferências |
+| `/spec` | começar algo novo, de uma ideia ao projeto inteiro: se o pedido tem mais de um marco, o tech lead propõe a divisão em épicos e qual seguir primeiro; cada épico vira uma spec refinada, com requisitos, riscos e inferências |
 | `/breakdown` | quebrar o épico refinado em cards verticais, cobrindo todos os requisitos |
+| `/vision` | ver ou mudar a visão do projeto: para quem, o problema, o que é, o que não é e a ordem dos marcos. Opcional, pensada para projeto que nasce com o Harness |
 | `/board` | ver o quadro |
 | `/cycle` | o tech lead avança tudo o que está liberado e para no que é seu |
 | `/adopt` | logo depois de instalar o Harness |

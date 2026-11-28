@@ -8,8 +8,8 @@ import { readEpics } from '../epics.js';
 import { startOrder } from '../format.js';
 import { listPullRequests } from '../github.js';
 import { fromBoard } from '../guide.js';
-import { fileVersion, performAction } from '../owner-actions.js';
-import { readRegistry } from '../install.js';
+import { fileVersion, performAction, VISION_FILE } from '../owner-actions.js';
+import { HARNESS_ROOT, readRegistry } from '../install.js';
 
 const STATIC_DIR = fileURLToPath(new URL('../../web/', import.meta.url));
 const STATIC = {
@@ -48,7 +48,14 @@ function handle(request, response, context) {
   if (request.method !== 'GET') return send(response, 405, { error: 'método não permitido' });
   if (STATIC[url.pathname]) return sendStatic(response, ...STATIC[url.pathname]);
 
-  const routes = { '/api/projects': projectsRoute, '/api/board': boardRoute, '/api/card': cardRoute, '/api/file': fileRoute, '/api/epic': epicRoute };
+  const routes = {
+    '/api/projects': projectsRoute,
+    '/api/board': boardRoute,
+    '/api/card': cardRoute,
+    '/api/file': fileRoute,
+    '/api/epic': epicRoute,
+    '/api/vision': visionRoute,
+  };
   const route = routes[url.pathname];
   if (!route) return send(response, 404, { error: 'não encontrado' });
   const result = route(url.searchParams, context);
@@ -61,6 +68,21 @@ class HttpError extends Error {
     super(message);
     this.status = status;
   }
+}
+
+// A visão do projeto, se houver, e o modelo para criar uma (o do projeto, ou o do Harness).
+function visionRoute(params, context) {
+  const root = projectOf(params, context);
+  const file = path.join(root, VISION_FILE);
+  const exists = fs.existsSync(file);
+  const text = exists ? fs.readFileSync(file, 'utf8') : null;
+  const templateFile = [path.join(root, 'docs', '_vision.md'), path.join(HARNESS_ROOT, 'template', 'core', 'docs', '_vision.md')].find((candidate) =>
+    fs.existsSync(candidate),
+  );
+  const template = templateFile
+    ? fs.readFileSync(templateFile, 'utf8').replace('<nome do projeto>', path.basename(root)).replace(/<!--[\s\S]*?-->\n*/, '')
+    : '';
+  return { exists, path: file, text, version: exists ? fileVersion(text) : null, template };
 }
 
 function projectsRoute(_, { projects }) {

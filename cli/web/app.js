@@ -29,7 +29,7 @@ async function api(path) {
 function readHash() {
   const params = new URLSearchParams(location.hash.slice(1));
   state.project = Number(params.get('p') ?? 0);
-  state.view = params.get('view') === 'epics' ? 'epics' : 'board';
+  state.view = ['epics', 'vision'].includes(params.get('view')) ? params.get('view') : 'board';
   const card = params.get('card');
   const epic = params.get('epic');
   state.open = card ? { kind: 'card', id: Number(card), file: params.get('file') } : epic ? { kind: 'epic', slug: epic } : null;
@@ -37,7 +37,7 @@ function readHash() {
 
 function writeHash() {
   const params = new URLSearchParams({ p: state.project });
-  if (state.view === 'epics') params.set('view', 'epics');
+  if (state.view !== 'board') params.set('view', state.view);
   if (state.open?.kind === 'card') {
     params.set('card', state.open.id);
     if (state.open.file) params.set('file', state.open.file);
@@ -155,6 +155,65 @@ function showView() {
   for (const tab of document.querySelectorAll('[role="tab"]')) tab.setAttribute('aria-selected', String(tab.dataset.view === state.view));
   $('board').hidden = state.view !== 'board';
   $('epics').hidden = state.view !== 'epics';
+  $('vision').hidden = state.view !== 'vision';
+  if (state.view === 'vision' && !state.editingVision) loadVision();
+}
+
+// --- visão do projeto (opcional) ---
+
+async function loadVision() {
+  const data = await api(`/api/vision?p=${state.project}`);
+  state.vision = data;
+  if (!data.exists) {
+    $('vision').innerHTML = `
+      <div class="vision-empty">
+        <h2>Este projeto não tem visão</h2>
+        <p>A visão é opcional. Ela serve ao projeto que nasce com o Harness: para quem é, o problema, o que é, o que <b>não</b> é e a ordem dos marcos. Num projeto que já existia, ou para uma tarefa pontual, não precisa.</p>
+        <p>Para criar com a ajuda do agente, peça <code>/vision</code> no chat. Ou comece aqui a partir do modelo.</p>
+        <button class="act primary" data-vision="create">Criar a partir do modelo</button>
+      </div>`;
+    return;
+  }
+  $('vision').innerHTML = `
+    <div class="vision-bar">
+      <code>${escape(data.path)}</code>
+      <button class="act" data-vision="edit">Editar</button>
+    </div>
+    <article class="doc vision-doc">${renderMarkdown(data.text)}</article>`;
+}
+
+function editVision(text) {
+  state.editingVision = true;
+  $('vision').innerHTML = `
+    <form class="vision-edit">
+      <textarea name="text" rows="28" spellcheck="true">${escape(text)}</textarea>
+      <label>O que mudou e por quê (vai para <em>Mudanças</em>)
+        <input name="change" placeholder="ex.: o app também precisa funcionar offline">
+      </label>
+      <div class="act-row">
+        <button class="act primary" type="submit">Salvar</button>
+        <button class="act" type="button" data-vision="cancel">Cancelar</button>
+        <span class="act-note">Grava no arquivo, sem commit: o tech lead commita no próximo ciclo. Mudou o escopo? Depois, um <code>/spec</code> no chat.</span>
+      </div>
+    </form>`;
+  $('vision').querySelector('textarea').focus();
+}
+
+async function saveVision(form) {
+  try {
+    const response = await fetch('/api/action', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-harness': '1' },
+      body: JSON.stringify({ p: state.project, type: 'vision', text: form.text.value, change: form.change.value, expect: state.vision.version }),
+    });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error);
+    toast(`${body.message}. O tech lead commita no próximo ciclo.`);
+    state.editingVision = false;
+    loadVision();
+  } catch (error) {
+    toast(`Não gravei: ${error.message}`, true);
+  }
 }
 
 function linkCards(html) {
@@ -321,6 +380,12 @@ document.addEventListener('click', async (event) => {
   if (target.dataset.card) return openCard(Number(target.dataset.card));
   if (target.dataset.epic) return openEpic(target.dataset.epic);
   if (target.dataset.act) return decide(target);
+  if (target.dataset.vision === 'create') return editVision(state.vision.template);
+  if (target.dataset.vision === 'edit') return editVision(state.vision.text);
+  if (target.dataset.vision === 'cancel') {
+    state.editingVision = false;
+    return loadVision();
+  }
   if (target.dataset.file) {
     const id = Number($('files').dataset.card);
     for (const button of $('files').children) button.setAttribute('aria-pressed', String(button.dataset.file === target.dataset.file));
@@ -357,6 +422,11 @@ function decide(button) {
 }
 
 document.addEventListener('submit', (event) => {
+  const vision = event.target.closest('form.vision-edit');
+  if (vision) {
+    event.preventDefault();
+    return saveVision(vision);
+  }
   const form = event.target.closest('form.question');
   if (!form) return;
   event.preventDefault();
@@ -374,8 +444,10 @@ document.addEventListener('keydown', (event) => event.key === 'Escape' && !$('dr
 $('project').addEventListener('change', () => {
   state.project = Number($('project').value);
   state.raw = '';
+  state.editingVision = false;
   closeDrawer();
   refresh();
+  if (state.view === 'vision') loadVision();
 });
 
 async function start() {

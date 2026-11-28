@@ -788,3 +788,69 @@ main {
 .toast.bad {
   border-color: var(--bad);
 }
+
+/* --- visão --- */
+
+.vision {
+  max-width: 900px;
+}
+
+.vision-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.vision-bar code {
+  overflow-wrap: anywhere;
+}
+
+.vision-doc {
+  padding: 4px 20px 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.vision-empty {
+  padding: 16px 20px;
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  color: var(--muted);
+}
+
+.vision-empty h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.vision-edit {
+  display: grid;
+  gap: 10px;
+}
+
+.vision-edit textarea,
+.vision-edit input {
+  width: 100%;
+  font: 13px/1.5 var(--mono);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.vision-edit input {
+  font-family: var(--font);
+  margin-top: 4px;
+}
+
+.vision-edit label {
+  color: var(--muted);
+  font-size: 12px;
+}
