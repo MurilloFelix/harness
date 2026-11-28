@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-import { checkPlanCommand, config, next, round, status, USAGE } from '../src/commands.js';
+import { checkEpicCommand, checkPlanCommand, config, next, round, status, USAGE } from '../src/commands.js';
 import { install, setup, update } from '../src/install-command.js';
 
-const commands = { setup, install, update, status, config, 'check-plan': checkPlanCommand, next, round };
+const commands = { setup, install, update, status, config, 'check-plan': checkPlanCommand, 'check-epic': checkEpicCommand, next, round };
 
 function main(argv) {
   const [name, ...rest] = argv;

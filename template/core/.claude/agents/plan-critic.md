@@ -23,7 +23,7 @@ O caminho de um `plan.md` em `docs/plans/<fatia>/`, o caminho do **worktree** da
 
 ## O que procurar
 
-1. **Card:** o plano entrega o que o card diz em *O que entrega* e respeita o *Fora*? Divergência sem justificativa em *Decisões para o dono* é bloqueante.
+1. **Card:** o plano entrega o que o card diz em *O que entrega* e respeita o *Fora*? Divergência sem justificativa em *Decisões para o dono* é bloqueante. Se o card tem `cobre`, cada requisito citado (`R1`, `R2`, no épico) precisa de pelo menos um critério que o comprove; requisito sem critério é bloqueante.
 2. **Ambiguidade:** critério que admite duas leituras, termos vagos ("rápido", "funciona", "estável") sem número ou resultado observável.
 3. **Verificabilidade e classificação:**
    - critério **A** sem comando exato ou sem resultado esperado;

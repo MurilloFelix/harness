@@ -5,6 +5,7 @@ import { findCard, loadBoard, locateSlice, openProject } from './board.js';
 import { formatBoard, startOrder } from './format.js';
 import { CONFIG_FILE, configKeys } from './config.js';
 import { createGit } from './git.js';
+import { checkEpic, EPICS_DIR, readEpics } from './epics.js';
 import { checkPlan } from './plan-check.js';
 import { formatGuide, guide } from './guide.js';
 import { nextRound } from './rounds.js';
@@ -21,12 +22,13 @@ Comandos:
   status                         Mostra o quadro com as colunas calculadas. Não altera nada.
   config                         Mostra a configuração do projeto (harness.yml) e de onde vem cada valor.
   check-plan <card | plan.md>    Confere a forma do plano pelo modelo antes da crítica.
+  check-epic <slug>              Confere a forma do épico (a spec) e, quebrado, se todo requisito tem card.
   round <card> <critique|verification> [--amendment E1]
                                  Diz o caminho do próximo arquivo de rodada da fatia.
 
 Opções:
   --repo <pasta>   Pasta do projeto (padrão: a pasta atual)
-  --json           Saída em JSON (next, status, config e check-plan)
+  --json           Saída em JSON (next, status, config, check-plan e check-epic)
   --no-gh          Não consulta os PRs no GitHub (status)
   --dry-run        Mostra o que install e update fariam, sem mudar nada
   --force          install e update: sobrescrevem o core alterado no projeto e ignoram mudanças sem commit`;
@@ -98,6 +100,25 @@ export function checkPlanCommand(args) {
   return result.errors.length > 0 ? 1 : 0;
 }
 
+export function checkEpicCommand(args) {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { ...REPO, json: { type: 'boolean', default: false } },
+  });
+  const slug = single(positionals, 'check-epic precisa do slug de um épico');
+  const project = openProject(values.repo);
+  const epic = readEpics(project.root).find((candidate) => candidate.slug === slug);
+  if (!epic) throw new Error(`o épico "${slug}" não existe em ${EPICS_DIR}`);
+  const result = checkEpic(epic, project.cards);
+  if (values.json) {
+    console.log(JSON.stringify({ epic: epic.file, status: epic.status, ...result }, null, 2));
+  } else {
+    console.log(formatCheck(`${epic.file} (${epic.status ?? 'sem status'})`, result, 'corrija antes de seguir'));
+  }
+  return result.errors.length > 0 ? 1 : 0;
+}
+
 export function round(args) {
   const { values, positionals } = parseArgs({
     args,
@@ -157,10 +178,10 @@ function single(positionals, message) {
   return positionals[0];
 }
 
-function formatCheck(label, { errors, warnings }) {
+function formatCheck(label, { errors, warnings }, fix = 'corrija antes da crítica') {
   const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
   const lines = [`${label}: ${plural(errors.length, 'erro', 'erros')}, ${plural(warnings.length, 'aviso', 'avisos')}`];
-  if (errors.length > 0) lines.push('', 'Erros (corrija antes da crítica)', ...errors.map((error) => `  - ${error}`));
+  if (errors.length > 0) lines.push('', `Erros (${fix})`, ...errors.map((error) => `  - ${error}`));
   if (warnings.length > 0) lines.push('', 'Avisos', ...warnings.map((warning) => `  - ${warning}`));
   return lines.join('\n');
 }

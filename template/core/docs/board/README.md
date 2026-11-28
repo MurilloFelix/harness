@@ -21,6 +21,7 @@ Um arquivo por card, `cards/<id>-<slug>.md`, a partir de [`_card.md`](_card.md).
 - **`epico`** é o slug de **um** épico, ou vazio. Um card pertence a um épico só (é o épico que diz quando aquilo está pronto); para ligar a outros, use `tags` e `depende`.
 - **`depende`** lista os `id` que precisam estar **mergeados** antes de este card começar. Só bloqueio de verdade; "tem a ver com" vai no texto ou nas `tags`. Depender de um card descartado bloqueia para sempre: o tech lead avisa no resumo, e o dono corrige o `depende`.
 - **`tags`**: módulos, áreas ou assuntos que o card toca, quantas precisar.
+- **`cobre`**: os requisitos do épico (`R1`, `R2`) que este card entrega. O plano do card tem de entregá-los, e o crítico confere. Card sem épico, ou de épico sem requisitos, deixa vazio.
 - **`tipo`**: `fatia` (o padrão: passa pelo fluxo de plano), `correcao` (pequena, sem plano, ver *Quando pular plano e crítica* no workflow) ou `release` (leva a integração para a estável).
 - **`prioridade`** (opcional): número. Ordem em que o Start é puxado: primeiro os cards com `prioridade`, do menor para o maior; depois os sem, por `id`. A ordem dos cards no épico não entra aqui: ela orienta o dono ao liberar e priorizar.
 - **`coluna`**: só as colunas que **o dono** decide (tabela abaixo). As outras são calculadas.
@@ -29,7 +30,17 @@ O corpo diz **o que entrega**, do ponto de vista de uso, e o que fica **fora**. 
 
 ## Épico
 
-Um arquivo por épico, `epics/<slug>.md`, a partir de [`_epic.md`](_epic.md): o objetivo, o **pronto quando** (o critério de uso real que diz que o épico chegou lá) e a lista dos cards, em ordem se a ordem importa. Atingir o *pronto quando* é um marco, não um fechamento: card novo num épico atingido é normal.
+Um arquivo por épico, `epics/<slug>.md`, a partir de [`_epic.md`](_epic.md). O épico é a **spec** do trabalho: o objetivo, o contexto, o escopo, os **requisitos** com id (`R1`, `R2`), o **pronto quando** (o critério de uso real que diz que o épico chegou lá), os riscos, as inferências, as decisões do dono e a lista dos cards. Atingir o *pronto quando* é um marco, não um fechamento: card novo num épico atingido é normal.
+
+O `status` diz onde o épico está, do pedido aos cards:
+
+| `status` | O que quer dizer | Quem muda |
+|---|---|---|
+| `rascunho` | Só o que o dono disse, ainda sem investigação nem perguntas. | o tech lead, pelo `/spec` |
+| `refinado` | Investigado, com as perguntas respondidas (até 2 rodadas), as inferências listadas e a aprovação do dono. | o tech lead, com o sim do dono |
+| `quebrado` | Os cards foram criados, e todo requisito é coberto por pelo menos um. | o tech lead, pelo `/breakdown` |
+
+Épico de antes dos requisitos (sem `status`) continua valendo: só não passa pelo `/breakdown` sem antes ganhar os requisitos. Trabalho pequeno não precisa de épico: um card sozinho basta.
 
 ## Colunas
 

@@ -4,6 +4,7 @@ import { computeColumn } from './column.js';
 import { loadConfig } from './config.js';
 import { parseFrontMatter } from './frontmatter.js';
 import { createGit } from './git.js';
+import { readEpics } from './epics.js';
 import { coreDrift } from './install.js';
 import { latestByBranch, listPullRequests } from './github.js';
 import { readSlice } from './slice.js';
@@ -85,7 +86,7 @@ export function loadBoard(dir, { useGitHub = true } = {}) {
     warnings.push(`${drift.length} arquivo(s) do core estão atrás do Harness: peça "atualiza o Harness" no chat ou rode harness update`);
   }
   warnings.push(...brokenDependencies(entries));
-  return { root, params, cards: entries, capacity: capacity(entries, params), warnings };
+  return { root, params, cards: entries, epics: readEpics(root), capacity: capacity(entries, params), warnings };
 }
 
 // Os limites do harness.yml: trilha é card implementando até o merge; plano aberto
@@ -123,6 +124,7 @@ function readCards(root) {
         tipo: data.tipo ?? 'fatia',
         depende: (data.depende ?? []).filter((id) => typeof id === 'number'),
         tags: data.tags ?? [],
+        cobre: (data.cobre ?? []).map(String),
         prioridade: typeof data.prioridade === 'number' ? data.prioridade : null,
         cardFile: `${CARDS_DIR}/${name}`,
       };

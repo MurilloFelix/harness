@@ -54,9 +54,25 @@ test('adoção: linhas do modelo com <...> que continuam iguais; <id> e <slug> n
   assert.deepEqual(pendingAdoption(dir, templateDir), [{ file: 'AGENTS.md', count: 1 }]);
 });
 
+test('épico em rascunho pede o /spec, e refinado pede o /breakdown, mesmo com o quadro vazio', () => {
+  const result = fromBoard({
+    ...board([]),
+    epics: [
+      { slug: 'audio', titulo: 'Áudio', status: 'rascunho' },
+      { slug: 'video', titulo: 'Vídeo', status: 'refinado' },
+      { slug: 'velho', titulo: 'Velho', status: null },
+      { slug: 'pronto', titulo: 'Pronto', status: 'quebrado' },
+    ],
+  });
+  assert.deepEqual(result.now, [
+    'Épico "Áudio" em rascunho: rode o /spec audio para refinar (perguntas e inferências).',
+    'Épico "Vídeo" refinado: rode o /breakdown video para virar cards.',
+  ]);
+});
+
 test('quadro vazio: contar o que quer construir', () => {
   const result = fromBoard(board([]));
-  assert.match(result.now[0], /quadro está vazio/);
+  assert.match(result.now[0], /quadro está vazio: rode o \/spec/);
   assert.equal(result.where, 'Harness pronto, quadro vazio.');
 });
 

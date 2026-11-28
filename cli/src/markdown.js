@@ -67,3 +67,15 @@ export function topLevelBoxes(markdown) {
   }
   return boxes;
 }
+
+// As linhas de uma seção `##` (nível 2) ou subseção `###` (nível 3), até o próximo título do
+// mesmo nível ou acima. O título casa pelo começo, sem acento nem caixa.
+export function headingLines(lines, level, title) {
+  const wanted = normalize(title);
+  const marker = '#'.repeat(level);
+  const start = lines.findIndex(({ text }) => text.startsWith(`${marker} `) && normalize(text.slice(level + 1)).startsWith(wanted));
+  if (start < 0) return null;
+  const stop = new RegExp(`^#{1,${level}} `);
+  const end = lines.findIndex(({ text }, index) => index > start && stop.test(text));
+  return lines.slice(start + 1, end < 0 ? undefined : end);
+}
