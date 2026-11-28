@@ -18,6 +18,8 @@ Em uma frase: o dono monta épicos e cards e libera os que quer; o tech lead pux
 8. **Não invente API.** Na dúvida sobre como uma lib, ferramenta ou SO funciona, diga isso e verifique na documentação.
 9. **Dependência nova precisa de justificativa** no commit/PR.
 10. **"Não consegui checar" nunca vira "passou".**
+11. **Suposição à vista.** O que o plano assume sem o dono ter dito fica escrito em *Inferências*, com a base. Suposição escondida no desenho é a que ninguém revisa.
+12. **Ler o mínimo que resolve.** Cada agente lê o que o papel dele usa: os trechos que o *Onde ler* do plano aponta, por busca e por trecho, e só as seções citadas dos documentos do fluxo. Todo turno relê o contexto inteiro, então arquivo grande lido à toa custa em cada chamada até o fim.
 
 ## Papéis
 
@@ -49,7 +51,7 @@ Cada parada do fluxo é um arquivo que o dono edita **localmente**: no checkout 
 | Quando | O dono... | Onde |
 |---|---|---|
 | **liberar** | muda a `coluna` do card para `start` (ou `backlog`, `ideias`, `descartado`) | o card, no checkout principal (integração) |
-| Com você: **plano** | lê *Decisões para o dono* e muda o status para `Aprovado (AAAA-MM-DD)`; ou pede mudança num item em *Para o agente* | `plan.md`, `pendencias.md` |
+| Com você: **plano** | lê *Decisões para o dono* e *Inferências* e muda o status para `Aprovado (AAAA-MM-DD)`; ou pede mudança num item em *Para o agente* (para corrigir uma inferência, cita o id: `INF2: ...`) | `plan.md`, `pendencias.md` |
 | Com você: **decisão** | responde abaixo do item e marca `[x]` | `pendencias.md`, *Para o dono* |
 | Com você: **emenda** | aprova a emenda escrevendo "aprovado por <dono> (AAAA-MM-DD)" nela; ou recusa num item em *Para o agente* | `plan.md`, *Emendas* |
 | Com você: **teste** | executa os itens M e marca a checklist; se algo falhar, abre um item em *Para o agente* | última `verification-rN.md`, `pendencias.md` |
@@ -112,6 +114,8 @@ O tech lead trabalha em ciclos. Um ciclo começa quando o dono pede (`/ciclo`, "
 
 **Paralelo:** passos de cards diferentes podem rodar ao mesmo tempo (o crítico de um enquanto o implementador de outro trabalha), sempre dentro dos limites. Cada subagente recebe o caminho do worktree do card e trabalha só nele.
 
+**Chamar um subagente:** o pedido é curto e só tem caminhos: o do `plan.md` (ou do card, numa correção), o do worktree e, para o crítico, a lista dos cards com branch e o que cada um toca. Nunca cole o plano, trechos da conversa ou o que o tech lead acha: o subagente lê o repositório, e o que não está escrito ali é um problema do texto. Nunca use um subagente que herda a conversa (fork) para esses papéis. Quando ele volta, o tech lead lê do arquivo dele só o veredito e os bloqueantes ou as falhas, e do relatório do implementador só a *Situação*, as *Escalações*, os *Desvios do plano* e as *Inferências na implementação*, que vão para a descrição do PR para o dono ver na revisão.
+
 **Trabalho novo descoberto no caminho** vira card em Ideias, criado na integração (regra 3 do quadro) e citado no resumo. O tech lead não o faz por conta própria nem o move para Start.
 
 **Card sem branch e sem decisão do dono** (Ideias, Backlog) não é tocado pelo tech lead, a não ser que o dono peça.
@@ -122,12 +126,12 @@ Estrutura de pastas e o porquê em [`plans/README.md`](plans/README.md).
 
 1. **Branch e worktree.** A partir da integração **atualizada**, crie `slice/<id>-<slug>` (o `id` e o `slug` do card) num worktree próprio, na pasta dos worktrees (**Parâmetros do fluxo**). Spike, plano, crítica, código e verificação vão todos nela.
 2. **Spike (opcional).** Só quando o desenho depende de algo que só se descobre rodando. Ver [Spike](#spike).
-3. **Plano.** `docs/plans/<id>-<slug>/plan.md`, a partir de [`plans/_template.md`](plans/_template.md) e do card. O tech lead escreve; o que só o dono pode decidir vai em *Decisões para o dono* (ou, se travar o desenho, em `pendencias.md` antes de seguir). Todo critério de aceite tem id e tipo:
+3. **Plano.** `docs/plans/<id>-<slug>/plan.md`, a partir de [`plans/_template.md`](plans/_template.md) e do card. O tech lead escreve; o que só o dono pode decidir vai em *Decisões para o dono* (ou, se travar o desenho, em `pendencias.md` antes de seguir), e tudo o que ele assumiu sem o dono dizer vai em *Inferências*, com a base e o que muda se estiver errado. O *Onde ler* aponta os trechos de código que os subagentes precisam, com arquivo e símbolo. Todo critério de aceite tem id e tipo:
    - **A (automático):** comando exato + resultado esperado; o verificador executa.
    - **I (inspeção):** onde olhar no código; o verificador lê e cita `arquivo:linha`.
    - **M (manual):** o que a IA não consegue validar (ver **Ambiente manual** no `AGENTS.md`). Vira checklist do dono, que tem de dar para seguir sem abrir o chat, com setup, passos e resultado esperado (formato e exemplo no [modelo](plans/_template.md)).
 4. **Crítica, em rodadas.** `plan-critic` escreve `critique-r1.md`. Os bloqueantes são resolvidos no plano, que sobe de revisão (`Em crítica (revisão 2)`), e a crítica roda de novo num arquivo novo (`critique-r2.md`...) até o veredito ser `APROVADO` ou `APROVADO COM RESSALVAS`, ou até o limite de rodadas, quando o impasse vai para o dono. Nenhuma crítica é sobrescrita. Perguntas do crítico são respondidas no plano, em *Respostas às perguntas das críticas*.
-5. **Aprovação.** Com você: plano. O dono lê *Decisões para o dono* e muda o status para `Aprovado (AAAA-MM-DD)`. **A partir daqui os critérios e o card estão congelados.** Mudança só como *Emenda* no fim do plano, aprovada pelo dono (e, se mudar critério, com a crítica da emenda em `critique-eX-rN.md`). No card, depois da aprovação, só a `coluna` muda.
+5. **Aprovação.** Com você: plano. O dono lê *Decisões para o dono* e *Inferências* e muda o status para `Aprovado (AAAA-MM-DD)`. **A partir daqui os critérios e o card estão congelados.** Mudança só como *Emenda* no fim do plano, aprovada pelo dono (e, se mudar critério, com a crítica da emenda em `critique-eX-rN.md`). No card, depois da aprovação, só a `coluna` muda.
 6. **Implementação.** Quando houver trilha livre. O status passa a `Em implementação` e, ao terminar, `Implementado`. Passos pequenos; ao fim de cada um: formatação, verificação padrão verde, um commit.
 7. **Verificação, em rodadas.** `plan-verifier`, em contexto limpo, escreve `verification-r1.md`. Se sair `REPROVADO`: corrige e roda um verificador **novo**, que escreve `verification-r2.md` sem ler as anteriores. Nenhuma verificação é sobrescrita.
 8. **PR.** Com a verificação `APROVADO`, o tech lead marca o card como feito (na branch), dá push e abre o PR para a integração.
@@ -168,7 +172,7 @@ Nomes padrão abaixo; o `AGENTS.md` (**Parâmetros do fluxo**) pode trocá-los.
 - O PR de fatia é aberto pelo tech lead, só depois de o `plan-verifier` dar `APROVADO`; o de correção, depois de a **Verificação** passar:
   `gh pr create --base <integração> --title "<tipo>(<escopo>): [<id>] <título>" --body-file <arquivo>`
   O id vai entre colchetes, não com `#`: no GitHub, `#31` vira link para o issue ou PR 31, que não é o card.
-- A descrição do PR tem: link para o card, o `plan.md` e a última verificação, e o resumo do que mudou. A **checklist manual** fica só na verificação, onde o dono marca.
+- A descrição do PR tem: link para o card, o `plan.md` e a última verificação, o resumo do que mudou e as *Inferências na implementação* do relatório do implementador. A **checklist manual** fica só na verificação, onde o dono marca.
 - **Merge de fatia e correção só pelo dono**, por **squash**: o título do PR vira o commit na integração, então segue [Conventional Commits](https://www.conventionalcommits.org/) (`feat(input): [31] force paste`).
 - Nenhum agente faz merge de PR, rebase ou push forçado. A única exceção é o tech lead trazer a integração para a branch de um card por merge (passo 3.3 do ciclo).
 - Depois do merge a branch e o worktree são apagados, e o próximo card nasce da integração **atualizada**. Nunca comece um card a partir da branch de outro ainda não mergeado: com squash, o conflito é garantido. É por isso que card com dependência aberta fica **Bloqueado**, em vez de começar.

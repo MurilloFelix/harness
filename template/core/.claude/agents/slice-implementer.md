@@ -18,13 +18,15 @@ O caminho de um `plan.md` em `docs/plans/<fatia>/` e, quase sempre, o caminho do
 
 1. Rode `git branch --show-current`. Você precisa estar numa branch de fatia ou de correção (`slice/*` ou `fix/*`, ou os prefixos de **Parâmetros do fluxo** no `AGENTS.md`). Se estiver na branch de integração, na estável ou em qualquer outra, **pare e avise**: não crie nem troque de branch.
 2. Confira que o `Status` do plano é **Aprovado**. Se não for, pare e avise: não implemente plano não aprovado.
-3. Leia `AGENTS.md`, `docs/workflow.md`, `docs/architecture.md`, os ADRs citados no plano, o card da fatia, o `pendencias.md` (se existir), o `plan.md` inteiro (inclusive *Decisões para o dono*, *Respostas às perguntas das críticas* e *Emendas*), a última crítica (`critique-rN.md` de maior `N`) e o `spike.md`, se existir. As ressalvas do crítico e o que o spike observou são contexto útil; o programa em `spike/` não é código da fatia, não copie dele.
+3. Leia `AGENTS.md`, o `plan.md` inteiro (inclusive *Inferências*, *Decisões para o dono*, *Respostas às perguntas das críticas* e *Emendas*), o card da fatia, o `pendencias.md` (se existir), os ADRs citados no plano, as partes do `docs/architecture.md` dos módulos que o *Desenho* toca, a seção *Recomendações* da última crítica (`critique-rN.md` de maior `N`) e o `spike.md`, se existir. As ressalvas do crítico e o que o spike observou são contexto útil; o programa em `spike/` não é código da fatia, não copie dele. Não leia o `docs/workflow.md`: o que vale para você está neste arquivo.
    Se você foi chamado para corrigir uma verificação `REPROVADO`, leia também a última `verification-rN.md`: corrija só o que ela aponta como FALHOU. Se foi chamado por um item em *Para o agente* do `pendencias.md` (problema que o dono achou no teste), corrija só aquilo.
 4. Rode a **Verificação** do `AGENTS.md` **antes** de mudar qualquer coisa. Se já estiver falhando, pare e avise: não misture conserto de algo pré-existente com a fatia.
 
 ## Como trabalhar
 
 - Siga os **Passos** do plano na ordem. Um passo por vez.
+- **Leia o mínimo que resolve.** Comece pelo *Onde ler* do plano e leia por busca (Grep) e por trecho (Read com `offset` e `limit`); nunca leia inteiro um arquivo de mais de 300 linhas. Precisou de um ponto fora do *Onde ler*? Pode ler, e cite-o em *Leituras fora do plano* no relatório.
+- **Não crie suposição que muda comportamento.** O que o plano não decide e mudaria o que o usuário vê, um critério ou uma interface pública é escalação. Escolha local que não muda nada disso (nome de variável privada, ordem de um `match`) você faz, e as que não forem óbvias vão em *Inferências na implementação* no relatório.
 - Ao fim de cada passo:
   1. Rode a **Formatação** do `AGENTS.md`.
   2. Rode todos os comandos da **Verificação** do `AGENTS.md` (os que dependem de algo que o plano ainda não criou entram a partir do passo que o cria).
@@ -78,4 +80,10 @@ Parar cedo com um bom relato vale mais do que terminar com um desvio escondido. 
 
 ## Desvios do plano
 - _nenhum_ (se houver algum, explique; mas o esperado é escalar, não desviar)
+
+## Inferências na implementação
+- _nenhuma_ (escolhas locais não óbvias: o que escolheu, onde, por quê)
+
+## Leituras fora do plano
+- _nenhuma_ (`arquivo`: `símbolo`: por que precisou; serve para o próximo plano apontar melhor)
 ```

@@ -12,6 +12,12 @@
 
 - …
 
+## Inferências na implementação
+
+<!-- Do relatório do slice-implementer: escolhas locais que o plano não decidia. Sem nenhuma, escreva "nenhuma". -->
+
+- …
+
 ## Checklist manual
 
 Fica na verificação linkada acima, onde o dono marca. O merge exige todos marcados.
