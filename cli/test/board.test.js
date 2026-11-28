@@ -100,6 +100,35 @@ test('a CLI imprime o quadro e o JSON com a ordem do Start', () => {
   assert.deepEqual(json.startOrder, [7, 2]);
 });
 
+const cli = (...args) => execFileSync('node', [BIN, ...args, '--repo', repo], { encoding: 'utf8', stdio: 'pipe' });
+
+test('next diz o próximo arquivo de rodada, no worktree ou na branch', () => {
+  const worktree = path.join(repo, '.worktrees', '4-em-critica', 'docs/plans/4-em-critica');
+  assert.equal(cli('next', '4', 'critique').trim(), path.join(worktree, 'critique-r3.md'));
+  assert.equal(cli('next', '4', 'critique', '--amendment', 'E1').trim(), path.join(worktree, 'critique-e1-r1.md'));
+  assert.equal(cli('next', '6', 'verification').trim(), 'slice/6-sem-worktree:docs/plans/6-sem-worktree/verification-r1.md');
+});
+
+test('next e check-plan recusam card sem branch', () => {
+  assert.throws(() => cli('next', '2', 'critique'), (error) => error.status === 1 && /não tem branch/.test(error.stderr));
+  assert.throws(() => cli('check-plan', '99'), (error) => /o card #99 não existe/.test(error.stderr));
+});
+
+test('check-plan sai com 1 quando o plano tem erro e mostra os erros', () => {
+  assert.throws(
+    () => cli('check-plan', '4'),
+    (error) => error.status === 1 && /Erros \(corrija antes da crítica\)/.test(error.stdout) && /falta a seção "## Objetivo"/.test(error.stdout),
+  );
+  const json = (() => {
+    try {
+      return cli('check-plan', '6', '--json');
+    } catch (error) {
+      return error.stdout;
+    }
+  })();
+  assert.ok(JSON.parse(json).errors.length > 0);
+});
+
 test('a CLI recusa comando desconhecido com código 2', () => {
   assert.throws(() => execFileSync('node', [BIN, 'voar'], { stdio: 'pipe' }), (error) => error.status === 2);
 });
