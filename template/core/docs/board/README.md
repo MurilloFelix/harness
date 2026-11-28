@@ -83,4 +83,4 @@ Card `release` não tem branch própria: está **Com você: release** enquanto o
 1. **Card com branch só é editado na branch.** Mexer nele também na integração dá conflito no merge.
 2. **O card vira Feito pelo próprio PR.** Antes de abrir o PR, o tech lead muda `coluna: feito` no card, dentro da branch. Com o squash, a integração recebe o card já feito.
 3. **Card novo só nasce na integração** (ver `id`). Trabalho descoberto no meio de uma fatia vira card novo na integração, nunca na branch, e entra em Ideias.
-4. **Commit direto na integração só para o quadro:** arquivos de `docs/board/`, com `chore(quadro): ...`, pelo dono ou pelo tech lead, seguido de push. Código e todo o resto continuam só por PR.
+4. **Commit direto na integração só para o quadro:** arquivos de `docs/board/` e a visão (`docs/vision.md`), com `chore(quadro): ...`, pelo dono ou pelo tech lead, seguido de push. Código e todo o resto continuam só por PR.
