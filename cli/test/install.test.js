@@ -125,6 +125,27 @@ test('projeto antigo: o harness.yml nasce da tabela do AGENTS.md e do menor id d
   assert.equal(read(target, '.gitignore'), 'node_modules/\n\n# Worktrees das fatias (docs/workflow.md)\n/.wt/\n');
 });
 
+test('sem manifesto, o histórico do git do Harness diz o que saiu do core', (t) => {
+  const template = fakeTemplate(t);
+  const git = (...args) => execFileSync('git', ['-C', template, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args]);
+  git('init', '-q');
+  write(template, 'core/.claude/commands/ciclo.md', 'ciclo v1\n');
+  git('add', '.');
+  git('commit', '-q', '-m', 'v1');
+  write(template, 'core/.claude/commands/ciclo.md', 'ciclo v2\n');
+  git('commit', '-q', '-am', 'v2');
+  fs.rmSync(path.join(template, 'core/.claude/commands/ciclo.md'));
+  git('commit', '-q', '-am', 'renomeia');
+
+  const old = tempDir(t, 'harness-target-');
+  write(old, '.claude/commands/ciclo.md', 'ciclo v1\n');
+  assert.equal(actionOf(planInstall(old, { templateRoot: template }), '.claude/commands/ciclo.md'), 'remover');
+
+  const edited = tempDir(t, 'harness-target-');
+  write(edited, '.claude/commands/ciclo.md', 'ciclo do projeto\n');
+  assert.equal(actionOf(planInstall(edited, { templateRoot: template }), '.claude/commands/ciclo.md'), 'manter');
+});
+
 test('dirtyTouched aponta só os arquivos mexidos que têm mudança sem commit', (t) => {
   const template = fakeTemplate(t);
   const target = tempDir(t, 'harness-target-');

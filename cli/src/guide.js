@@ -1,0 +1,156 @@
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { loadBoard } from './board.js';
+import { HARNESS_ROOT, readManifest } from './install.js';
+
+// O que fazer agora, para quem nunca usou o Harness ou volta depois de um tempo. Para no
+// primeiro estágio que ainda não foi cumprido (repositório, instalação, adoção) e, com o
+// projeto pronto, lê o quadro.
+
+const ADOPTION_FILES = ['AGENTS.md', 'harness.yml', 'docs/architecture.md'];
+const NOT_MARKERS = new Set(['<id>', '<slug>', '<prefixo>']);
+
+const OWNER_ACTIONS = {
+  plano: (card) =>
+    `aprovar o plano: leia *Decisões para o dono* e *Inferências* e diga "aprovo o plano do #${card.id}", ou o que quer mudar`,
+  decisao: (card) => `responder as perguntas de *Para o dono*${card.detail ? ` (${card.detail})` : ''}: pode ser aqui no chat`,
+  emenda: (card) => `aprovar ou recusar a emenda ${card.detail}: diga "aprovo a ${card.detail} do #${card.id}" ou o que não serve`,
+  teste: () => 'testar os itens M da checklist e dizer o que passou e o que falhou (ou marcar [x] no arquivo)',
+  merge: () => 'revisar o PR e fazer o merge (squash) no GitHub',
+  release: () => 'conferir o PR de release e fazer o merge (merge commit) no GitHub',
+};
+
+export function guide(dir, { useGitHub = true, templateRoot = path.join(HARNESS_ROOT, 'template') } = {}) {
+  if (!isGitRepo(dir)) {
+    return {
+      where: 'Esta pasta ainda não é um repositório git.',
+      now: ['Criar o repositório: peça "cria o repositório git aqui" (git init).', 'Depois, instalar o Harness: "instala o Harness aqui".'],
+      also: [],
+    };
+  }
+  const root = mainWorktree(dir);
+  if (!readManifest(root) && !fs.existsSync(path.join(root, 'docs', 'workflow.md'))) {
+    return {
+      where: 'O Harness não está instalado neste projeto.',
+      now: ['Instalar: peça "instala o Harness aqui" (harness install) e depois rode o /adopt.'],
+      also: [],
+    };
+  }
+  const pending = pendingAdoption(root, path.join(templateRoot, 'project'));
+  if (pending.length > 0) {
+    return {
+      where: 'O Harness está instalado, mas ainda não foi adaptado a este projeto.',
+      now: [`Adotar: rode o /adopt. Falta preencher ${pending.map(({ file, count }) => `${file} (${count})`).join(', ')}.`],
+      also: [],
+    };
+  }
+  return fromBoard(loadBoard(root, { useGitHub }));
+}
+
+export function fromBoard(board) {
+  const by = (column) => board.cards.filter((card) => card.column === column);
+  const owner = by('dono');
+  const agent = by('agente');
+  const start = by('start');
+  const blocked = by('bloqueado');
+  const waiting = [...by('backlog'), ...by('ideias')];
+  const { tracks, openPlans } = board.capacity;
+  const now = [];
+  const also = [];
+
+  for (const card of owner) now.push(`#${card.id} ${card.titulo}: ${OWNER_ACTIONS[card.reason](card)}.${where(card)}`);
+
+  const pullable = start.filter((card) =>
+    card.tipo === 'fatia' ? openPlans.used < openPlans.limit : card.tipo === 'correcao' ? tracks.used < tracks.limit : true,
+  );
+  const moving = agent.filter((card) => card.detail !== 'esperando trilha' || tracks.used < tracks.limit);
+  if (moving.length > 0 || pullable.length > 0) {
+    const ids = [...moving, ...pullable].map((card) => `#${card.id}`).join(', ');
+    now.push(`Rodar o /cycle (ou dizer "segue"): o tech lead avança ${ids} e para no que for seu.`);
+  }
+  const parked = agent.filter((card) => !moving.includes(card));
+  if (parked.length > 0) also.push(`${parked.map((card) => `#${card.id}`).join(', ')}: plano aprovado, esperando uma trilha livre (${tracks.used}/${tracks.limit} ocupadas).`);
+  for (const card of blocked) also.push(`#${card.id} ${card.titulo}: ${card.detail}.`);
+  if (start.length > pullable.length) also.push(`No Start, esperando vaga de plano ou trilha: ${start.filter((card) => !pullable.includes(card)).map((card) => `#${card.id}`).join(', ')}.`);
+
+  if (board.cards.length === 0) {
+    now.push('O quadro está vazio: conte o que quer construir, e o tech lead ajuda a escrever os épicos e os cards.');
+  } else if (now.length === 0) {
+    if (waiting.length > 0) {
+      const list = waiting.slice(0, 5).map((card) => `#${card.id} ${card.titulo}`).join('; ');
+      now.push(`Nada liberado. Para o tech lead começar um card, diga "libera o #N". No Backlog e em Ideias: ${list}${waiting.length > 5 ? '...' : ''}.`);
+    } else {
+      now.push('Tudo em dia. Conte o próximo trabalho para virar cards.');
+    }
+  }
+  also.push(...board.warnings);
+
+  return { where: summary(board, { owner, agent, start, blocked }), now, also };
+}
+
+export function formatGuide({ where: place, now, also }) {
+  const lines = [`Onde está: ${place}`, '', 'Agora'];
+  now.forEach((item, index) => lines.push(`  ${index + 1}. ${item}`));
+  if (also.length > 0) lines.push('', 'Também', ...also.map((item) => `  - ${item}`));
+  return lines.join('\n');
+}
+
+// Linhas do modelo com marcador `<...>` que continuam iguais no arquivo do projeto.
+export function pendingAdoption(root, projectTemplate) {
+  const pending = [];
+  for (const file of ADOPTION_FILES) {
+    const local = readLines(path.join(root, file));
+    const template = readLines(path.join(projectTemplate, file));
+    if (!local || !template) continue;
+    const markers = template.filter((line) => hasMarker(line));
+    const remaining = new Set(local.map((line) => line.trim()));
+    const count = markers.filter((line) => remaining.has(line.trim())).length;
+    if (count > 0) pending.push({ file, count });
+  }
+  return pending;
+}
+
+function hasMarker(line) {
+  return [...line.matchAll(/<[^<>\s][^<>]*>/g)].some(([marker]) => !NOT_MARKERS.has(marker));
+}
+
+function summary(board, { owner, agent, start, blocked }) {
+  if (board.cards.length === 0) return 'Harness pronto, quadro vazio.';
+  const parts = [
+    [owner.length, 'com você'],
+    [agent.length, 'com o agente'],
+    [start.length, 'no Start'],
+    [blocked.length, 'bloqueado(s)'],
+  ]
+    .filter(([count]) => count > 0)
+    .map(([count, label]) => `${count} ${label}`);
+  return parts.length > 0 ? `${parts.join(', ')}.` : 'nada em andamento.';
+}
+
+function where(card) {
+  const target = card.file ?? card.link;
+  return target ? ` (${target})` : '';
+}
+
+function isGitRepo(dir) {
+  try {
+    execFileSync('git', ['-C', dir, 'rev-parse', '--git-dir'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function mainWorktree(dir) {
+  const output = execFileSync('git', ['-C', dir, 'worktree', 'list', '--porcelain'], { encoding: 'utf8' });
+  return path.normalize(output.split(/\r?\n/)[0].slice('worktree '.length));
+}
+
+function readLines(file) {
+  try {
+    return fs.readFileSync(file, 'utf8').split(/\r?\n/);
+  } catch {
+    return null;
+  }
+}

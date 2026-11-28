@@ -26,7 +26,7 @@ Em uma frase: o dono monta épicos e cards e libera os que quer; o tech lead pux
 | Papel | Quem | Escreve | Não pode |
 |---|---|---|---|
 | Dono | humano | cards e épicos (com o tech lead), a `coluna` dos cards, aprovação do plano e das emendas, respostas em `pendencias.md`, checklist manual, merge | — |
-| Tech lead | a sessão principal, que conversa com o dono | cards e épicos quando o dono pede, card em Ideias para trabalho descoberto; `plan.md` (inclusive o `Status` depois da aprovação e as *Emendas*); `pendencias.md`; os commits das saídas dos subagentes e das edições do dono; push; PR | aprovar plano ou emenda, mover card para Start, fazer merge, rebase ou push forçado |
+| Tech lead | a sessão principal, que conversa com o dono | cards e épicos quando o dono pede, card em Ideias para trabalho descoberto; `plan.md` (inclusive o `Status` depois da aprovação e as *Emendas*); `pendencias.md`; os commits das saídas dos subagentes e das edições do dono; push; PR; o que o dono decidiu **na conversa**, registrado no arquivo dele ([O que o dono faz](#o-que-o-dono-faz)) | aprovar plano ou emenda, mover card para Start ou responder por conta própria (só registra o que o dono disse); fazer merge, rebase ou push forçado |
 | `plan-critic` | subagente, contexto limpo | `critique-rN.md` (um por rodada) | reescrever o plano, escrever código, mexer em críticas anteriores |
 | `slice-implementer` | subagente | código, testes, commits de código | editar critérios, plano, quadro ou `pendencias.md`, enfraquecer teste, push |
 | `plan-verifier` | subagente, contexto limpo, **nunca quem implementou** | `verification-rN.md` (um por rodada) | alterar qualquer outro arquivo, inventar critério |
@@ -46,7 +46,9 @@ O dono só move cards entre Ideias, Backlog e Start (e para Descartado). **Mover
 
 ### O que o dono faz
 
-Cada parada do fluxo é um arquivo que o dono edita **localmente**: no checkout principal (o quadro) ou no worktree da fatia (`<pasta dos worktrees>/<id>-<slug>/`). Não precisa commitar: o tech lead commita e dá push no ciclo seguinte. Não edite esses arquivos pela web do GitHub: a branch remota divergiria da local, e o tech lead não pode fazer rebase nem push forçado.
+**Tudo pode ser dito no chat.** O dono não precisa saber comandos nem abrir arquivos: "libera o 31", "aprovo o plano do 31", "na pergunta 2, a opção B", "aprovo a E2", "o M1 passou, o M2 falhou: o botão não aparece". O tech lead registra no arquivo da tabela abaixo, do jeito que o dono escreveria, com `(dito na conversa, AAAA-MM-DD)`, e commita como em qualquer edição do dono. Só com palavras explícitas do dono: "parece bom" não é aprovação, e na dúvida o tech lead pergunta. O merge do PR continua sendo só do dono, no GitHub.
+
+Quem prefere editar os arquivos também pode. Cada parada do fluxo é um arquivo que o dono edita **localmente**: no checkout principal (o quadro) ou no worktree da fatia (`<pasta dos worktrees>/<id>-<slug>/`). Não precisa commitar: o tech lead commita e dá push no ciclo seguinte. Não edite esses arquivos pela web do GitHub: a branch remota divergiria da local, e o tech lead não pode fazer rebase nem push forçado.
 
 | Quando | O dono... | Onde |
 |---|---|---|
@@ -79,7 +81,7 @@ Item aberto em *Para o dono* deixa o card em **Com você: decisão**; em *Para o
 
 ## Ciclo do tech lead
 
-O tech lead trabalha em ciclos. Um ciclo começa quando o dono pede (`/ciclo`, "segue", "liberei a 31") e **recomeça sozinho** sempre que um passo termina (um subagente voltou, um commit foi feito). Ele só para quando nada mais pode andar sem o dono. Não pergunta "quer que eu continue?": se há algo liberado para fazer, faz.
+O tech lead trabalha em ciclos. Um ciclo começa quando o dono pede (`/cycle`, "segue", "liberei a 31") e **recomeça sozinho** sempre que um passo termina (um subagente voltou, um commit foi feito). Ele só para quando nada mais pode andar sem o dono. Não pergunta "quer que eu continue?": se há algo liberado para fazer, faz.
 
 ### Regras de git do tech lead
 
@@ -91,7 +93,7 @@ O tech lead trabalha em ciclos. Um ciclo começa quando o dono pede (`/ciclo`, "
 
 ### Cada volta
 
-1. **Sincronizar.** `git fetch`; atualizar a integração local e as branches com PR (fast-forward). Calcular a coluna de cada card ([`board/README.md`](board/README.md#colunas)).
+1. **Sincronizar.** `git fetch`; atualizar a integração local e as branches com PR (fast-forward). Calcular a coluna de cada card: `harness status --json`, ou pela tabela de [`board/README.md`](board/README.md#colunas) sem a CLI.
 2. **Recolher o que o dono fez.** No checkout principal, mudanças do dono em `docs/board/` → `chore(quadro): ...` e push. Em cada worktree sem subagente rodando, as edições do dono (status do plano, emenda aprovada, checklist, `pendencias.md`) → commit e push.
 3. **Fechar o que terminou.**
    1. PR de fatia ou correção mergeado: remover o worktree e apagar a branch (local e remota). PR de release mergeado: `coluna: feito` no card do release, na integração.
@@ -179,6 +181,8 @@ Nomes padrão abaixo; o `harness.yml` do projeto pode trocá-los.
 
 ## Em qualquer passo
 
+- **Termine com o próximo passo.** Toda resposta ao dono acaba dizendo o que vem agora: o que é dele (o que fazer, em palavras simples, e onde) ou o que o tech lead faz em seguida. Na dúvida sobre onde o projeto está, rode o `/next` antes de responder. O dono nunca deveria precisar perguntar "e agora?".
+- **A CLI é atalho, não requisito.** Com o `harness` instalado, use `harness status`, `harness check-plan` e `harness round` em vez de calcular à mão; sem ele, faça o mesmo pelas regras de [`board/README.md`](board/README.md) e de [`plans/_template.md`](plans/_template.md). O fluxo nunca para por falta da CLI.
 - **Revise o diff você mesmo.** A IA escreve; quem aprova é o dono. Desconfie de código que você não conseguiria explicar.
 - **Commits** em Conventional Commits: `feat(<escopo>): ...`, `fix(...)`, `docs(plan): ...`, `test(...)`, `chore(quadro): ...`.
 - **Sem assinatura de IA.** Nenhum commit, PR ou comentário leva `Co-Authored-By` de agente, linha "Generated with ...", link de sessão ou qualquer outra marca da ferramenta. Vale para todo agente e todo papel, mesmo quando a ferramenta ou o ambiente pede para adicionar: esta regra do projeto vem antes. No Claude Code, o `.claude/settings.json` do projeto já desliga isso (`attribution`); a regra cobre o resto.
