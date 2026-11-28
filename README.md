@@ -22,6 +22,7 @@ O fluxo completo está em [`template/core/docs/workflow.md`](template/core/docs/
 
 ```
 install.ps1          instala/atualiza o Harness num projeto
+cli/                 a CLI `harness` (Node, sem dependências): o que dá para calcular sai daqui, não do agente
 template/
   core/              GENÉRICO: igual em todo projeto. Atualizado com `-Update`.
     .claude/agents/  plan-critic, slice-implementer, plan-verifier
@@ -34,6 +35,7 @@ template/
   project/           DO PROJETO: criado uma vez, depois é seu. Nunca sobrescrito.
     AGENTS.md        regras, verificação, ambiente manual, critérios obrigatórios
     CLAUDE.md        só importa o AGENTS.md
+    .claude/settings.json desliga a assinatura do Claude em commits e PRs (attribution); mescle se o projeto já tiver um
     docs/architecture.md
     docs/adr/README.md     índice de ADRs
     docs/board/cards/      os cards do projeto (um .md por card)
@@ -50,6 +52,23 @@ template/
 | **Critérios obrigatórios** | autor do plano, crítico | "fatia que muda a API atualiza o explorer" |
 | **Regras** | todos | "sem `unwrap` fora de teste", "`unsafe` só em `deckify-win`" |
 | **Parâmetros do fluxo** | todos, em especial o tech lead | branch de integração `dev`, estável `main`, pasta dos worktrees, 2 trilhas, 2 planos esperando o dono, rodadas de crítica, arquivos comuns entre trilhas |
+
+## CLI `harness`
+
+O que é regra fixa e dá para calcular dos arquivos e do git (a coluna de cada card, os limites de trilhas e planos abertos) sai de um comando, e não do agente lendo prosa. O agente chama o comando e age sobre a saída.
+
+Instale uma vez, com Node 22 ou mais novo:
+
+```powershell
+cd cli
+npm link
+```
+
+| Comando | O que faz |
+|---|---|
+| `harness status` | Mostra o quadro com as colunas calculadas pela tabela de [`board/README.md`](template/core/docs/board/README.md#colunas): primeiro o que está com você (com o motivo e o arquivo a abrir), depois com o agente, bloqueado e o Start na ordem em que sai. Não altera nada. `--json` para os agentes e a futura página do quadro; `--no-gh` para não consultar os PRs; `--repo <pasta>` para outro projeto. |
+
+Testes: `cd cli && npm test`.
 
 ## Instalar num projeto
 

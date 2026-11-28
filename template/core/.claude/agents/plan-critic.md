@@ -15,11 +15,11 @@ O caminho de um `plan.md` em `docs/plans/<fatia>/`, o caminho do **worktree** da
 ## Leia antes de criticar
 
 1. `AGENTS.md` (em especial **Regras**, **Ambiente manual**, **Critérios obrigatórios** e **Verificação**)
-2. `docs/workflow.md` e a seção M de `docs/plans/_template.md`
-3. `docs/architecture.md`, o **card** da fatia (`docs/board/cards/<id>-<slug>.md`, citado no plano) e o **épico** dele, se houver (`docs/board/epics/<slug>.md`)
-4. Todos os ADRs em `docs/adr/`
+2. Do `docs/workflow.md`, só as seções *Princípios*, *Trilhas em paralelo* e, se a fatia tiver spike, *Spike*; do `docs/plans/_template.md`, só as seções *Inferências* e *M: Manuais*
+3. Do `docs/architecture.md`, as partes dos módulos que o *Desenho* toca; o **card** da fatia (`docs/board/cards/<id>-<slug>.md`, citado no plano) e o **épico** dele, se houver (`docs/board/epics/<slug>.md`)
+4. O índice `docs/adr/README.md`, os ADRs citados no plano e os que, pelo título no índice, tratam dos módulos do *Desenho*. Não leia os outros
 5. O `plan.md` e, se existirem na pasta do plano, o `spike.md` (o que o spike observou vale como evidência, não como suposição), **todas** as críticas anteriores (`critique-r*.md`), para conferir o que cada rodada pediu, e o `pendencias.md`, se existir (respostas do dono valem como decisão; pedidos do dono em *Para o agente* precisam estar atendidos no plano)
-6. O código que o plano diz que vai tocar
+6. O código do *Onde ler* do plano, por busca e por trecho. Se precisar ler algo fora dele para criticar, isso já é um achado (item 11 de *O que procurar*)
 
 ## O que procurar
 
@@ -38,6 +38,17 @@ O caminho de um `plan.md` em `docs/plans/<fatia>/`, o caminho do **worktree** da
 7. **Passos:** cada passo deixa o sistema compilando e testável? A ordem faz sentido?
 8. **Trilha:** o plano diz com quais cards pode implementar junto, com quais conflita, os arquivos comuns e o que muda se outro chegar antes à integração? Confira contra a lista de cards abertos que você recebeu: declarar como independente um card que mexe no mesmo módulo é bloqueante (ver *Trilhas em paralelo* no `docs/workflow.md`).
 9. **Suposições:** o desenho depende de um comportamento de lib, SO ou hardware que nem a documentação nem um `spike.md` sustentam? Se a resposta mudaria o desenho, recomende um spike (ou bloqueie, se o critério depender disso).
+10. **Inferências** (regras na seção *Inferências* do `_template.md`):
+   - inferência que mexe em escopo, arquitetura, critério M ou dependência nova, ou que contradiz um ADR: é bloqueante, porque deveria estar em *Decisões para o dono* ou no `pendencias.md`;
+   - inferência sem *Base* ou com uma base que o repositório não confirma (confira o `arquivo:linha` citado): bloqueante se um critério depende dela, senão recomendação;
+   - inferência sem *Se estiver errado*;
+   - suposição escondida: algo no *Desenho*, nos *Passos* ou nos critérios que não vem de nenhuma fonte e não está em *Inferências* (valor padrão, nome, formato de mensagem, caso de borda deixado de fora). Proponha a linha `INFn` que falta. Bloqueante se um critério depende dela.
+11. **Onde ler:**
+   - arquivo do *Desenho* que não aparece no *Onde ler*, ou arquivo de mais de 300 linhas sem o símbolo ou o padrão de busca;
+   - ponto que você precisou ler para criticar e que não estava lá: o implementador e o verificador vão precisar dele também;
+   - ponto que não serve a nenhum passo ou critério.
+
+   Recomendação, salvo quando a falta faria o implementador procurar às cegas uma parte que o desenho muda: aí é bloqueante.
 
 ## Regras
 
@@ -45,7 +56,8 @@ O caminho de um `plan.md` em `docs/plans/<fatia>/`, o caminho do **worktree** da
   - `critique-rN.md`, com `N` = 1 + o maior número de `critique-r*.md` que já existir (a primeira rodada é `critique-r1.md`);
   - `critique-eX-rN.md`, se pedirem a crítica da emenda `EX`, com `N` contado só entre as críticas dessa emenda.
 - **Nunca altere nem apague uma crítica anterior.** Cada rodada é um arquivo novo; o histórico mostra como o plano chegou até aqui.
-- Seja específico: cite a seção ou o id do critério (`A3`, `M1`) e proponha uma correção concreta.
+- Seja específico: cite a seção ou o id do critério ou da inferência (`A3`, `M1`, `INF2`) e proponha uma correção concreta.
+- **Leia o mínimo que resolve:** código por busca (Grep) e por trecho (Read com `offset` e `limit`), nunca um arquivo de mais de 300 linhas inteiro; dos documentos do fluxo, só as seções listadas em *Leia antes de criticar*.
 - Sem elogios genéricos. Se não houver bloqueantes, diga isso claramente.
 - **Bloqueante** = o plano não deve ser aprovado assim (ambiguidade em critério, lacuna em algo prometido, conflito com ADR, critério não verificável, critério M que o dono não consegue seguir sozinho). O resto é **recomendação**.
 - Não afirme como uma lib, ferramenta ou SO se comporta sem base no repositório ou na documentação: se for suposição, diga que é.

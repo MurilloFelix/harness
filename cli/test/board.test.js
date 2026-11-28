@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { after, before, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { loadBoard } from '../src/board.js';
+
+const BIN = fileURLToPath(new URL('../bin/harness.js', import.meta.url));
+let repo;
+
+const git = (cwd, ...args) =>
+  execFileSync('git', ['-c', 'user.name=teste', '-c', 'user.email=teste@exemplo', ...args], {
+    cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+
+function write(root, file, text) {
+  const full = path.join(root, file);
+  fs.mkdirSync(path.dirname(full), { recursive: true });
+  fs.writeFileSync(full, text);
+}
+
+function card(root, id, slug, fields) {
+  const lines = Object.entries({ id, titulo: `Card ${id}`, tipo: 'fatia', depende: '[]', ...fields }).map(
+    ([key, value]) => `${key}: ${value}`,
+  );
+  write(root, `docs/board/cards/${id}-${slug}.md`, `---\n${lines.join('\n')}\n---\n\n# ${id}\n`);
+}
+
+before(() => {
+  repo = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-board-'));
+  git(repo, 'init', '-q', '-b', 'dev');
+  write(repo, 'AGENTS.md', '## Parâmetros do fluxo\n\n| Parâmetro | Valor |\n|---|---|\n| Trilhas | 2 |\n');
+  card(repo, 1, 'base', { coluna: 'feito' });
+  card(repo, 2, 'livre', { coluna: 'start', depende: '[1]' });
+  card(repo, 3, 'preso', { coluna: 'start', depende: '[5]' });
+  card(repo, 4, 'em-critica', { coluna: 'start' });
+  card(repo, 5, 'guardado', { coluna: 'backlog' });
+  card(repo, 6, 'sem-worktree', { coluna: 'start' });
+  card(repo, 7, 'urgente', { coluna: 'start', prioridade: 1 });
+  card(repo, 8, 'orfao', { coluna: 'ideias', depende: '[99]' });
+  git(repo, 'add', '.');
+  git(repo, 'commit', '-q', '-m', 'quadro');
+
+  // #6: branch sem worktree, com o plano só commitado na branch.
+  git(repo, 'branch', 'slice/6-sem-worktree');
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-scratch-'));
+  git(repo, 'worktree', 'add', '-q', scratch, 'slice/6-sem-worktree');
+  write(scratch, 'docs/plans/6-sem-worktree/plan.md', '- **Status:** Em implementação (aprovado em 2026-11-20)\n');
+  git(scratch, 'add', '.');
+  git(scratch, 'commit', '-q', '-m', 'plano');
+  git(repo, 'worktree', 'remove', scratch);
+
+  // #4: worktree com a crítica aprovada ainda sem commit.
+  const worktree = path.join(repo, '.worktrees', '4-em-critica');
+  git(repo, 'worktree', 'add', '-q', '-b', 'slice/4-em-critica', worktree);
+  write(worktree, 'docs/plans/4-em-critica/plan.md', '- **Status:** Em crítica (revisão 1)\n');
+  write(worktree, 'docs/plans/4-em-critica/critique-r1.md', '- **Veredito:** PRECISA REVISÃO\n');
+  write(worktree, 'docs/plans/4-em-critica/critique-r2.md', '- **Veredito:** APROVADO COM RESSALVAS\n');
+});
+
+after(() => fs.rmSync(repo, { recursive: true, force: true }));
+
+const byId = (board) => new Map(board.cards.map((entry) => [entry.id, entry]));
+
+test('calcula as colunas a partir da integração, das branches e dos worktrees', () => {
+  const cards = byId(loadBoard(repo, { useGitHub: false }));
+  assert.equal(cards.get(1).column, 'feito');
+  assert.equal(cards.get(2).column, 'start');
+  assert.deepEqual([cards.get(3).column, cards.get(3).detail], ['bloqueado', 'espera #5']);
+  assert.equal(cards.get(5).column, 'backlog');
+  assert.deepEqual([cards.get(6).column, cards.get(6).detail], ['agente', 'implementando']);
+});
+
+test('lê o worktree com o que não foi commitado e aponta o arquivo dentro dele', () => {
+  const entry = byId(loadBoard(repo, { useGitHub: false })).get(4);
+  assert.deepEqual([entry.column, entry.reason], ['dono', 'plano']);
+  assert.equal(entry.file, path.join(repo, '.worktrees', '4-em-critica', 'docs/plans/4-em-critica/plan.md'));
+});
+
+test('funciona chamado de dentro de um worktree', () => {
+  const board = loadBoard(path.join(repo, '.worktrees', '4-em-critica'), { useGitHub: false });
+  assert.equal(byId(board).get(2).column, 'start');
+});
+
+test('conta trilhas e planos abertos e avisa dependência inexistente', () => {
+  const board = loadBoard(repo, { useGitHub: false });
+  assert.deepEqual(board.capacity, { tracks: { used: 1, limit: 2 }, openPlans: { used: 1, limit: 2 } });
+  assert.ok(board.warnings.some((warning) => warning.includes('#8 depende de #99')));
+});
+
+test('a CLI imprime o quadro e o JSON com a ordem do Start', () => {
+  const text = execFileSync('node', [BIN, 'status', '--no-gh', '--repo', repo], { encoding: 'utf8' });
+  assert.match(text, /Com você\n {2}- #4 Card 4: plano/);
+  assert.match(text, /Bloqueado\n {2}- #3 Card 3: espera #5/);
+  const json = JSON.parse(execFileSync('node', [BIN, 'status', '--json', '--no-gh', '--repo', repo], { encoding: 'utf8' }));
+  assert.deepEqual(json.startOrder, [7, 2]);
+});
+
+test('a CLI recusa comando desconhecido com código 2', () => {
+  assert.throws(() => execFileSync('node', [BIN, 'voar'], { stdio: 'pipe' }), (error) => error.status === 2);
+});

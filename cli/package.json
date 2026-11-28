@@ -1,0 +1,16 @@
+{
+  "name": "harness-cli",
+  "version": "0.1.0",
+  "description": "CLI do Harness: estado do quadro, checagem de planos e instalação nos projetos.",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "harness": "bin/harness.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

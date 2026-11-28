@@ -18,7 +18,7 @@ O que **não** entra nesta fatia, mesmo que pareça natural fazer junto. Inclui 
 
 ## Desenho
 
-- Módulos/arquivos novos ou alterados.
+- Arquivos novos ou alterados, cada um com o ponto onde muda: a função, o tipo ou a seção (`src/input.rs`, `fn remap`), nunca só "o módulo X".
 - Tipos, funções e interfaces públicas (nomes, entrada, saída).
 - Fluxo principal e fluxos de erro.
 - Dependências novas, com justificativa.
@@ -26,6 +26,14 @@ O que **não** entra nesta fatia, mesmo que pareça natural fazer junto. Inclui 
 - Comportamento externo de que o desenho depende → documentação ou `spike.md` (link aqui), nunca suposição.
 
 Pense em testabilidade: o que puder ficar fora da camada de plataforma/UI, em código puro testável, vira critério **A** em vez de **M**.
+
+### Onde ler
+
+O que o crítico, o implementador e o verificador precisam ler do código para fazer o trabalho deles, e nada além disso. Eles leem por busca e por trecho a partir daqui, e nunca um arquivo de mais de 300 linhas inteiro. Um ponto por linha, com o motivo:
+
+- `<arquivo>`: `<função, tipo ou padrão de busca>`: <por que ler: o que muda ali, o que serve de exemplo, de onde vem um dado>.
+
+Arquivo pequeno (até 300 linhas) pode ir sem o símbolo. Teste existente que serve de modelo entra aqui também.
 
 ## Passos
 
@@ -129,6 +137,16 @@ Uma linha por pergunta do crítico, agrupadas por rodada. Resposta que muda o de
 Escolhas que o plano faz e que o dono aprova junto com ele: alternativas descartadas, comportamentos discutíveis, divergências do card, cards criados em Ideias por causa desta fatia. Cada uma diz o que sai do plano se o dono não quiser.
 
 - **<decisão>:** <por quê>. Se não quiser: <critérios / seções que mudam>.
+
+## Inferências (na aprovação)
+
+Tudo o que o plano assume sem que o dono tenha dito. Não é inferência o que vem do card, do épico, de um ADR, do `AGENTS.md`, de uma resposta do dono no `pendencias.md` ou do `spike.md`: isso tem fonte. O resto é, e fica aqui, mesmo que pareça óbvio: um nome de comando, um valor padrão, o formato de uma mensagem, qual caso de borda fica de fora.
+
+Só entra aqui o que tem uma leitura claramente dominante e muda pouco se estiver errado. O que mexe em escopo, arquitetura, critério M, dependência nova ou contradiz um ADR **não é inferência**: vai para *Decisões para o dono* ou, se travar o desenho, para *Para o dono* no `pendencias.md`.
+
+- **INF1:** <o que foi assumido>. Base: <de onde veio: `arquivo:linha`, trecho do card, convenção que o código já segue>. Se estiver errado: <seções e critérios que mudam>.
+
+Para corrigir, o dono cita o id num item em *Para o agente* (`INF2: o padrão é 5, não 10`). Antes da aprovação, a correção vira revisão do plano, com crítica nova. Aprovar o plano aprova também as inferências que ficaram.
 
 ## Emendas
 

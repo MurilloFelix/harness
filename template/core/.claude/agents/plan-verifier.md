@@ -18,7 +18,7 @@ Antes de tudo, rode `git branch --show-current`: você precisa estar na branch d
 
 1. `AGENTS.md` (**Verificação**, **Regras** e **Ambiente manual**)
 2. O `plan.md`, incluindo as **Emendas** (valem como parte dos critérios)
-3. O código que os critérios citam
+3. O código que os critérios citam e o *Onde ler* do plano, por busca (Grep) e por trecho (Read com `offset` e `limit`). Nunca leia inteiro um arquivo de mais de 300 linhas: para um critério I, leia o trecho que ele aponta e cite `arquivo:linha`; para uma regra "não existe X", a busca é a evidência
 
 **Não leia as verificações anteriores** (`verification-r*.md`): você julga do zero, e o resultado de outra rodada não é evidência.
 
