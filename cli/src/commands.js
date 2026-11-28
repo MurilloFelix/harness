@@ -11,6 +11,8 @@ import { nextRound } from './rounds.js';
 export const USAGE = `Uso: harness <comando> [opções]
 
 Comandos:
+  install [pasta]                Instala o Harness num projeto.
+  update [pasta] [--all]         Traz a versão nova do Harness; --all atualiza todos os projetos registrados.
   status                         Mostra o quadro com as colunas calculadas. Não altera nada.
   config                         Mostra a configuração do projeto (harness.yml) e de onde vem cada valor.
   check-plan <card | plan.md>    Confere a forma do plano pelo modelo antes da crítica.
@@ -20,7 +22,9 @@ Comandos:
 Opções:
   --repo <pasta>   Pasta do projeto (padrão: a pasta atual)
   --json           Saída em JSON (status, config e check-plan)
-  --no-gh          Não consulta os PRs no GitHub (status)`;
+  --no-gh          Não consulta os PRs no GitHub (status)
+  --dry-run        Mostra o que install e update fariam, sem mudar nada
+  --force          install e update: sobrescrevem o core alterado no projeto e ignoram mudanças sem commit`;
 
 const REPO = { repo: { type: 'string', default: process.cwd() } };
 
