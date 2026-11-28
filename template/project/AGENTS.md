@@ -15,6 +15,7 @@ O fluxo de trabalho (quadro de cards, tech lead, plano → crítica → implemen
 docs/          arquitetura, ADRs, workflow
 docs/board/    o quadro: cards/<id>-<slug>.md e epics/<slug>.md
 docs/plans/    um plano por fatia: plan.md, critique-rN.md, verification-rN.md (e spike.md, pendencias.md, se houver)
+harness.yml    branches e limites do fluxo (trilhas, planos abertos, rodadas)
 .claude/agents/ subagentes do fluxo: plan-critic, slice-implementer, plan-verifier
 .claude/commands/ /ciclo (o tech lead avança o quadro) e /quadro (só mostra)
 ```
@@ -65,23 +66,11 @@ O autor do plano inclui, e o crítico cobra, estes critérios sempre que a fatia
 - <Ex.: "Fatia que instala hook/recurso global → critério de que desligar o módulo o remove de verdade.">
 - Fatia com decisão de arquitetura nova → ADR em `docs/adr/` com critério I conferindo que está `Aceito` e no índice.
 
-## Parâmetros do fluxo
+## Arquivos comuns entre trilhas
 
-| Parâmetro | Valor |
-|---|---|
-| Branch de integração | `dev` |
-| Branch estável | `main` |
-| Prefixo de fatia | `slice/<id>-<slug>` |
-| Prefixo de correção | `fix/<id>-<slug>` |
-| Pasta dos worktrees | `.worktrees/` <(no `.gitignore`, para as buscas e o git ignorarem as cópias)> |
-| Trilhas (fatias implementando, até o merge) | 1 <(ou mais: só fatias que não mexem nos mesmos módulos nem pastas)> |
-| Planos abertos (planejando, em crítica ou esperando o dono) | 2 |
-| Rodadas de crítica antes de chamar o dono | 4 |
-| Rodadas de verificação antes de chamar o dono | 3 |
-| Arquivos comuns entre trilhas | <arquivos que toda fatia costuma tocar: arquitetura, índice de ADRs, `AGENTS.md`, arquivos gerados e como regenerá-los> |
-| Dono (aprova e faz merge) | <nome> |
+Arquivos que toda fatia costuma tocar e que o campo **Trilha** do plano tem de citar. As branches e os limites do fluxo (trilhas, planos abertos, rodadas) ficam no [`harness.yml`](harness.yml).
 
-Testes esperando o dono nunca passam do número de trilhas: a trilha só é liberada no merge.
+- <Ex.: `docs/architecture.md`, o índice de ADRs, este `AGENTS.md`, arquivos gerados e como regenerá-los.>
 
 ## Definição de pronto (extras do projeto)
 

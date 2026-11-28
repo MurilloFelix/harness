@@ -6,6 +6,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { loadBoard } from '../src/board.js';
+import { fromYaml } from '../src/config.js';
 
 const BIN = fileURLToPath(new URL('../bin/harness.js', import.meta.url));
 let repo;
@@ -127,6 +128,23 @@ test('check-plan sai com 1 quando o plano tem erro e mostra os erros', () => {
     }
   })();
   assert.ok(JSON.parse(json).errors.length > 0);
+});
+
+test('o harness.yml ganha da tabela antiga do AGENTS.md', (t) => {
+  const file = path.join(repo, 'harness.yml');
+  fs.writeFileSync(file, 'tracks: 3\nopen_plans: 1\n');
+  t.after(() => fs.rmSync(file));
+  const board = loadBoard(repo, { useGitHub: false });
+  assert.deepEqual(board.capacity, { tracks: { used: 1, limit: 3 }, openPlans: { used: 1, limit: 1 } });
+  assert.ok(!board.warnings.some((warning) => warning.includes('formato antigo')));
+  assert.match(cli('config'), /tracks\s+3\s+harness\.yml/);
+});
+
+test('o harness.yml do template é lido sem aviso além do dono', () => {
+  const template = fileURLToPath(new URL('../../template/project/harness.yml', import.meta.url));
+  const { warnings, sources } = fromYaml(fs.readFileSync(template, 'utf8'));
+  assert.deepEqual(warnings, ['harness.yml: "owner" ainda com o texto do modelo']);
+  assert.ok(Object.entries(sources).every(([name, source]) => name === 'owner' || source === 'harness.yml'));
 });
 
 test('a CLI recusa comando desconhecido com código 2', () => {

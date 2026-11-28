@@ -16,7 +16,7 @@ O caminho de um `plan.md` em `docs/plans/<fatia>/` e, quase sempre, o caminho do
 
 ## Antes de começar
 
-1. Rode `git branch --show-current`. Você precisa estar numa branch de fatia ou de correção (`slice/*` ou `fix/*`, ou os prefixos de **Parâmetros do fluxo** no `AGENTS.md`). Se estiver na branch de integração, na estável ou em qualquer outra, **pare e avise**: não crie nem troque de branch.
+1. Rode `git branch --show-current`. Você precisa estar numa branch de fatia ou de correção (`slice/*` ou `fix/*`, ou o `slice_prefix` e o `fix_prefix` do `harness.yml`). Se estiver na branch de integração, na estável ou em qualquer outra, **pare e avise**: não crie nem troque de branch.
 2. Confira que o `Status` do plano é **Aprovado**. Se não for, pare e avise: não implemente plano não aprovado.
 3. Leia `AGENTS.md`, o `plan.md` inteiro (inclusive *Inferências*, *Decisões para o dono*, *Respostas às perguntas das críticas* e *Emendas*), o card da fatia, o `pendencias.md` (se existir), os ADRs citados no plano, as partes do `docs/architecture.md` dos módulos que o *Desenho* toca, a seção *Recomendações* da última crítica (`critique-rN.md` de maior `N`) e o `spike.md`, se existir. As ressalvas do crítico e o que o spike observou são contexto útil; o programa em `spike/` não é código da fatia, não copie dele. Não leia o `docs/workflow.md`: o que vale para você está neste arquivo.
    Se você foi chamado para corrigir uma verificação `REPROVADO`, leia também a última `verification-rN.md`: corrija só o que ela aponta como FALHOU. Se foi chamado por um item em *Para o agente* do `pendencias.md` (problema que o dono achou no teste), corrija só aquilo.

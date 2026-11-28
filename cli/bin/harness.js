@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-import { checkPlanCommand, next, status, USAGE } from '../src/commands.js';
+import { checkPlanCommand, config, next, status, USAGE } from '../src/commands.js';
 
-const commands = { status, 'check-plan': checkPlanCommand, next };
+const commands = { status, config, 'check-plan': checkPlanCommand, next };
 
 function main(argv) {
   const [name, ...rest] = argv;

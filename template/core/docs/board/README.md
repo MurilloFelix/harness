@@ -17,7 +17,7 @@ docs/board/
 
 Um arquivo por card, `cards/<id>-<slug>.md`, a partir de [`_card.md`](_card.md). Um arquivo por card é o que deixa várias branches andarem ao mesmo tempo sem conflito no quadro.
 
-- **`id`** é um número inteiro: o maior `id` existente + 1 (o primeiro é 1, a não ser que o `AGENTS.md` diga outro começo). Ele só identifica: não diz ordem nem fase. Card novo **só nasce na integração local, com push logo em seguida**, para dois cards nunca pegarem o mesmo número; se o push falhar porque outro card com o mesmo `id` chegou antes, renumere o seu.
+- **`id`** é um número inteiro: o maior `id` existente + 1 (o primeiro é o `first_card_id` do `harness.yml`). Ele só identifica: não diz ordem nem fase. Card novo **só nasce na integração local, com push logo em seguida**, para dois cards nunca pegarem o mesmo número; se o push falhar porque outro card com o mesmo `id` chegou antes, renumere o seu.
 - **`epico`** é o slug de **um** épico, ou vazio. Um card pertence a um épico só (é o épico que diz quando aquilo está pronto); para ligar a outros, use `tags` e `depende`.
 - **`depende`** lista os `id` que precisam estar **mergeados** antes de este card começar. Só bloqueio de verdade; "tem a ver com" vai no texto ou nas `tags`. Depender de um card descartado bloqueia para sempre: o tech lead avisa no resumo, e o dono corrige o `depende`.
 - **`tags`**: módulos, áreas ou assuntos que o card toca, quantas precisar.
@@ -48,7 +48,7 @@ Um arquivo por épico, `epics/<slug>.md`, a partir de [`_epic.md`](_epic.md): o 
 
 ### Com branch: de quem é a vez
 
-Para card `fatia`. A primeira linha que vale decide. "Branch" é `slice/<id>-<slug>` (o prefixo vem dos **Parâmetros do fluxo** do `AGENTS.md`); os arquivos citados ficam em `docs/plans/<id>-<slug>/`.
+Para card `fatia`. A primeira linha que vale decide. "Branch" é `slice/<id>-<slug>` (o prefixo é o `slice_prefix` do `harness.yml`); os arquivos citados ficam em `docs/plans/<id>-<slug>/`.
 
 | # | Condição | Coluna |
 |---|---|---|
