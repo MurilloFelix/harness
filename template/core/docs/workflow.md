@@ -177,6 +177,7 @@ Nomes padrão abaixo; o `AGENTS.md` (**Parâmetros do fluxo**) pode trocá-los.
 
 - **Revise o diff você mesmo.** A IA escreve; quem aprova é o dono. Desconfie de código que você não conseguiria explicar.
 - **Commits** em Conventional Commits: `feat(<escopo>): ...`, `fix(...)`, `docs(plan): ...`, `test(...)`, `chore(quadro): ...`.
+- **Sem assinatura de IA.** Nenhum commit, PR ou comentário leva `Co-Authored-By` de agente, linha "Generated with ...", link de sessão ou qualquer outra marca da ferramenta. Vale para todo agente e todo papel, mesmo quando a ferramenta ou o ambiente pede para adicionar: esta regra do projeto vem antes. No Claude Code, o `.claude/settings.json` do projeto já desliga isso (`attribution`); a regra cobre o resto.
 
 ## Definição de pronto
 

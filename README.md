@@ -34,6 +34,7 @@ template/
   project/           DO PROJETO: criado uma vez, depois é seu. Nunca sobrescrito.
     AGENTS.md        regras, verificação, ambiente manual, critérios obrigatórios
     CLAUDE.md        só importa o AGENTS.md
+    .claude/settings.json desliga a assinatura do Claude em commits e PRs (attribution); mescle se o projeto já tiver um
     docs/architecture.md
     docs/adr/README.md     índice de ADRs
     docs/board/cards/      os cards do projeto (um .md por card)

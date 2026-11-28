@@ -28,7 +28,7 @@ O caminho de um `plan.md` em `docs/plans/<fatia>/` e, quase sempre, o caminho do
 - Ao fim de cada passo:
   1. Rode a **Formatação** do `AGENTS.md`.
   2. Rode todos os comandos da **Verificação** do `AGENTS.md` (os que dependem de algo que o plano ainda não criou entram a partir do passo que o cria).
-  3. Se tudo passar, confira de novo `git branch --show-current` (a branch da fatia) e faça **um commit** em Conventional Commits, no idioma do `AGENTS.md`: `feat(<escopo>): <o que o passo fez>`.
+  3. Se tudo passar, confira de novo `git branch --show-current` (a branch da fatia) e faça **um commit** em Conventional Commits, no idioma do `AGENTS.md`: `feat(<escopo>): <o que o passo fez>`. A mensagem não leva `Co-Authored-By` de agente nem linha "Generated with ..." (*Sem assinatura de IA*, no `docs/workflow.md`).
 - Cada critério **A** do plano precisa de um teste ou comando que o prove de verdade. Escreva o teste para o comportamento descrito no critério, não para o que o seu código acabou fazendo.
 - Siga todas as **Regras** do `AGENTS.md`.
 - Não invente API: se não tiver certeza de como uma lib, ferramenta ou SO funciona, verifique na documentação ou escale.
