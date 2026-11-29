@@ -141,3 +141,12 @@ test('tabela antiga do AGENTS.md: lê o que existe e avisa que é o formato anti
   assert.equal(sources.integration, 'AGENTS.md');
   assert.match(warnings[0], /formato antigo/);
 });
+
+test('harness.yml: o modelo das correções, com o padrão, vazio (o do agente) ou outro', () => {
+  assert.equal(DEFAULT_PARAMS.fixModel, 'haiku');
+  assert.equal(fromYaml('fix_model:').params.fixModel, null, 'vazio: vale o do arquivo do agente');
+  assert.equal(fromYaml('fix_model: sonnet').params.fixModel, 'sonnet');
+  const { params, warnings } = fromYaml('fix_model: [haiku]');
+  assert.equal(params.fixModel, 'haiku');
+  assert.match(warnings[0], /"fix_model" precisa ser o nome de um modelo/);
+});

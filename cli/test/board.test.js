@@ -160,3 +160,8 @@ test('check-epic: rascunho passa com avisos, quebrado sem card sai com 1, slug d
 test('a CLI recusa comando desconhecido com código 2', () => {
   assert.throws(() => execFileSync('node', [BIN, 'voar'], { stdio: 'pipe' }), (error) => error.status === 2);
 });
+
+test('modelo: o harness.yml do Harness traz o fix_model, que o update acrescenta nos projetos', () => {
+  const template = fs.readFileSync(new URL('../../template/project/harness.yml', import.meta.url), 'utf8');
+  assert.match(template, /^fix_model: haiku {2,}# /m);
+});

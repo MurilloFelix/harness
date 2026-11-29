@@ -37,7 +37,7 @@ template/
     docs/_vision.md  modelo da visão do projeto (opcional, para projeto que nasce com o Harness)
   project/           DO PROJETO: criado uma vez, depois é seu. Nunca sobrescrito.
     AGENTS.md        regras, verificação, ambiente manual, critérios obrigatórios
-    harness.yml      branches e limites do fluxo (trilhas, planos abertos, rodadas, dono); `harness config` mostra os valores
+    harness.yml      branches e limites do fluxo (trilhas, planos abertos, rodadas, dono) e o modelo das correções; `harness config` mostra os valores
     CLAUDE.md        só importa o AGENTS.md
     .claude/settings.json desliga a assinatura do Claude em commits e PRs (attribution); mescle se o projeto já tiver um
     docs/architecture.md

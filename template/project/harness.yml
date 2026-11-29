@@ -18,3 +18,6 @@ verification_rounds: 3        # rodadas de verificação antes de chamar você
 # Quadro
 first_card_id: 1              # id do primeiro card do projeto
 owner: <seu nome>             # quem aprova os planos e faz o merge
+
+# Modelos (o tech lead passa ao chamar o subagente; vazio = o do arquivo do agente)
+fix_model: haiku              # slice-implementer num card de correção: pequeno, com um modelo mais barato
