@@ -632,7 +632,7 @@ ul.plain {
 }
 
 .column,
-.drawer {
+.ideas-drawer {
   border-radius: var(--radius);
   outline: 2px dashed transparent;
   outline-offset: 4px;
@@ -760,7 +760,7 @@ ul.plain {
   padding-right: 380px;
 }
 
-.drawer {
+.ideas-drawer {
   position: fixed;
   top: 0;
   right: 0;
@@ -778,20 +778,20 @@ ul.plain {
   box-shadow: -12px 0 32px rgba(0, 0, 0, 0.35);
 }
 
-.drawer-head {
+.ideas-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-.drawer-head h2 {
+.ideas-head h2 {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 18px;
 }
 
-.drawer-list {
+.ideas-list {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -858,127 +858,413 @@ ul.plain {
   font: inherit;
 }
 
-/* --- épicos --- */
+/* --- épicos: lista, texto e progresso --- */
 
-.epics {
+.epics-grid {
   display: grid;
-  gap: 12px;
-  max-width: 1040px;
+  grid-template-columns: 250px minmax(0, 1fr) 300px;
+  gap: 28px;
+  align-items: start;
 }
 
-.epic {
-  padding: 14px 16px;
+/* As colunas dos lados ficam presas abaixo da barra do topo enquanto o texto rola. */
+.epic-list,
+.epic-side {
+  position: sticky;
+  top: 72px;
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.epic-group + .epic-group {
+  margin-top: 18px;
+}
+
+.epic-group h3 {
+  margin: 0 0 6px;
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.epic-item {
+  border-radius: 8px;
+}
+
+.epic-item.open {
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
-.epic header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+.epic-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
 }
 
-.epic header .link {
-  font-size: 15px;
+.epic-link:hover .epic-name {
+  color: var(--text);
 }
 
-.badge {
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  border: 1px solid var(--line);
+.epic-name {
+  overflow: hidden;
   color: var(--muted);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.status-refinado {
-  color: var(--agent);
-  border-color: var(--agent);
+.epic-item.open .epic-name {
+  color: var(--text);
+  font-weight: 600;
 }
 
-.status-quebrado {
-  color: var(--ok);
-  border-color: var(--ok);
+.epic-meta {
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 11px;
 }
 
-.status-rascunho {
-  color: var(--owner);
-  border-color: var(--owner);
+.epic-link .bar {
+  grid-column: 1 / -1;
 }
 
-.progress {
-  margin-left: auto;
+.epic-link .bar span {
+  background: var(--ok);
+}
+
+.outline {
+  margin: 0;
+  padding: 2px 6px 8px 10px;
+  list-style: none;
+}
+
+.outline button {
+  display: block;
+  width: 100%;
+  padding: 3px 8px;
+  border: 0;
+  border-left: 2px solid var(--line);
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+}
+
+.outline button:hover {
+  color: var(--text);
+}
+
+.outline button.on {
+  border-left-color: var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.epic-doc {
+  min-width: 0;
+  max-width: 820px;
+}
+
+.epic-head {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin-bottom: 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.epic-head h2 {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.epic-path {
   color: var(--faint);
   font-size: 12px;
 }
 
-.epic-cards {
+.epic-section {
+  scroll-margin-top: 80px;
+  margin-bottom: 26px;
+}
+
+.epic-section > h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+
+.badge {
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.status-refinado {
+  border-color: var(--agent);
+  color: var(--agent);
+}
+
+.status-quebrado {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.status-rascunho {
+  border-color: var(--owner);
+  color: var(--owner);
+}
+
+/* Cada requisito com os cards que o cobrem, ou o aviso de que nenhum cobre. */
+.reqs {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.req {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.req-id {
+  color: var(--accent);
+  font-family: var(--mono);
+  font-weight: 600;
+}
+
+.req-cards {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
+  justify-content: flex-end;
+  gap: 4px;
 }
 
 .pill {
-  padding: 3px 10px;
-  border-radius: 999px;
+  padding: 1px 8px;
   border: 1px solid var(--line);
+  border-radius: 999px;
   background: var(--surface-2);
+  font-family: var(--mono);
   font-size: 12px;
+}
+
+.pill:hover {
+  border-color: var(--accent);
 }
 
 .pill.col-dono {
   border-color: var(--owner);
+  color: var(--owner);
+}
+
+.pill.col-agente {
+  border-color: color-mix(in srgb, var(--agent) 60%, var(--line));
+  color: var(--agent);
 }
 
 .pill.col-feito {
-  opacity: 0.6;
+  color: var(--ok);
 }
 
-/* --- gaveta do card e do épico --- */
-
-.scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 9;
-  background: rgba(0, 0, 0, 0.45);
+.epic-progress {
+  margin: 0 0 8px;
+  color: var(--muted);
 }
 
-.drawer {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 10;
+.epic-progress b {
+  color: var(--text);
+  font-size: 22px;
+}
+
+/* A barra empilhada: um pedaço por coluna, do tamanho da quantidade de cards. */
+.stack {
   display: flex;
-  flex-direction: column;
-  width: min(860px, 100vw);
+  gap: 2px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--line);
+}
+
+.seg,
+.dot {
+  background: var(--faint);
+}
+
+.seg.col-feito,
+.dot.col-feito {
+  background: var(--ok);
+}
+
+.seg.col-dono,
+.dot.col-dono {
+  background: var(--owner);
+}
+
+.seg.col-agente,
+.dot.col-agente {
+  background: var(--agent);
+}
+
+.seg.col-bloqueado,
+.dot.col-bloqueado {
+  background: var(--bad);
+}
+
+.seg.col-start,
+.dot.col-start {
+  background: var(--muted);
+}
+
+.legend {
+  display: grid;
+  gap: 2px;
+  margin: 10px 0 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 13px;
+  list-style: none;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend b {
+  margin-left: auto;
+  color: var(--text);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.epic-cards-group + .epic-cards-group {
+  margin-top: 12px;
+}
+
+.epic-cards-group h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.epic-cards-group h4.col-dono {
+  color: var(--owner);
+}
+
+.epic-cards-group h4.col-agente {
+  color: var(--agent);
+}
+
+.epic-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 8px;
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
   background: var(--surface);
-  border-left: 1px solid var(--line);
+  text-align: left;
 }
 
-.drawer-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 16px 20px 8px;
+.epic-card:hover {
+  border-color: var(--accent);
 }
 
-.drawer-head > div {
-  flex: 1;
-  min-width: 0;
+.epic-card.col-dono {
+  border-color: color-mix(in srgb, var(--owner) 45%, var(--line));
+  background: var(--owner-bg);
 }
 
-.drawer-head h2 {
-  margin: 2px 0;
-  font-size: 18px;
+.epic-card.col-feito {
+  opacity: 0.7;
 }
 
-.kicker {
+.epic-card .id {
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.epic-card .title {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.epic-card .detail {
+  grid-column: 2;
   color: var(--muted);
   font-size: 12px;
 }
+
+.epic-card.col-dono .detail {
+  color: var(--owner);
+  font-weight: 600;
+}
+
+/* Tela média: o progresso desce para baixo do texto. Estreita: uma coluna só. */
+@media (max-width: 1280px) {
+  .epics-grid {
+    grid-template-columns: 230px minmax(0, 1fr);
+  }
+
+  .epic-side {
+    position: static;
+    grid-column: 2;
+    max-height: none;
+  }
+}
+
+@media (max-width: 820px) {
+  .epics-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .epic-list {
+    position: static;
+    max-height: none;
+  }
+
+  .epic-side {
+    grid-column: auto;
+  }
+}
+
+/* --- caminhos e branches --- */
 
 .branch {
   color: var(--faint);
@@ -991,12 +1277,6 @@ ul.plain {
   color: var(--faint);
   font-size: 12px;
   overflow-wrap: anywhere;
-}
-
-.drawer-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 8px 20px 40px;
 }
 
 /* --- decisões do dono --- */

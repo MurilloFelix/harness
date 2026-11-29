@@ -1,9 +1,8 @@
 import { useEffect, useState } from '../vendor/preact-htm.mjs';
 import { inline, renderMarkdown } from '../markdown.js';
-import { act, api, COLUMN_LABELS, copyText, fileLabel, html, REASONS, toast } from '../lib.js';
+import { act, api, COLUMN_LABELS, copyText, fileLabel, html, REASONS, toast, useEscape } from '../lib.js';
 import { AskText } from './ask.js';
 import { CritiqueTopics, docMeta, PlanTopics, VerificationTopics } from './doc-topics.js';
-import { useEscape } from './epics.js';
 import { MarkdownDoc } from './markdown-view.js';
 
 const MOVES = { ideias: 'Ideias', backlog: 'Backlog', start: 'Liberar (Start)', descartado: 'Descartar' };

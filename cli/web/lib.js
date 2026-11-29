@@ -1,4 +1,4 @@
-import { html } from './vendor/preact-htm.mjs';
+import { html, useEffect } from './vendor/preact-htm.mjs';
 
 export { html };
 
@@ -130,4 +130,13 @@ export function writeRoute(route) {
   if (route.card && route.file) params.set('file', route.file);
   if (route.epic) params.set('epic', route.epic);
   history.replaceState(null, '', `#${params}`);
+}
+
+// Esc fecha (o card, a gaveta), menos quando o dono está escrevendo: aí ele só sai do campo.
+export function useEscape(onClose) {
+  useEffect(() => {
+    const handler = (event) => event.key === 'Escape' && !/^(TEXTAREA|INPUT)$/.test(event.target.tagName) && onClose();
+    document.addEventListener('keydown', handler);
+    return () => document.removeEventListener('keydown', handler);
+  }, [onClose]);
 }

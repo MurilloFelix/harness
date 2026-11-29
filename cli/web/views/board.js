@@ -266,14 +266,14 @@ function Pick({ label, values, onPick }) {
 
 function IdeasDrawer({ ideas, hidden, epics, project, onOpenCard, onMove, onChanged, onClose, drag, drop, dropClass }) {
   return html`
-    <aside class=${`drawer${dropClass}`} aria-label="Ideias" ...${drop}>
-      <header class="drawer-head">
+    <aside class=${`ideas-drawer${dropClass}`} aria-label="Ideias" ...${drop}>
+      <header class="ideas-head">
         <h2>Ideias <span class="count">${ideas.length + hidden}</span></h2>
         <button class="icon" aria-label="Fechar as ideias" onClick=${onClose}>×</button>
       </header>
       <p class="muted small">Rascunhos fora do fluxo. Arraste para o Backlog ou o Start quando quiser liberar; o que vier de lá para cá volta a ser ideia.</p>
       <${NewIdea} epics=${epics} project=${project} onChanged=${onChanged} />
-      <div class="drawer-list">
+      <div class="ideas-list">
         ${ideas.length === 0 && html`<p class="muted small">${hidden ? 'Nenhuma ideia passa no filtro.' : 'Nenhuma ideia ainda.'}</p>`}
         ${ideas.map(
           (card) => html`
