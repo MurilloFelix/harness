@@ -2,7 +2,7 @@ import { html, render, useEffect, useState } from './vendor/preact-htm.mjs';
 import { api, copyText, onToast, readRoute, toast, writeRoute } from './lib.js';
 import { Board } from './views/board.js';
 import { CardPanel } from './views/card.js';
-import { EpicPanel, Epics } from './views/epics.js';
+import { Epics } from './views/epics.js';
 import { Home } from './views/home.js';
 import { Sidebar } from './views/sidebar.js';
 import { Vision } from './views/vision.js';
@@ -60,8 +60,8 @@ function App() {
   }, [data]);
 
   const openCard = (id, file = null) => navigate({ card: id, file, epic: null });
-  const openEpic = (slug) => navigate({ epic: slug, card: null, file: null });
-  const close = () => navigate({ card: null, file: null, epic: null });
+  const openEpic = (slug) => navigate({ view: 'epicos', epic: slug, card: null, file: null });
+  const close = () => navigate({ card: null, file: null });
   const views = { inicio: Home, quadro: Board, epicos: Epics, visao: Vision };
   const View = views[route.view];
 
@@ -89,7 +89,7 @@ function App() {
         </header>
         ${error && html`<div class="error">Não consegui ler o projeto: ${error}</div>`}
         ${data
-          ? html`<${View} data=${data} project=${route.project} onOpenCard=${openCard} onOpenEpic=${openEpic} onChanged=${refresh} />`
+          ? html`<${View} data=${data} project=${route.project} epic=${route.epic} onOpenCard=${openCard} onOpenEpic=${openEpic} onChanged=${refresh} />`
           : !error && html`<p class="muted">Carregando o quadro…</p>`}
       </main>
     </div>
@@ -108,7 +108,6 @@ function App() {
       onOpenCard=${openCard}
       onOpenEpic=${openEpic}
     />`}
-    ${route.epic && html`<${EpicPanel} project=${route.project} slug=${route.epic} version=${version} onClose=${close} onOpenCard=${openCard} />`}
     <${Toast} />
   `;
 }
