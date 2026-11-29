@@ -38,7 +38,7 @@ function columnWithBranch(card, pr, slice) {
 
 // Linhas 1 a 4 da tabela, que valem para fatia e correção.
 function sharedRules(pr, slice) {
-  if (pr?.state === 'MERGED') return { column: 'feito', detail: 'PR mergeado: apagar a branch e o worktree' };
+  if (pr?.state === 'MERGED') return { column: 'feito', detail: 'PR mergeado: falta apagar a branch e o worktree (harness prune)' };
   if (pr?.state === 'CLOSED') return owner('decisao', { detail: 'PR fechado sem merge: descartar ou voltar com o PR', link: pr.url });
   if (slice?.pendencias.owner > 0) return owner('decisao', { file: 'pendencias.md' });
   if (slice?.pendencias.agent > 0) return agent('atendendo pedido do dono', { file: 'pendencias.md' });

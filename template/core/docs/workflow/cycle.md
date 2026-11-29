@@ -19,7 +19,7 @@ O tech lead trabalha em ciclos. Um ciclo começa quando o dono pede (`/cycle`, "
 1. **Sincronizar.** `git fetch`; atualizar a integração local e as branches com PR (fast-forward). Calcular a coluna de cada card: `harness status --json`, ou pela tabela de [`board/README.md`](../board/README.md#colunas) sem a CLI.
 2. **Recolher o que o dono fez.** No checkout principal, mudanças do dono em `docs/board/` → `chore(quadro): ...` e push. Em cada worktree sem subagente rodando, as edições do dono (status do plano, emenda aprovada, checklist, `pendencias.md`) → commit e push.
 3. **Fechar o que terminou.**
-   1. PR de fatia ou correção mergeado: remover o worktree e apagar a branch (local e remota). PR de release mergeado: `coluna: feito` no card do release, na integração.
+   1. PR de fatia ou correção mergeado: remover o worktree e apagar a branch (local e remota). `harness prune` faz isso para todos os cards mergeados de uma vez, só depois de o `gh` confirmar o merge, e deixa o worktree com mudanças sem commit (relata). Sem a CLI, pelas regras de git acima. PR de release mergeado: `coluna: feito` no card do release, na integração.
    2. PR fechado sem merge: item em *Para o dono* perguntando se o card é descartado ou se o PR volta.
    3. **Depois de qualquer merge na integração**, trazer a integração para cada branch com trilha ocupada (merge, nunca rebase), resolver os arquivos comuns, rodar a **Verificação**, commit e push. Se a fatia já tinha verificação `APROVADO` e o merge tocou algo que um critério cita, roda um `plan-verifier` novo, e o resumo avisa o dono que a checklist dela recomeça.
 4. **Avançar o que já começou**, do mais perto do fim para o mais longe:
