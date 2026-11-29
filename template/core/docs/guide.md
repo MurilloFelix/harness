@@ -26,3 +26,10 @@ O dono pode usar estes comandos ou pedir a mesma coisa com as próprias palavras
 | `/cycle` | o tech lead avança tudo o que está liberado | "segue", "libera o 31 e segue" |
 | `/adopt` | logo depois de instalar o Harness | "adapta o Harness a este projeto" |
 | `/update-harness` | trazer a versão nova do Harness | "atualiza o Harness" |
+
+## Em outro agente (Codex, Cursor...)
+
+Os comandos e os agentes do Harness são Markdown comum: os comandos em `.claude/commands/<nome>.md` e os agentes em `.claude/agents/<nome>.md`. Numa ferramenta que não os carrega:
+
+- **Comando:** quando o dono pedir um deles (pelo nome, `/cycle`, ou em palavras, "segue"), leia o arquivo do comando e siga, com o que o dono disse no lugar de `$ARGUMENTS`. `harness prompt <nome> [o que o dono disse]` imprime o texto pronto; `harness prompt` lista os comandos e os agentes.
+- **Agente** (`plan-critic`, `plan-verifier`, `slice-implementer`): abra uma **sessão nova**, sem esta conversa, e passe como prompt o texto de `harness prompt <agente> "Plano: <caminho do plan.md>. Worktree: <caminho>"` (sem a CLI, o arquivo do agente sem o cabeçalho `---`). O crítico e o verificador precisam de contexto limpo: a sessão nova é o que garante isso. Sem subagentes, o tech lead faz uma chamada por vez e lê o arquivo que ela escreveu.

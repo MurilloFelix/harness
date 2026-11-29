@@ -30,6 +30,7 @@ Comandos:
   approve <card> [--amendment E1] Registra a aprovação do dono: o plano (com a data e o hash) ou uma emenda.
   move <card> <coluna>           Muda a coluna de um card sem branch (ideias, backlog, start, descartado).
   prune [--dry-run]              Apaga o worktree e a branch (local e remota) dos cards com PR mergeado, depois de o gh confirmar.
+  prompt [nome] [texto]          O texto de um comando ou agente do Harness, para usar fora do Claude Code (Codex, Cursor, sessão nova).
   baseline <card>                Roda a Verificação do AGENTS.md no worktree antes da primeira mudança e grava o baseline.md.
   regression <card>              Roda a Verificação de novo e compara com o baseline: acusa só o que piorou.
   issues [search <termos>]       A memória de erros de todos os projetos (~/.harness/issues.md): o índice ou as entradas que batem.
