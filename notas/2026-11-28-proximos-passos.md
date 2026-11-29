@@ -31,12 +31,14 @@ Em ordem de retorno pelo esforço.
 | 7 | **Modelo pelo tipo de card**: correção pequena com um modelo mais barato | Economia direta nos cards pequenos. | Pequeno |
 | 8 | **Regressão de testes**: o número de testes que passam não pode cair entre o começo e o fim da fatia | É o baseline do Vostok, sem os falsos positivos que ele teve: só acusa o que sumiu ou piorou. | Médio |
 | 9 | **Outros agentes além do Claude Code**: os comandos existem só em `.claude/commands/` | O Codex lê o `AGENTS.md`, mas não tem `/next` nem `/cycle`. Gerar os prompts equivalentes, ou só apontar os arquivos no guia. | Pequeno, se for preciso |
+| 10 | **Editar um épico depois de quebrado**: acrescentar, tirar ou mudar os cards dele e reescrever um épico no formato antigo ou que deixou de fazer sentido, sem mexer nos cards em andamento ou feitos, e citando os feitos na reescrita | Os épicos envelhecem: o escopo muda, o formato do Harness mudou (o Deckify tem épicos no formato antigo), e hoje não há um caminho para refazer sem perder o histórico. | Médio |
 
 ### Andamento
 
 Itens 3 a 7, um PR por item (2026-11-29). Cada um entra aqui quando fica pronto:
 
 - **3. Enxugar o `workflow.md`:** feito. O `workflow.md` virou um índice de 8 KB (princípios, papéis, o quadro em resumo, o que vale sempre e a definição de pronto), com um mapa de quem lê o quê. O resto foi para `docs/workflow/`, um arquivo por assunto: `cycle.md`, `owner.md`, `slice.md`, `spec.md` e `branches.md`. O `/cycle` lê 8 KB em vez de 30, e o `AGENTS.md`, que manda ler o `workflow.md` antes de escrever código, agora aponta para o índice. O texto foi movido sem mudar as regras.
+- **4. Medir o consumo de tokens:** feito. Quem anota é o tech lead, e não o verificador, porque só ele vê os números: o resultado de cada subagente traz os tokens, as ferramentas e a duração. Cada chamada vira uma linha no `usage.md` da pasta da fatia, commitada junto com a saída do subagente (`harness usage <card> --add <papel> --tokens N`, ou à mão). O `harness usage` mostra o consumo de cada fatia por papel e a média entre as fatias, inclusive as já mergeadas; na página, o arquivo aparece na aba *Consumo* do card. Falta o principal: medir numa fatia real do Deckify. As fatias antigas não têm o arquivo, então a comparação começa da primeira fatia medida.
 
 ## Front: a página do quadro
 

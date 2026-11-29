@@ -99,6 +99,7 @@ export function fileLabel(name) {
   if (name === 'plan.md') return 'Plano';
   if (name === 'pendencias.md') return 'Pendências';
   if (name === 'spike.md') return 'Spike';
+  if (name === 'usage.md') return 'Consumo';
   let match = /^critique-r(\d+)\.md$/.exec(name);
   if (match) return `Crítica ${match[1]}`;
   match = /^critique-(e\d+)-r(\d+)\.md$/.exec(name);

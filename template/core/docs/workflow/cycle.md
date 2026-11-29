@@ -41,6 +41,8 @@ O tech lead trabalha em ciclos. Um ciclo começa quando o dono pede (`/cycle`, "
 
 **Chamar um subagente:** o pedido é curto e só tem caminhos: o do `plan.md` (ou do card, numa correção), o do worktree e, para o crítico, a lista dos cards com branch e o que cada um toca. Nunca cole o plano, trechos da conversa ou o que o tech lead acha: o subagente lê o repositório, e o que não está escrito ali é um problema do texto. Nunca use um subagente que herda a conversa (fork) para esses papéis. Quando ele volta, o tech lead lê do arquivo dele só o veredito e os bloqueantes ou as falhas, e do relatório do implementador só a *Situação*, as *Escalações*, os *Desvios do plano* e as *Inferências na implementação*, que vão para a descrição do PR para o dono ver na revisão.
 
+**Anotar o consumo.** O resultado de cada subagente traz os tokens, as ferramentas usadas e a duração. Anote numa linha do `usage.md` da pasta da fatia, com o papel e o arquivo que ele escreveu: `harness usage <card> --add <papel> --tokens N --tools N --duration 3m10s --file <arquivo>`, ou à mão, no formato do arquivo. Commite junto com a saída do subagente. Sem esses números (outra ferramenta, resultado sem eles), não anote: número estimado engana mais que nenhum. O `harness usage` compara as fatias e mostra se o *Onde ler* e a leitura enxuta estão funcionando.
+
 **Trabalho novo descoberto no caminho** vira card em Ideias, criado na integração (regra 3 do quadro) e citado no resumo. O tech lead não o faz por conta própria nem o move para Start.
 
 **Card sem branch e sem decisão do dono** (Ideias, Backlog) não é tocado pelo tech lead, a não ser que o dono peça.
