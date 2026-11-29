@@ -1,4 +1,5 @@
 import { html, statusOf } from '../lib.js';
+import { PageHead } from './page-head.js';
 
 // O que o dono abre em cada caso para agir: o arquivo da fatia que o motivo pede.
 const ACTION_LABEL = {
@@ -26,10 +27,10 @@ export function Home({ data, onOpenCard, onOpenEpic }) {
 
   return html`
     <section class="home">
-      <header class="home-head">
-        <h1>${owner.length === 0 ? 'Nada espera você agora' : `${owner.length} ${owner.length === 1 ? 'coisa espera' : 'coisas esperam'} você`}</h1>
-        <p class="muted">${data.guide.where}</p>
-      </header>
+      <${PageHead}
+        title=${owner.length === 0 ? 'Nada espera você agora' : `${owner.length} ${owner.length === 1 ? 'coisa espera' : 'coisas esperam'} você`}
+        subtitle=${`Resumo do projeto: ${data.guide.where.charAt(0).toLowerCase()}${data.guide.where.slice(1)}`}
+      />
 
       <div class="metrics">
         <${Metric} label="Com você" value=${owner.length} tone=${owner.length ? 'owner' : ''} />

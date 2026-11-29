@@ -1,5 +1,6 @@
 import { html, REASONS } from '../lib.js';
 import { useState } from '../vendor/preact-htm.mjs';
+import { PageHead } from './page-head.js';
 
 // Na ordem do fluxo, da esquerda para a direita. Na fase do quadro, Ideias vira uma gaveta.
 const COLUMNS = [
@@ -20,11 +21,13 @@ export function Board({ data, onOpenCard }) {
 
   return html`
     <section class="board-view">
-      <div class="strip">
-        <span class=${owner ? 'strip-owner' : ''}>${owner} com você</span>
-        <span>${cards.filter((card) => card.column === 'agente').length} com o agente</span>
-        <span>${cards.filter((card) => card.column === 'start').length} no Start</span>
-      </div>
+      <${PageHead} title="Quadro" subtitle="Todos os cards do projeto, na ordem do fluxo: da ideia ao feito.">
+        <div class="strip">
+          <span class=${owner ? 'strip-owner' : ''}>${owner} com você</span>
+          <span>${cards.filter((card) => card.column === 'agente').length} com o agente</span>
+          <span>${cards.filter((card) => card.column === 'start').length} no Start</span>
+        </div>
+      </${PageHead}>
       <div class="board">
         ${COLUMNS.map(([key, label]) => {
           let column = cards.filter((card) => card.column === key);

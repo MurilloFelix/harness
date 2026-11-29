@@ -8,6 +8,7 @@ import { Sidebar } from './views/sidebar.js';
 import { Vision } from './views/vision.js';
 
 const FALLBACK_MS = 30_000;
+const VIEW_LABELS = { inicio: 'Início', quadro: 'Quadro', epicos: 'Épicos', visao: 'Visão' };
 
 function App() {
   const [route, setRoute] = useState(readRoute);
@@ -15,6 +16,7 @@ function App() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [version, setVersion] = useState(0);
+  const [live, setLive] = useState(false);
 
   // Muda o endereço e o estado juntos, para recarregar a página no mesmo lugar.
   const navigate = (patch) =>
@@ -42,6 +44,8 @@ function App() {
   useEffect(() => {
     const events = new EventSource(`/api/events?p=${route.project}`);
     events.addEventListener('change', refresh);
+    events.addEventListener('open', () => setLive(true));
+    events.addEventListener('error', () => setLive(false));
     const timer = setInterval(() => document.visibilityState === 'visible' && refresh(), FALLBACK_MS);
     return () => {
       events.close();
@@ -73,6 +77,16 @@ function App() {
         onOpenCard=${openCard}
       />
       <main class="main">
+        <header class="topbar">
+          <nav class="crumbs" aria-label="Onde você está">
+            <span>${data?.project.name ?? 'Harness'}</span>
+            <span class="sep">/</span>
+            <b>${VIEW_LABELS[route.view]}</b>
+          </nav>
+          <span class=${`live${live ? '' : ' off'}`} title=${live ? 'A página se atualiza sozinha quando um arquivo do projeto muda' : 'Sem conexão com o servidor: tentando de novo'}>
+            ${live ? 'Ao vivo' : 'Reconectando…'}
+          </span>
+        </header>
         ${error && html`<div class="error">Não consegui ler o projeto: ${error}</div>`}
         ${data
           ? html`<${View} data=${data} project=${route.project} onOpenCard=${openCard} onOpenEpic=${openEpic} onChanged=${refresh} />`

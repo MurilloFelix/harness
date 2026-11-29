@@ -1,15 +1,17 @@
 import { useEffect, useState } from '../vendor/preact-htm.mjs';
 import { api, html } from '../lib.js';
 import { MarkdownDoc } from './markdown-view.js';
+import { PageHead } from './page-head.js';
 
 // A lista dos épicos: status, progresso, requisitos sem card e os cards de cada um.
 export function Epics({ data, onOpenCard, onOpenEpic }) {
   const { board, coverage } = data;
   if (board.epics.length === 0) {
-    return html`<section class="epics"><p class="muted">Nenhum épico ainda. Para começar um, peça o /spec no chat do agente.</p></section>`;
+    return html`<section class="epics"><${PageHead} title="Épicos" subtitle="Os marcos do projeto: cada um com o progresso e os cards que o entregam." /><p class="muted">Nenhum épico ainda. Para começar um, peça o /spec no chat do agente.</p></section>`;
   }
   return html`
     <section class="epics">
+      <${PageHead} title="Épicos" subtitle="Os marcos do projeto: cada um com o progresso e os cards que o entregam." />
       ${board.epics.map((epic) => {
         const cards = board.cards.filter((card) => card.epico === epic.slug);
         const done = cards.filter((card) => card.column === 'feito').length;

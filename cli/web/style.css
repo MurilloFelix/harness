@@ -262,7 +262,82 @@ ul.plain {
 
 .main {
   min-width: 0;
-  padding: 20px 24px 48px;
+  padding: 0 28px 48px;
+}
+
+/* --- barra do topo e cabeçalho de cada tela --- */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 -28px 24px;
+  padding: 14px 28px;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(6px);
+}
+
+.crumbs {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.crumbs b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.crumbs .sep {
+  color: var(--faint);
+}
+
+.live {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.live::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+.live.off::before {
+  background: var(--warn);
+}
+
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.page-head h1 {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.page-head p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.page-side {
+  margin-left: auto;
 }
 
 /* --- botões --- */
@@ -319,14 +394,6 @@ ul.plain {
   flex-direction: column;
   gap: 16px;
   max-width: 1040px;
-}
-
-.home-head h1 {
-  font-size: 22px;
-}
-
-.home-head p {
-  margin: 4px 0 0;
 }
 
 .metrics {
@@ -427,7 +494,6 @@ ul.plain {
 .strip {
   display: flex;
   gap: 16px;
-  margin-bottom: 14px;
   font-size: 13px;
   color: var(--muted);
 }
@@ -451,14 +517,15 @@ ul.plain {
 }
 
 .column.empty {
-  flex: 0 0 120px;
-  min-width: 120px;
+  flex: 0 0 140px;
+  min-width: 140px;
 }
 
 .column h2 {
   display: flex;
   align-items: center;
   gap: 6px;
+  white-space: nowrap;
   margin: 0 0 8px;
   font-size: 12px;
   font-weight: 600;
@@ -1014,6 +1081,11 @@ ul.plain {
   }
 
   .main {
-    padding: 16px;
+    padding: 0 16px 40px;
+  }
+
+  .topbar {
+    margin: 0 -16px 20px;
+    padding: 12px 16px;
   }
 }

@@ -1,6 +1,9 @@
 import { useEffect, useState } from '../vendor/preact-htm.mjs';
 import { act, api, html, toast } from '../lib.js';
 import { MarkdownDoc } from './markdown-view.js';
+import { PageHead } from './page-head.js';
+
+const HEAD = html`<${PageHead} title="Visão" subtitle="Para quem é, o problema, o que é e o que não é. Opcional." />`;
 
 // A visão do projeto: opcional. Mostra, cria a partir do modelo e edita, com a linha em
 // Mudanças. A página não commita: o tech lead commita no próximo ciclo.
@@ -32,11 +35,11 @@ export function Vision({ project }) {
     }
   }
 
-  if (!vision) return html`<section class="vision"><p class="muted">Carregando a visão…</p></section>`;
+  if (!vision) return html`<section class="vision">${HEAD}<p class="muted">Carregando a visão…</p></section>`;
 
   if (draft !== null) {
     return html`
-      <section class="vision">
+      <section class="vision">${HEAD}
         <form class="vision-edit" onSubmit=${save}>
           <textarea rows="28" spellcheck="true" value=${draft} onInput=${(event) => setDraft(event.target.value)}></textarea>
           <label>O que mudou e por quê (vai para <em>Mudanças</em>)
@@ -54,7 +57,7 @@ export function Vision({ project }) {
 
   if (!vision.exists) {
     return html`
-      <section class="vision">
+      <section class="vision">${HEAD}
         <div class="vision-empty">
           <h2>Este projeto não tem visão</h2>
           <p>A visão é opcional. Ela serve ao projeto que nasce com o Harness: para quem é, o problema, o que é, o que <b>não</b> é e a ordem dos marcos. Num projeto que já existia, ou para uma tarefa pontual, não precisa.</p>
@@ -66,7 +69,7 @@ export function Vision({ project }) {
   }
 
   return html`
-    <section class="vision">
+    <section class="vision">${HEAD}
       <div class="vision-bar">
         <code>${vision.path}</code>
         <button class="btn" onClick=${() => setDraft(vision.text)}>Editar</button>
