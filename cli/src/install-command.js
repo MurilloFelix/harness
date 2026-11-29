@@ -12,6 +12,7 @@ import {
   readRegistry,
   register,
 } from './install.js';
+import { formatNews, harnessChanges, updateHints } from './news.js';
 import { applySetup, planSetup, setupDrift, userHome } from './setup.js';
 
 const OPTIONS = {
@@ -56,6 +57,11 @@ function run(target, mode, { 'dry-run': dryRun, force }) {
     return false;
   }
   if (harness.dirty) console.log('  Aviso: o template do Harness tem mudanças sem commit; o projeto recebe a versão do disco.');
+  const installed = mode === 'update' ? readManifest(target) : null;
+  if (installed?.harness && installed.harness !== harness.commit) {
+    const news = formatNews(harnessChanges(installed.harness, HARNESS_ROOT), { since: installed.updated_at });
+    if (news) console.log(`${news}\n`);
+  }
 
   const plan = planInstall(target, { force });
   const dirty = dryRun || force ? [] : dirtyTouched(plan);
@@ -68,12 +74,15 @@ function run(target, mode, { 'dry-run': dryRun, force }) {
 
   printPlan(plan);
   const changed = plan.actions.some((item) => !['igual', 'manter'].includes(item.action));
+  const hints = mode === 'update' ? updateHints(plan.actions) : [];
   if (dryRun) {
+    if (hints.length > 0) console.log(`\nDepois de atualizar:\n${hints.map((hint) => `  - ${hint}`).join('\n')}`);
     console.log('\nNada foi alterado (--dry-run).');
     return true;
   }
   applyInstall(plan, { harness });
   register(target);
+  if (hints.length > 0) console.log(`\nO que fazer agora:\n${hints.map((hint) => `  - ${hint}`).join('\n')}`);
   console.log(`\n${nextStep(mode, changed, harness)}`);
   if (setupDrift().length > 0) console.log('Aviso: os arquivos do Harness nesta máquina (a skill install-harness) estão atrás; rode `harness setup`.');
   return true;
