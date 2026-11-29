@@ -1,6 +1,7 @@
 import { html, progressOf, statusOf } from '../lib.js';
 
 const NAV = [
+  ['todos', 'Todos os projetos'],
   ['inicio', 'Início'],
   ['quadro', 'Quadro'],
   ['epicos', 'Épicos'],
@@ -9,7 +10,7 @@ const NAV = [
 
 // A barra lateral: o projeto, a navegação e os cards em andamento (com branch), o que está
 // com o dono primeiro.
-export function Sidebar({ projects, project, view, data, onProject, onView, onOpenCard }) {
+export function Sidebar({ projects, project, view, data, totalOwner, onProject, onView, onOpenCard }) {
   const active = (data?.board.cards ?? [])
     .filter((card) => card.branch && card.column !== 'feito' && card.column !== 'descartado')
     .sort((a, b) => Number(b.column === 'dono') - Number(a.column === 'dono') || a.id - b.id);
@@ -32,6 +33,7 @@ export function Sidebar({ projects, project, view, data, onProject, onView, onOp
             <button class=${view === key ? 'active' : ''} onClick=${() => onView(key)}>
               <span>${label}</span>
               ${key === 'inicio' && owner > 0 && html`<span class="count owner">${owner}</span>`}
+              ${key === 'todos' && totalOwner > 0 && html`<span class="count owner" title="com você, em todos os projetos">${totalOwner}</span>`}
             </button>
           `,
         )}

@@ -61,6 +61,7 @@ function handle(request, response, context) {
 
   const routes = {
     '/api/projects': projectsRoute,
+    '/api/overview': overviewRoute,
     '/api/board': boardRoute,
     '/api/card': cardRoute,
     '/api/file': fileRoute,
@@ -98,6 +99,29 @@ function visionRoute(params, context) {
 
 function projectsRoute(_, { projects }) {
   return projects.map((dir, index) => ({ index, path: dir, name: path.basename(dir) }));
+}
+
+// Todos os projetos registrados de uma vez: o que espera o dono em cada um e as contagens do
+// fluxo. Um projeto que não abre (pasta movida, sem git) vem com o erro, sem derrubar os outros.
+function overviewRoute(_, context) {
+  return context.projects.map((dir, index) => {
+    const base = { index, path: dir, name: path.basename(dir) };
+    try {
+      const board = boardOf(dir, context);
+      const count = (column) => board.cards.filter((card) => card.column === column).length;
+      return {
+        ...base,
+        owner: board.cards
+          .filter((card) => card.column === 'dono')
+          .map(({ id, titulo, reason, epico }) => ({ id, titulo, reason, epico })),
+        counts: { agente: count('agente'), bloqueado: count('bloqueado'), start: count('start'), backlog: count('backlog'), ideias: count('ideias'), feito: count('feito') },
+        capacity: board.capacity,
+        warnings: board.warnings.length,
+      };
+    } catch (error) {
+      return { ...base, error: error.message };
+    }
+  });
 }
 
 function boardRoute(params, context) {

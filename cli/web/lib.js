@@ -110,7 +110,7 @@ export function fileLabel(name) {
 
 // --- endereço (#p=0&view=quadro&card=31&file=plan.md) ---
 
-export const VIEWS = ['inicio', 'quadro', 'epicos', 'visao'];
+export const VIEWS = ['todos', 'inicio', 'quadro', 'epicos', 'visao'];
 
 export function readRoute() {
   const params = new URLSearchParams(location.hash.slice(1));
@@ -139,4 +139,19 @@ export function useEscape(onClose) {
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
   }, [onClose]);
+}
+
+// Os atalhos que são de uma tela (o filtro e as ideias do quadro): o app pede, a tela atende.
+// Se a tela ainda não estava aberta, ela pega o pedido pendente ao montar.
+let pendingShortcut = null;
+
+export function sendShortcut(name) {
+  pendingShortcut = name;
+  window.dispatchEvent(new CustomEvent('harness:shortcut', { detail: name }));
+}
+
+export function takeShortcut() {
+  const name = pendingShortcut;
+  pendingShortcut = null;
+  return name;
 }
