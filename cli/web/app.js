@@ -1,5 +1,5 @@
 import { html, render, useEffect, useState } from './vendor/preact-htm.mjs';
-import { api, onToast, readRoute, writeRoute } from './lib.js';
+import { api, copyText, onToast, readRoute, toast, writeRoute } from './lib.js';
 import { Board } from './views/board.js';
 import { CardPanel } from './views/card.js';
 import { EpicPanel, Epics } from './views/epics.js';
@@ -126,5 +126,20 @@ function Toast() {
   if (!current) return null;
   return html`<div class=${`toast${current.bad ? ' bad' : ''}`} role="status">${current.message}</div>`;
 }
+
+// O botão "Copiar" dos blocos de código, que entram como HTML pronto do markdown. Escuta na
+// captura porque o card no meio da tela não deixa o clique subir (para não fechar).
+document.addEventListener('click', async (event) => {
+  const button = event.target.closest?.('.copy-code');
+  if (!button) return;
+  const text = button.parentElement.querySelector('code')?.textContent ?? '';
+  if (!(await copyText(text))) return toast('Não consegui copiar: selecione o texto e use Ctrl+C.', true);
+  button.textContent = 'Copiado';
+  button.classList.add('done');
+  setTimeout(() => {
+    button.textContent = 'Copiar';
+    button.classList.remove('done');
+  }, 1500);
+}, true);
 
 render(html`<${App} />`, document.getElementById('app'));

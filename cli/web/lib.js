@@ -33,6 +33,32 @@ export function onToast(listener) {
   return () => listeners.delete(listener);
 }
 
+// --- área de transferência ---
+
+// Copia pelo campo escondido primeiro, que funciona na hora em qualquer navegador; a API nova
+// fica de reserva, com prazo, porque em alguns painéis embutidos a promessa nunca termina.
+export async function copyText(text) {
+  const field = document.createElement('textarea');
+  field.value = text;
+  field.setAttribute('readonly', '');
+  field.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+  document.body.append(field);
+  field.select();
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch {
+    ok = false;
+  }
+  field.remove();
+  if (ok || !navigator.clipboard) return ok;
+  const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1500));
+  return Promise.race([navigator.clipboard.writeText(text), timeout]).then(
+    () => true,
+    () => false,
+  );
+}
+
 // --- rótulos ---
 
 export const COLUMN_LABELS = {

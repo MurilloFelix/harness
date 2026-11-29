@@ -1,6 +1,6 @@
 import { useEffect, useState } from '../vendor/preact-htm.mjs';
 import { inline, renderMarkdown } from '../markdown.js';
-import { act, api, COLUMN_LABELS, fileLabel, html, REASONS, toast } from '../lib.js';
+import { act, api, COLUMN_LABELS, copyText, fileLabel, html, REASONS, toast } from '../lib.js';
 import { AskText } from './ask.js';
 import { CritiqueTopics, docMeta, PlanTopics, VerificationTopics } from './doc-topics.js';
 import { useEscape } from './epics.js';
@@ -78,7 +78,7 @@ export function CardPanel({ project, projectName, id, file, version, entry, onFi
             <span class="sep">/</span><b>#${id}</b>
           </nav>
           <span class="modal-tools">
-            <button class="icon" title="Copiar o link deste card" onClick=${() => navigator.clipboard?.writeText(location.href).then(() => toast('Link copiado.'))}>Copiar link</button>
+            <button class="icon" title="Copiar o link deste card" onClick=${async () => toast(...((await copyText(location.href)) ? ['Link copiado.'] : ['Não consegui copiar o link.', true]))}>Copiar link</button>
             <button class="icon" aria-label="Fechar" onClick=${onClose}>✕</button>
           </span>
         </header>

@@ -7,6 +7,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { byRound, createServer } from '../src/web/server.js';
 import { fileURLToPath } from 'node:url';
+import { highlight } from '../web/highlight.js';
 import { inline, renderMarkdown, splitFrontMatter } from '../web/markdown.js';
 
 const BIN = fileURLToPath(new URL('../bin/harness.js', import.meta.url));
@@ -22,9 +23,34 @@ test('markdown: escapa o HTML do arquivo', () => {
 test('markdown: títulos, código, tabela com barra escapada e citação', () => {
   const html = renderMarkdown('# T\n\n```sh\nls <x>\n```\n\n| a | b |\n|---|---|\n| `x\\|y` | **c** |\n\n> nota');
   assert.match(html, /<h2>T<\/h2>/);
-  assert.match(html, /<pre><code>ls &lt;x&gt;<\/code><\/pre>/);
+  assert.match(html, /class="copy-code"[^>]*>Copiar<\/button><pre><code><span class="tok-k">ls<\/span> &lt;x&gt;<\/code><\/pre><\/div>/);
   assert.match(html, /<td><code>x\|y<\/code><\/td><td><strong>c<\/strong><\/td>/);
   assert.match(html, /<blockquote><p>nota<\/p><\/blockquote>/);
+});
+
+test('realce: comandos de terminal por padrão, com variável, flag, string e comentário', () => {
+  assert.equal(
+    highlight('pwsh apps/x/update.ps1 -Ref (git rev-parse HEAD)'),
+    '<span class="tok-k">pwsh</span> apps/x/update.ps1 <span class="tok-f">-Ref</span> (<span class="tok-k">git</span> rev-parse HEAD)',
+  );
+  assert.equal(
+    highlight('$t = "a <b>" # nota\nnpm run build --prefix ui'),
+    '<span class="tok-v">$t</span> = <span class="tok-s">&quot;a &lt;b&gt;&quot;</span> <span class="tok-c"># nota</span>\n<span class="tok-k">npm</span> run build <span class="tok-f">--prefix</span> ui',
+  );
+  assert.equal(highlight('open http://x/#edit=12'), '<span class="tok-k">open</span> http://x/#edit=12');
+});
+
+test('realce: código, configuração e texto puro', () => {
+  assert.equal(
+    highlight('pub id: Option<String>, // x', 'rust'),
+    '<span class="tok-k">pub</span> id: <span class="tok-t">Option</span>&lt;<span class="tok-t">String</span>&gt;, <span class="tok-c">// x</span>',
+  );
+  assert.equal(highlight("fn f<'a>(c: char) { 'x' }", 'rust'), '<span class="tok-k">fn</span> f&lt;\'a&gt;(c: char) { <span class="tok-s">\'x\'</span> }');
+  assert.equal(
+    highlight('[[hotkeys]]\nkeys = "Ctrl+Alt+Space" # x', 'toml'),
+    '<span class="tok-m">[[hotkeys]]</span>\n<span class="tok-v">keys</span> = <span class="tok-s">&quot;Ctrl+Alt+Space&quot;</span> <span class="tok-c"># x</span>',
+  );
+  assert.equal(highlight('a <b>', 'text'), 'a &lt;b&gt;');
 });
 
 test('markdown: listas aninhadas, caixas e continuação do item', () => {
@@ -35,7 +61,7 @@ test('markdown: listas aninhadas, caixas e continuação do item', () => {
 
 test('markdown: bloco de código dentro de um item da lista', () => {
   const html = renderMarkdown('1. Rode e deixe aberto:\n\n   ```\n   npm run dev <x>\n   ```\n\n   Pronto quando abrir.\n2. Depois.');
-  assert.equal(html, '<ol><li>Rode e deixe aberto:<pre><code>npm run dev &lt;x&gt;</code></pre><p>Pronto quando abrir.</p></li><li>Depois.</li></ol>');
+  assert.equal(html, '<ol><li>Rode e deixe aberto:<div class="code-block"><button type="button" class="copy-code" title="Copiar o conteúdo">Copiar</button><pre><code><span class="tok-k">npm</span> run dev &lt;x&gt;</code></pre></div><p>Pronto quando abrir.</p></li><li>Depois.</li></ol>');
 });
 
 test('markdown: links externos abrem em outra aba; inline com itálico e código', () => {
