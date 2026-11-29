@@ -1,6 +1,6 @@
-import { act, COLUMN_LABELS, html, REASONS, toast } from '../lib.js';
+import { act, COLUMN_LABELS, html, REASONS, takeShortcut, toast } from '../lib.js';
 import { chipText, isEmptyFilter, KEY_LABELS, matchesFilter, parseFilter } from '../filter.js';
-import { useEffect, useState } from '../vendor/preact-htm.mjs';
+import { useEffect, useRef, useState } from '../vendor/preact-htm.mjs';
 import { PageHead } from './page-head.js';
 
 // Na ordem do fluxo, da esquerda para a direita. As Ideias ficam numa gaveta à parte: são
@@ -26,6 +26,28 @@ export function Board({ data, project, onOpenCard, onChanged }) {
   const [over, setOver] = useState(null);
   const [filter, setFilter] = useStored(`harness.filter.${project}`, { chips: [], text: '' });
   const [drawer, setDrawer] = useStored(`harness.ideas.${project}`, false);
+  const [ideaForm, setIdeaForm] = useState(0);
+
+  // Os atalhos do quadro (`/`, `n`, `i`): o pedido pode ter chegado antes de a tela abrir.
+  const onShortcut = useRef(null);
+  onShortcut.current = (name) => {
+    if (name === 'filter') setTimeout(() => document.querySelector('.filter-box input')?.focus(), 0);
+    if (name === 'ideas') setDrawer(!drawer);
+    if (name === 'new-idea') {
+      setDrawer(true);
+      setIdeaForm((count) => count + 1);
+    }
+  };
+  useEffect(() => {
+    const pending = takeShortcut();
+    if (pending) onShortcut.current(pending);
+    const listener = (event) => {
+      takeShortcut();
+      onShortcut.current(event.detail);
+    };
+    window.addEventListener('harness:shortcut', listener);
+    return () => window.removeEventListener('harness:shortcut', listener);
+  }, []);
 
   // Os dados novos chegam com a coluna gravada: as mudanças otimistas saem.
   useEffect(() => setMoved({}), [data]);
@@ -140,6 +162,7 @@ export function Board({ data, project, onOpenCard, onChanged }) {
         onMove=${move}
         onChanged=${onChanged}
         onClose=${() => setDrawer(false)}
+        ideaForm=${ideaForm}
         drag=${drag}
         drop=${dropProps('ideias')}
         dropClass=${dropClass('ideias')}
@@ -264,7 +287,7 @@ function Pick({ label, values, onPick }) {
 
 // --- ideias ---
 
-function IdeasDrawer({ ideas, hidden, epics, project, onOpenCard, onMove, onChanged, onClose, drag, drop, dropClass }) {
+function IdeasDrawer({ ideas, hidden, epics, project, onOpenCard, onMove, onChanged, onClose, drag, drop, dropClass, ideaForm }) {
   return html`
     <aside class=${`ideas-drawer${dropClass}`} aria-label="Ideias" ...${drop}>
       <header class="ideas-head">
@@ -272,7 +295,7 @@ function IdeasDrawer({ ideas, hidden, epics, project, onOpenCard, onMove, onChan
         <button class="icon" aria-label="Fechar as ideias" onClick=${onClose}>×</button>
       </header>
       <p class="muted small">Rascunhos fora do fluxo. Arraste para o Backlog ou o Start quando quiser liberar; o que vier de lá para cá volta a ser ideia.</p>
-      <${NewIdea} epics=${epics} project=${project} onChanged=${onChanged} />
+      <${NewIdea} epics=${epics} project=${project} onChanged=${onChanged} openSignal=${ideaForm} />
       <div class="ideas-list">
         ${ideas.length === 0 && html`<p class="muted small">${hidden ? 'Nenhuma ideia passa no filtro.' : 'Nenhuma ideia ainda.'}</p>`}
         ${ideas.map(
@@ -293,8 +316,12 @@ function IdeasDrawer({ ideas, hidden, epics, project, onOpenCard, onMove, onChan
   `;
 }
 
-function NewIdea({ epics, project, onChanged }) {
-  const [open, setOpen] = useState(false);
+function NewIdea({ epics, project, onChanged, openSignal = 0 }) {
+  const [open, setOpen] = useState(openSignal > 0);
+  // O atalho `n` abre o formulário, mesmo com a gaveta já aberta.
+  useEffect(() => {
+    if (openSignal > 0) setOpen(true);
+  }, [openSignal]);
   const [saving, setSaving] = useState(false);
   if (!open) return html`<button class="btn new-idea" onClick=${() => setOpen(true)}>+ Nova ideia</button>`;
 

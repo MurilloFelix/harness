@@ -256,3 +256,29 @@ test('ação: anotar uma ideia cria o card em Ideias, com o próximo id', async 
   assert.equal((await post({ type: 'new-idea', title: '  ' })).status, 409);
   assert.equal((await post({ type: 'new-idea', title: 'x', epic: 'nao-existe' })).status, 409);
 });
+
+test('servidor: todos os projetos, com o que espera o dono, e o projeto que não abre', async () => {
+  const other = createServer({ projects: [repo, path.join(repo, 'nao-existe')], useGitHub: false });
+  await new Promise((resolve) => other.listen(0, '127.0.0.1', resolve));
+  try {
+    const { port: otherPort } = other.address();
+    const body = await new Promise((resolve, reject) => {
+      http
+        .get({ host: '127.0.0.1', port: otherPort, path: '/api/overview', headers: { host: `127.0.0.1:${otherPort}` } }, (response) => {
+          let data = '';
+          response.on('data', (chunk) => (data += chunk));
+          response.on('end', () => resolve(JSON.parse(data)));
+        })
+        .on('error', reject);
+    });
+    assert.equal(body.length, 2);
+    assert.equal(body[0].name, path.basename(repo));
+    assert.ok(Array.isArray(body[0].owner));
+    assert.deepEqual(Object.keys(body[0].counts), ['agente', 'bloqueado', 'start', 'backlog', 'ideias', 'feito']);
+    assert.ok(body[0].capacity.tracks);
+    assert.equal(body[1].owner, undefined);
+    assert.match(body[1].error, /\S/);
+  } finally {
+    other.close();
+  }
+});
