@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addAgentRequest } from '../src/edits.js';
 import { ciSummary, prSummary } from '../src/github.js';
-import { parseChecklist, splitChecklist } from '../web/views/card.js';
+import { parseChecklist, parseVerification } from '../web/views/card.js';
 
 test('pedido ao agente: cria o pendencias.md com as duas seções', () => {
   assert.equal(
@@ -61,18 +61,32 @@ Pasta da fatia: \`C:/wt/3-icone\`
 (vazio)
 `;
 
-test('checklist da verificação: separa do resto do arquivo', () => {
-  const { before, checklist, after } = splitChecklist(VERIFICATION);
-  assert.match(before, /## Critérios/);
-  assert.doesNotMatch(before, /Checklist/);
-  assert.match(checklist, /^\nPasta da fatia/);
-  assert.match(after, /^## git status/);
-  assert.equal(splitChecklist('# sem checklist').checklist, null);
+const VERIFICATION_WITH_META = `# Verificação 1: 3-icone
+
+- **Data:** 2026-11-28
+- **Commit:** a68dc2a
+- **Resultado:** APROVADO
+
+${VERIFICATION.replace('# Verificação 1\n', '')}`;
+
+test('verificação: os dados do teste à parte e as seções em ordem', () => {
+  const { meta, sections } = parseVerification(VERIFICATION_WITH_META);
+  assert.deepEqual(meta, [
+    ['Data', '2026-11-28'],
+    ['Commit', 'a68dc2a'],
+    ['Resultado', 'APROVADO'],
+  ]);
+  assert.deepEqual(
+    sections.map(({ title }) => title),
+    ['Critérios', 'Checklist manual (dono do projeto, Windows)', 'git status'],
+  );
+  assert.match(sections[1].body, /^\nPasta da fatia/);
+  assert.deepEqual(parseVerification('# sem seções').sections, []);
 });
 
 test('checklist da verificação: itens com título, passos e o que vem antes', () => {
-  const { preparation, items } = parseChecklist(splitChecklist(VERIFICATION).checklist);
-  assert.match(preparation, /Pasta da fatia: `C:\/wt\/3-icone`[\s\S]*\*\*Preparação\*\*\n\n1\. Abra o app\./);
+  const { preparation, items } = parseChecklist(parseVerification(VERIFICATION).sections[1].body);
+  assert.match(preparation, /^Pasta da fatia: `C:\/wt\/3-icone`[\s\S]*\*\*Preparação\*\*\n\n1\. Abra o app\.$/);
   assert.deepEqual(
     items.map(({ id, checked, title }) => [id, checked, title]),
     [

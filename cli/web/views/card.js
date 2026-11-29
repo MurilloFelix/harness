@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from '../vendor/preact-htm.mjs';
+import { useEffect, useState } from '../vendor/preact-htm.mjs';
 import { inline, renderMarkdown } from '../markdown.js';
 import { act, api, COLUMN_LABELS, fileLabel, html, REASONS, toast } from '../lib.js';
 import { useEscape } from './epics.js';
@@ -58,6 +58,8 @@ export function CardPanel({ project, projectName, id, file, version, entry, onFi
   const request = (message) => decide({ type: 'request', text: message }, 'pendencias.md');
 
   const shown = entry ?? data?.card;
+  // Com a verificação aberta, os dados do teste dela vão para o topo da coluna da direita.
+  const testMeta = tab === 'verification' && text !== null ? parseVerification(text).meta : null;
   const openTab = (key) => onFile(key === 'card' ? null : defaultFile(key, files, data?.rounds ?? []));
 
   return html`
@@ -86,10 +88,11 @@ export function CardPanel({ project, projectName, id, file, version, entry, onFi
                 ? html`<${Verification} key=${current} text=${text} file=${current} actions=${data.actions} saving=${saving} decide=${decide} request=${request} />`
                 : text !== null && tab === 'plan'
                   ? html`<${Plan} text=${text} actions=${data.actions} saving=${saving} request=${request} />`
-                  : text !== null && html`<${MarkdownDoc} text=${text} />`}
+                  : text !== null && html`<${MarkdownDoc} text=${text} fields=${tab !== 'card'} title=${tab !== 'card'} />`}
             </div>
           </section>
           <aside class="modal-side">
+            ${testMeta?.length > 0 && html`<${TestMeta} meta=${testMeta} />`}
             ${shown && html`<${StatusPill} card=${shown} />`}
             ${data && html`<${Decisions} data=${data} id=${id} current=${current} saving=${saving} decide=${decide} request=${request} onFile=${onFile} />`}
             ${shown && data && html`<${Details} card=${shown} data=${data} onOpenCard=${onOpenCard} onOpenEpic=${onOpenEpic} onFile=${onFile} />`}
@@ -157,18 +160,74 @@ function RoundPicker({ rounds, current, onFile }) {
   `;
 }
 
-// --- verificação: a checklist do dono fixa no topo, o resto do arquivo abaixo ---
+// --- verificação: os tópicos do arquivo em abas, a checklist aberta primeiro ---
+
+// Os dados do teste (data, branch, commit, ambiente, resultado) e as seções do arquivo. Os
+// dados vão para a coluna da direita; as seções viram as abas de tópico.
+export function parseVerification(text) {
+  const lines = text.split(/\r?\n/);
+  let first = lines.findIndex((line) => /^## /.test(line));
+  if (first < 0) first = lines.length;
+  const meta = lines
+    .slice(0, first)
+    .map((line) => /^- \*\*(.+?):\*\*\s*(.*)$/.exec(line))
+    .filter(Boolean)
+    .map((match) => [match[1], match[2]]);
+  const sections = [];
+  for (const line of lines.slice(first)) {
+    const heading = /^## (.+)$/.exec(line);
+    if (heading) sections.push({ title: heading[1].trim(), body: [] });
+    else sections.at(-1)?.body.push(line);
+  }
+  return { meta, sections: sections.map((section) => ({ ...section, body: section.body.join('\n') })) };
+}
+
+// "Observações (fora dos critérios, não afetam o resultado)" vira "Observações" na aba.
+function topicLabel(title) {
+  return title.replace(/\s*\(.*\)\s*$/, '');
+}
 
 function Verification({ text, file, actions, saving, decide, request }) {
-  const { before, checklist, after } = splitChecklist(text);
-  const { preparation, items } = parseChecklist(checklist ?? '');
+  const { sections } = parseVerification(text);
+  const checklistSection = sections.find((section) => /^Checklist manual/i.test(section.title));
+  const { preparation, items } = parseChecklist(checklistSection?.body ?? '');
+  const others = sections.filter((section) => section !== checklistSection);
+  const topics = [
+    preparation.trim() && { key: 'prep', label: 'Preparação' },
+    items.length > 0 && { key: 'checklist', label: 'Checklist' },
+    ...others.map((section, index) => ({ key: `s${index}`, label: topicLabel(section.title), section })),
+  ].filter(Boolean);
+  const [topic, setTopic] = useState(items.length > 0 ? 'checklist' : topics[0]?.key);
+  const current = topics.find((item) => item.key === topic) ?? topics[0];
+
+  return html`
+    <nav class="topics" role="tablist">
+      ${topics.map(
+        (item) => html`
+          <button role="tab" aria-selected=${item.key === current?.key} class=${item.key === 'checklist' ? 'topic-main' : ''} onClick=${() => setTopic(item.key)}>
+            ${item.label}${item.key === 'checklist' ? html` <${ChecklistCount} items=${items} />` : ''}
+          </button>
+        `,
+      )}
+    </nav>
+    ${current?.key === 'prep' && html`<div class="doc topic-body" dangerouslySetInnerHTML=${{ __html: renderMarkdown(preparation) }}></div>`}
+    ${current?.key === 'checklist' &&
+    html`<${Checklist} items=${items} file=${file} actions=${actions} saving=${saving} decide=${decide} request=${request} />`}
+    ${current?.section && html`<div class="topic-body"><${MarkdownDoc} text=${current.section.body} /></div>`}
+  `;
+}
+
+function ChecklistCount({ items }) {
+  const done = items.filter((item) => item.checked).length;
+  return html`<span class="topic-count">${done}/${items.length}</span>`;
+}
+
+// Todos os itens abertos, com os passos e o esperado à vista. Marcar é instantâneo e volta
+// atrás se a gravação falhar.
+function Checklist({ items, file, actions, saving, decide, request }) {
   const editable = actions.checklist?.file === file;
   const [checked, setChecked] = useState(() => Object.fromEntries(items.map((item) => [item.id, item.checked])));
   const [failing, setFailing] = useState(null);
-  const bodyRef = useRef(null);
-  const rest = `${before}\n${after}`;
-  const sections = [...rest.matchAll(/^##\s+(.+)$/gm)].map((match) => match[1].trim());
-  const done = items.filter((item) => checked[item.id]).length;
 
   async function toggle(item, value) {
     setChecked((state) => ({ ...state, [item.id]: value }));
@@ -176,23 +235,11 @@ function Verification({ text, file, actions, saving, decide, request }) {
     if (!ok) setChecked((state) => ({ ...state, [item.id]: !value }));
   }
 
-  function jump(title) {
-    const heading = [...(bodyRef.current?.querySelectorAll('h2, h3') ?? [])].find((element) => element.textContent.trim() === title);
-    heading?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
   return html`
-    ${items.length > 0 &&
-    html`<div class="checklist">
-      <div class="checklist-head">
-        <b>Checklist manual</b>
-        <span class="muted small">${done} de ${items.length}</span>
-        <span class="muted small checklist-note">
-          ${editable ? 'Marque depois de testar. O que falhar, aponte em "Falhou".' : 'Só leitura: a checklist é marcada na rodada aprovada, quando o card chega para você testar.'}
-        </span>
-      </div>
-      ${preparation.trim() &&
-      html`<details class="prep"><summary>Antes de testar: a pasta, a preparação e o que fazer se falhar</summary><div class="doc" dangerouslySetInnerHTML=${{ __html: renderMarkdown(preparation) }}></div></details>`}
+    <div class="checklist">
+      <p class="muted small checklist-note">
+        ${editable ? 'Marque cada item depois de testar. O que falhar, aponte em "Falhou".' : 'Só leitura: a checklist é marcada na rodada aprovada, quando o card chega para você testar.'}
+      </p>
       ${items.map(
         (item) => html`
           <div class=${`check-item${checked[item.id] ? ' done' : ''}`} key=${item.id}>
@@ -201,8 +248,7 @@ function Verification({ text, file, actions, saving, decide, request }) {
               <b>${item.id}</b>
               <span dangerouslySetInnerHTML=${{ __html: inline(item.title) }}></span>
             </label>
-            ${item.details.trim() &&
-            html`<details><summary>passos</summary><div class="doc" dangerouslySetInnerHTML=${{ __html: renderMarkdown(item.details) }}></div></details>`}
+            ${item.details.trim() && html`<div class="doc check-steps" dangerouslySetInnerHTML=${{ __html: renderMarkdown(item.details) }}></div>`}
             ${actions.request &&
             (failing === item.id
               ? html`<${AskText}
@@ -215,24 +261,13 @@ function Verification({ text, file, actions, saving, decide, request }) {
           </div>
         `,
       )}
-    </div>`}
-    ${sections.length > 1 &&
-    html`<nav class="sections">${sections.map((title) => html`<button class="chip" onClick=${() => jump(title)}>${title}</button>`)}</nav>`}
-    <div ref=${bodyRef}><${MarkdownDoc} text=${rest} /></div>
+    </div>
   `;
 }
 
-export function splitChecklist(text) {
-  const lines = text.split(/\r?\n/);
-  const start = lines.findIndex((line) => /^## Checklist manual/i.test(line));
-  if (start < 0) return { before: text, checklist: null, after: '' };
-  let end = lines.findIndex((line, index) => index > start && /^## /.test(line));
-  if (end < 0) end = lines.length;
-  return { before: lines.slice(0, start).join('\n'), checklist: lines.slice(start + 1, end).join('\n'), after: lines.slice(end).join('\n') };
-}
-
 // Os itens M da checklist: a primeira linha é o título; as recuadas abaixo, os passos e o
-// esperado. O que vem antes do primeiro item é a preparação.
+// esperado. O que vem antes do primeiro item (pasta, preparação, o que fazer se falhar) é a
+// preparação.
 export function parseChecklist(block) {
   const lines = block.split(/\r?\n/);
   const items = [];
@@ -245,16 +280,14 @@ export function parseChecklist(block) {
       items.push(current);
     } else if (current && (/^\s/.test(line) || line === '')) {
       current.details.push(line.replace(/^ {2}/, ''));
-    } else if (current) {
-      current = null;
-      preparation.push(line);
     } else {
+      current = null;
       preparation.push(line);
     }
   }
   return {
-    preparation: preparation.join('\n'),
-    items: items.map((item) => ({ ...item, details: item.details.join('\n') })),
+    preparation: preparation.join('\n').trim(),
+    items: items.map((item) => ({ ...item, details: item.details.join('\n').trim() })),
   };
 }
 
@@ -289,6 +322,19 @@ function Plan({ text, actions, saving, request }) {
 }
 
 // --- painel da direita ---
+
+function TestMeta({ meta }) {
+  const tone = (label, value) => {
+    if (label !== 'Resultado') return '';
+    if (/^APROVADO/i.test(value)) return 'ok-text';
+    return /^REPROVADO/i.test(value) ? 'bad-text' : 'warn-text';
+  };
+  return html`
+    <dl class="details test-meta">
+      ${meta.map(([label, value]) => html`<dt>${label}</dt><dd class=${tone(label, value)} dangerouslySetInnerHTML=${{ __html: inline(value) }}></dd>`)}
+    </dl>
+  `;
+}
 
 function StatusPill({ card }) {
   const label = card.column === 'dono' ? `Com você · ${REASONS[card.reason]}` : `${COLUMN_LABELS[card.column] ?? card.column}${card.detail ? ` · ${card.detail}` : ''}`;
