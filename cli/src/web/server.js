@@ -3,7 +3,8 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findCard, loadBoard, locateSlice, openProject } from '../board.js';
-import { checklistItems, EditError, openQuestions, OWNER_COLUMNS, pendingAmendmentIds } from '../edits.js';
+import { approvalOf, checklistItems, EditError, openQuestions, OWNER_COLUMNS, pendingAmendmentIds, planChangedSinceApproval } from '../edits.js';
+import { critiqueVerdict, planStatus, verificationState } from '../slice.js';
 import { readEpics } from '../epics.js';
 import { startOrder } from '../format.js';
 import { watchProject } from './watch.js';
@@ -113,13 +114,31 @@ function cardRoute(params, context) {
   const files = slice.source ? slice.source.list().filter((name) => name.endsWith('.md')).sort(byRound) : [];
   const versions = { card: fileVersion(body) };
   for (const name of files) versions[name] = fileVersion(slice.source.read(name));
+  const plan = slice.source?.read('plan.md') ?? null;
   return {
     card,
     body,
     slice: { branch: slice.branch, worktree: slice.worktree, files },
     versions,
+    rounds: rounds(files, slice.source),
+    plan: plan === null ? null : { status: planStatus(plan), approval: approvalOf(plan), changed: planChangedSinceApproval(plan) },
     actions: availableActions(project, card, slice, context),
   };
+}
+
+// Cada rodada de crítica e de verificação, na ordem, com o veredito ou o resultado.
+function rounds(files, source) {
+  return files
+    .map((file) => {
+      const critique = /^critique-(?:(e\d+)-)?r(\d+)\.md$/.exec(file);
+      if (critique) {
+        return { file, kind: 'critique', amendment: critique[1]?.toUpperCase() ?? null, n: Number(critique[2]), outcome: critiqueVerdict(source.read(file) ?? '') };
+      }
+      const verification = /^verification-r(\d+)\.md$/.exec(file);
+      if (verification) return { file, kind: 'verification', amendment: null, n: Number(verification[1]), outcome: verificationState(source.read(file) ?? '').result };
+      return null;
+    })
+    .filter(Boolean);
 }
 
 // O que o dono pode fazer neste card agora, pela coluna calculada. Editar a fatia pede o
@@ -127,8 +146,10 @@ function cardRoute(params, context) {
 function availableActions(project, card, slice, context) {
   const board = loadBoard(project.root, { useGitHub: context.useGitHub, pullRequestsFor: context.pullRequestsFor });
   const entry = board.cards.find((candidate) => candidate.id === card.id);
-  const actions = { move: null, approvePlan: false, amendments: [], checklist: null, questions: [] };
+  const actions = { move: null, approvePlan: false, amendments: [], checklist: null, questions: [], request: false };
   if (!slice.branch && card.tipo !== 'release') actions.move = OWNER_COLUMNS.filter((column) => column !== card.coluna);
+  // Pedir mudança, apontar o que falhou, corrigir uma inferência: vale em qualquer fase da fatia.
+  actions.request = Boolean(slice.worktree) && entry.column !== 'feito';
   if (!slice.worktree || entry.column !== 'dono') return actions;
   const plan = slice.source.read('plan.md');
   if (entry.reason === 'plano') actions.approvePlan = true;

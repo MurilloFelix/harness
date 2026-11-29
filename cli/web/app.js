@@ -97,6 +97,7 @@ function App() {
     html`<${CardPanel}
       key=${`${route.project}-${route.card}`}
       project=${route.project}
+      projectName=${data?.project.name ?? ''}
       id=${route.card}
       file=${route.file}
       version=${version}
@@ -104,6 +105,8 @@ function App() {
       onFile=${(file) => navigate({ file })}
       onClose=${close}
       onChanged=${refresh}
+      onOpenCard=${openCard}
+      onOpenEpic=${openEpic}
     />`}
     ${route.epic && html`<${EpicPanel} project=${route.project} slug=${route.epic} version=${version} onClose=${close} onOpenCard=${openCard} />`}
     <${Toast} />

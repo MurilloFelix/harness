@@ -200,3 +200,20 @@ test('ação: mover o card sem branch, pela página e pela CLI', async () => {
   assert.throws(() => execFileSync('node', [BIN, 'move', '1', 'start', '--repo', repo], { stdio: 'pipe' }), (error) => error.status === 1 && /já tem branch/.test(error.stderr));
   assert.throws(() => execFileSync('node', [BIN, 'approve', '2', '--repo', repo], { stdio: 'pipe' }), (error) => /não tem branch de fatia/.test(error.stderr));
 });
+
+test('card: as rodadas com o resultado, o plano e o pedido ao agente', async () => {
+  const { body } = await json('/api/card?p=0&id=1');
+  assert.deepEqual(
+    body.rounds.map(({ file, kind, n }) => [file, kind, n]),
+    [['critique-r1.md', 'critique', 1]],
+  );
+  assert.equal(body.plan.approval?.hash.length, 12);
+  assert.equal(body.actions.request, true);
+  const sent = await post({ type: 'request', id: 1, text: 'trocar o ícone' });
+  assert.equal(sent.status, 200);
+  const pendencias = fs.readFileSync(path.join(repo, '.worktrees/1-som/docs/plans/1-som/pendencias.md'), 'utf8');
+  assert.match(pendencias, /## Para o agente\n\n- \[ \] trocar o ícone \(dito na página do quadro, \d{4}-\d{2}-\d{2}\)\n$/);
+  const card = (await json('/api/board?p=0')).body.board.cards.find((entry) => entry.id === 1);
+  assert.equal(card.detail, 'atendendo pedido do dono');
+  assert.equal((await post({ type: 'request', id: 2, text: 'x' })).status, 409, 'card sem branch não tem fatia');
+});
