@@ -63,7 +63,8 @@ export function EpicPanel({ project, slug, version, onClose, onOpenCard }) {
 
 export function useEscape(onClose) {
   useEffect(() => {
-    const handler = (event) => event.key === 'Escape' && onClose();
+    // Esc fecha, menos quando o dono está escrevendo: aí ele só sai do campo.
+    const handler = (event) => event.key === 'Escape' && !/^(TEXTAREA|INPUT)$/.test(event.target.tagName) && onClose();
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
   }, [onClose]);

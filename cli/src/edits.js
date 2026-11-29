@@ -141,6 +141,26 @@ export function answerQuestion(pendencias, index, answer, date) {
   return lines.join('\n');
 }
 
+// --- pendências: pedidos do dono para o agente ---
+
+// Um item novo em *Para o agente*: um M que falhou, uma mudança no plano, uma inferência
+// corrigida, uma emenda recusada. Item aberto ali devolve o card ao agente. Sem pendencias.md,
+// ele nasce com as duas seções.
+export function addAgentRequest(pendencias, request, { title, date }) {
+  const text = request.trim().replace(/\s*\n\s*/g, ' ');
+  if (!text) throw new EditError('o pedido está vazio');
+  const item = `- [ ] ${text} (dito na página do quadro, ${date})`;
+  if (pendencias === null) return `# Pendências: ${title}\n\n## Para o dono\n\n## Para o agente\n\n${item}\n`;
+  const lines = pendencias.replace(/\r\n/g, '\n').replace(/\n*$/, '').split('\n');
+  const section = sectionRange(lines, 'Para o agente');
+  if (!section) return `${lines.join('\n')}\n\n## Para o agente\n\n${item}\n`;
+  let end = section.end;
+  while (end > section.start + 1 && lines[end - 1].trim() === '') end--;
+  const insert = end === section.start + 1 ? ['', item] : [item];
+  lines.splice(end, 0, ...insert);
+  return `${lines.join('\n')}\n`;
+}
+
 // --- linhas ---
 
 // Os itens de primeiro nível de uma seção que casam com `pattern`, com o fim de cada um.

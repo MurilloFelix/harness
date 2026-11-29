@@ -1,6 +1,7 @@
 // Markdown para HTML, só o que os arquivos do Harness usam: títulos, parágrafos, listas
 // (com caixas e níveis), tabelas, citações, blocos de código e o inline básico. Tudo é
 // escapado antes; nenhum HTML do arquivo passa. Roda no navegador e no Node (testes).
+import { highlight } from './highlight.js';
 
 export function renderMarkdown(source) {
   const lines = source.replace(/\r\n/g, '\n').split('\n');
@@ -15,7 +16,7 @@ export function renderMarkdown(source) {
       index++;
       while (index < lines.length && !new RegExp(`^\\s*${fence[1]}\\s*$`).test(lines[index])) body.push(lines[index++]);
       index++;
-      html.push(`<pre><code>${escape(body.join('\n'))}</code></pre>`);
+      html.push(codeBlock(body.join('\n'), fence[2]));
       continue;
     }
     const heading = /^(#{1,6})\s+(.*)$/.exec(line);
@@ -82,7 +83,7 @@ function list(lines) {
   const stack = [root];
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index];
-    const fence = /^(\s*)(`{3,})/.exec(line);
+    const fence = /^(\s*)(`{3,})(.*)$/.exec(line);
     if (fence && stack.length > 1) {
       const body = [];
       while (++index < lines.length && !new RegExp(`^\\s*${fence[2]}\\s*$`).test(lines[index])) {
@@ -90,7 +91,7 @@ function list(lines) {
       }
       const column = fence[1].length;
       while (stack.length > 2 && stack[stack.length - 1].content > column) stack.pop();
-      stack[stack.length - 1].blocks.push({ code: body.join('\n') });
+      stack[stack.length - 1].blocks.push({ code: body.join('\n'), lang: fence[3] });
       continue;
     }
     const item = /^(\s*)([-*]|\d+\.)(\s+)(.*)$/.exec(line);
@@ -126,7 +127,7 @@ function addItem(parent, node) {
 }
 
 function renderBlock(block) {
-  if (block.code !== undefined) return `<pre><code>${escape(block.code)}</code></pre>`;
+  if (block.code !== undefined) return codeBlock(block.code, block.lang);
   if (block.text) {
     return block.text
       .join('\n')
@@ -174,6 +175,12 @@ export function inline(text) {
     .replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\*)/g, '$1<em>$2</em>')
     .replace(/(^|[^_\w])_([^_\s][^_]*?)_(?!\w)/g, '$1<em>$2</em>');
   return html.replace(/\u0000(\d+)\u0000/g, (_, n) => codes[Number(n)]);
+}
+
+// O bloco de código com o realce e o botão de copiar. O clique é tratado uma vez só, no
+// documento (app.js), porque o HTML entra pronto na página.
+function codeBlock(code, lang = '') {
+  return `<div class="code-block"><button type="button" class="copy-code" title="Copiar o conteúdo">Copiar</button><pre><code>${highlight(code, lang)}</code></pre></div>`;
 }
 
 export function escape(text) {

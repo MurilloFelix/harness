@@ -3,7 +3,8 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findCard, loadBoard, locateSlice, openProject } from '../board.js';
-import { checklistItems, EditError, openQuestions, OWNER_COLUMNS, pendingAmendmentIds } from '../edits.js';
+import { approvalOf, checklistItems, EditError, openQuestions, OWNER_COLUMNS, pendingAmendmentIds, planChangedSinceApproval } from '../edits.js';
+import { critiqueVerdict, planStatus, verificationState } from '../slice.js';
 import { readEpics } from '../epics.js';
 import { startOrder } from '../format.js';
 import { watchProject } from './watch.js';
@@ -29,9 +30,10 @@ const MAX_BODY = 64 * 1024;
 // por 127.0.0.1 ou localhost (contra DNS rebinding) e só serve arquivos da pasta da fatia.
 export function createServer({ projects, useGitHub = true, pullRequestsFor = cachedPullRequests() }) {
   const listeners = new Map();
+  const boards = new Map();
   const server = http.createServer((request, response) => {
     try {
-      handle(request, response, { projects, useGitHub, pullRequestsFor, listeners, port: server.address()?.port });
+      handle(request, response, { projects, useGitHub, pullRequestsFor, listeners, boards, port: server.address()?.port });
     } catch (error) {
       send(response, 500, { error: error.message });
     }
@@ -100,7 +102,7 @@ function projectsRoute(_, { projects }) {
 
 function boardRoute(params, context) {
   const root = projectOf(params, context);
-  const loaded = loadBoard(root, { useGitHub: context.useGitHub, pullRequestsFor: context.pullRequestsFor });
+  const loaded = boardOf(root, context);
   const board = { ...loaded, startOrder: startOrder(loaded.cards.filter((card) => card.column === 'start')).map((card) => card.id) };
   return { project: { root, name: path.basename(root) }, board, guide: fromBoard(board), coverage: coverage(board) };
 }
@@ -113,22 +115,42 @@ function cardRoute(params, context) {
   const files = slice.source ? slice.source.list().filter((name) => name.endsWith('.md')).sort(byRound) : [];
   const versions = { card: fileVersion(body) };
   for (const name of files) versions[name] = fileVersion(slice.source.read(name));
+  const plan = slice.source?.read('plan.md') ?? null;
   return {
     card,
     body,
     slice: { branch: slice.branch, worktree: slice.worktree, files },
     versions,
+    rounds: rounds(files, slice.source),
+    plan: plan === null ? null : { status: planStatus(plan), approval: approvalOf(plan), changed: planChangedSinceApproval(plan) },
     actions: availableActions(project, card, slice, context),
   };
+}
+
+// Cada rodada de crítica e de verificação, na ordem, com o veredito ou o resultado.
+function rounds(files, source) {
+  return files
+    .map((file) => {
+      const critique = /^critique-(?:(e\d+)-)?r(\d+)\.md$/.exec(file);
+      if (critique) {
+        return { file, kind: 'critique', amendment: critique[1]?.toUpperCase() ?? null, n: Number(critique[2]), outcome: critiqueVerdict(source.read(file) ?? '') };
+      }
+      const verification = /^verification-r(\d+)\.md$/.exec(file);
+      if (verification) return { file, kind: 'verification', amendment: null, n: Number(verification[1]), outcome: verificationState(source.read(file) ?? '').result };
+      return null;
+    })
+    .filter(Boolean);
 }
 
 // O que o dono pode fazer neste card agora, pela coluna calculada. Editar a fatia pede o
 // worktree nesta máquina, porque é nele que o dono edita e o tech lead commita.
 function availableActions(project, card, slice, context) {
-  const board = loadBoard(project.root, { useGitHub: context.useGitHub, pullRequestsFor: context.pullRequestsFor });
+  const board = boardOf(project.root, context);
   const entry = board.cards.find((candidate) => candidate.id === card.id);
-  const actions = { move: null, approvePlan: false, amendments: [], checklist: null, questions: [] };
+  const actions = { move: null, approvePlan: false, amendments: [], checklist: null, questions: [], request: false };
   if (!slice.branch && card.tipo !== 'release') actions.move = OWNER_COLUMNS.filter((column) => column !== card.coluna);
+  // Pedir mudança, apontar o que falhou, corrigir uma inferência: vale em qualquer fase da fatia.
+  actions.request = Boolean(slice.worktree) && entry.column !== 'feito';
   if (!slice.worktree || entry.column !== 'dono') return actions;
   const plan = slice.source.read('plan.md');
   if (entry.reason === 'plano') actions.approvePlan = true;
@@ -157,7 +179,9 @@ function actionRoute(request, response, context) {
     try {
       const { p, ...action } = JSON.parse(raw || '{}');
       const root = projectOf(new URLSearchParams({ p: String(p ?? 0) }), context);
-      send(response, 200, performAction(root, action));
+      const result = performAction(root, action);
+      context.boards.delete(root);
+      send(response, 200, result);
     } catch (error) {
       send(response, error instanceof EditError ? 409 : 400, { error: error.message });
     }
@@ -194,6 +218,21 @@ function coverage(board) {
       ),
     ]),
   );
+}
+
+// O quadro calculado vale por um instante: abrir um card pede o quadro de novo (para saber de
+// quem é a vez), e montar tudo duas vezes seguidas deixava a abertura lenta. Gravar uma decisão
+// ou um arquivo mudar no disco joga o quadro guardado fora. Por isso ele só é guardado enquanto
+// há um vigia de arquivos no projeto (uma página aberta): sem vigia, nada avisaria a mudança.
+const BOARD_CACHE_MS = 2000;
+
+function boardOf(root, context) {
+  const cached = context.boards.get(root);
+  const watched = context.listeners.has(root);
+  if (watched && cached && Date.now() - cached.at < BOARD_CACHE_MS) return cached.value;
+  const value = loadBoard(root, { useGitHub: context.useGitHub, pullRequestsFor: context.pullRequestsFor });
+  context.boards.set(root, { at: Date.now(), value });
+  return value;
 }
 
 function projectOf(params, { projects }) {
@@ -250,6 +289,7 @@ function eventsRoute(params, request, response, context) {
   if (!entry) {
     entry = { clients: new Set(), watcher: null };
     entry.watcher = watchProject(root, () => {
+      context.boards.delete(root);
       for (const client of entry.clients) client.write('event: change\ndata: {}\n\n');
     });
     listeners.set(root, entry);

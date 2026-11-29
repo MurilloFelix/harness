@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { findCard, locateSlice, openProject } from './board.js';
 import {
+  addAgentRequest,
   answerQuestion,
   approveAmendment,
   approvePlan,
@@ -75,6 +76,17 @@ const HANDLERS = {
     const { file } = sliceFile(project, card, 'pendencias.md');
     write(file, answerQuestion(read(file, expect), Number(index), String(answer ?? ''), date));
     return { file, message: `pergunta respondida em #${card.id}` };
+  },
+
+  // "Falhou", "pedir mudança", "corrigir inferência", "recusar emenda": tudo vira um pedido em
+  // Para o agente. O pendencias.md nasce se ainda não existe.
+  request(project, card, { text, expect }, date) {
+    const { file } = sliceFile(project, card, null);
+    const target = path.join(path.dirname(file), 'pendencias.md');
+    const current = fs.existsSync(target) ? read(target, expect) : null;
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    write(target, addAgentRequest(current, String(text ?? ''), { title: `${card.id} ${card.titulo}`, date }));
+    return { file: target, message: `pedido registrado para o agente em #${card.id}` };
   },
 };
 

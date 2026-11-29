@@ -6,7 +6,7 @@ import { parseFrontMatter } from './frontmatter.js';
 import { createGit } from './git.js';
 import { readEpics } from './epics.js';
 import { coreDrift } from './install.js';
-import { latestByBranch, listPullRequests } from './github.js';
+import { latestByBranch, listPullRequests, prSummary } from './github.js';
 import { readSlice } from './slice.js';
 
 const CARDS_DIR = 'docs/board/cards';
@@ -61,10 +61,11 @@ export function loadBoard(dir, { useGitHub = true, pullRequestsFor = listPullReq
   const entries = cards.map((card) => {
     const { branch, worktree, source, pathOf } = locateSlice(project, card);
     const slice = source ? readSlice(source) : null;
+    const pr = prFor(prByBranch, branch);
     const result = computeColumn({
       card,
       branch,
-      pr: prFor(prByBranch, branch),
+      pr,
       slice,
       openDependencies: card.depende.filter((id) => !doneIds.has(id)),
       releasePr: card.tipo === 'release' ? releasePrFor(pullRequests, card, params) : undefined,
@@ -74,6 +75,7 @@ export function loadBoard(dir, { useGitHub = true, pullRequestsFor = listPullReq
       branch,
       worktree,
       planStatus: slice?.planStatus ?? null,
+      pr: prSummary(pr),
       ...result,
       file: pathOf(result.file),
     };

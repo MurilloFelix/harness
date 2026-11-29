@@ -1,47 +1,49 @@
-import { useEffect, useRef, useState } from '../vendor/preact-htm.mjs';
-import { renderMarkdown } from '../markdown.js';
-import { act, api, COLUMN_LABELS, fileLabel, html, REASONS, toast } from '../lib.js';
+import { useEffect, useState } from '../vendor/preact-htm.mjs';
+import { inline, renderMarkdown } from '../markdown.js';
+import { act, api, COLUMN_LABELS, copyText, fileLabel, html, REASONS, toast } from '../lib.js';
+import { AskText } from './ask.js';
+import { CritiqueTopics, docMeta, PlanTopics, VerificationTopics } from './doc-topics.js';
 import { useEscape } from './epics.js';
 import { MarkdownDoc } from './markdown-view.js';
 
 const MOVES = { ideias: 'Ideias', backlog: 'Backlog', start: 'Liberar (Start)', descartado: 'Descartar' };
+const OUTCOMES = {
+  aprovado: ['aprovado', 'ok'],
+  'aprovado-com-ressalvas': ['aprovado com ressalvas', 'ok'],
+  'precisa-revisao': ['pede revisão', 'bad'],
+  reprovado: ['reprovado', 'bad'],
+  incompleto: ['incompleto', 'warn'],
+};
 
-// O card aberto: o card, os arquivos da fatia em abas e as decisões do dono. Gravar não
-// recarrega a página: a mudança aparece na hora, e o resto se atualiza por baixo.
-export function CardPanel({ project, id, file, version, entry, onFile, onClose, onChanged }) {
+// O card aberto no meio da tela: o conteúdo em abas à esquerda e, à direita, o estado, as
+// decisões do dono e os detalhes. Nada aqui recarrega a página: o que muda aparece na hora.
+export function CardPanel({ project, projectName, id, file, version, entry, onFile, onClose, onChanged, onOpenCard, onOpenEpic }) {
   const [data, setData] = useState(null);
+  // O texto guarda de que arquivo ele é: assim nenhuma aba desenha o conteúdo da aba anterior.
   const [text, setText] = useState(null);
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
-  const docRef = useRef(null);
   useEscape(onClose);
 
-  const current = file && data?.slice.files.includes(file) ? file : 'card';
+  const files = data?.slice.files ?? [];
+  const current = file && files.includes(file) ? file : null;
+  const tab = tabOf(current);
+  const loaded = data && text && text.file === current ? text.value : null;
 
+  const reload = () => api(`/api/card?p=${project}&id=${id}`).then(setData);
   useEffect(() => {
-    api(`/api/card?p=${project}&id=${id}`).then(setData).catch((reason) => setError(reason.message));
+    reload().catch((reason) => setError(reason.message));
   }, [project, id, version]);
 
   useEffect(() => {
     if (!data) return;
-    if (current === 'card') return setText(data.body);
+    if (!current) return setText({ file: null, value: data.body });
+    let alive = true;
     api(`/api/file?p=${project}&id=${id}&name=${encodeURIComponent(current)}`)
-      .then((body) => setText(body.text))
-      .catch((reason) => setError(reason.message));
+      .then((body) => alive && setText({ file: current, value: body.text }))
+      .catch((reason) => alive && setError(reason.message));
+    return () => (alive = false);
   }, [data, current]);
-
-  // Na verificação que espera o teste, as caixas dos itens M ficam clicáveis.
-  const checklist = data?.actions.checklist;
-  useEffect(() => {
-    const doc = docRef.current;
-    if (!doc || !checklist || checklist.file !== current) return;
-    for (const input of doc.querySelectorAll('label.task input')) {
-      const item = /^(M\d+):/.exec(input.parentElement.textContent.trim())?.[1];
-      if (!item) continue;
-      input.disabled = saving;
-      input.dataset.item = item;
-    }
-  }, [text, checklist, current, saving]);
 
   async function decide(action, target, confirmation) {
     if (confirmation && !confirm(confirmation)) return false;
@@ -49,7 +51,7 @@ export function CardPanel({ project, id, file, version, entry, onFile, onClose, 
     try {
       const body = await act(project, { id, expect: data.versions[target], ...action });
       toast(`${body.message}. O tech lead commita no próximo ciclo.`);
-      setData(await api(`/api/card?p=${project}&id=${id}`));
+      await reload();
       onChanged();
       return true;
     } catch (reason) {
@@ -59,108 +61,256 @@ export function CardPanel({ project, id, file, version, entry, onFile, onClose, 
       setSaving(false);
     }
   }
-
-  async function onCheck(event) {
-    const input = event.target;
-    if (!input.dataset?.item) return;
-    const ok = await decide({ type: 'checklist', item: input.dataset.item, checked: input.checked }, checklist.file);
-    if (!ok) input.checked = !input.checked;
-  }
+  const request = (message) => decide({ type: 'request', text: message }, 'pendencias.md');
 
   const shown = entry ?? data?.card;
-  const where = shown ? (shown.column === 'dono' ? `Com você: ${REASONS[shown.reason]}` : COLUMN_LABELS[shown.column] ?? shown.column) : '';
+  const openTab = (key) => onFile(key === 'card' ? null : defaultFile(key, files, data?.rounds ?? []));
+  const round = data?.rounds.find((item) => item.file === current);
+  const meta = loaded !== null && ['plan', 'critique', 'verification'].includes(tab) ? docMeta(tab, loaded) : [];
 
   return html`
-    <div class="scrim" onClick=${onClose}></div>
-    <aside class="drawer" role="dialog" aria-modal="true">
-      <div class="drawer-head">
-        <div>
-          <div class="kicker">#${id} · ${where}${shown?.detail ? ` · ${shown.detail}` : ''}</div>
-          <h2>${shown?.titulo ?? `#${id}`}</h2>
-          ${data?.slice.branch && html`<div class="branch">${data.slice.branch}</div>`}
+    <div class="modal-back" onClick=${onClose}>
+      <div class="modal" role="dialog" aria-modal="true" aria-label=${shown?.titulo ?? `#${id}`} onClick=${(event) => event.stopPropagation()}>
+        <header class="modal-top">
+          <nav class="crumbs">
+            <span>${projectName}</span>
+            ${shown?.epico && html`<span class="sep">/</span><button class="link plain" onClick=${() => onOpenEpic(shown.epico)}>${shown.epico}</button>`}
+            <span class="sep">/</span><b>#${id}</b>
+          </nav>
+          <span class="modal-tools">
+            <button class="icon" title="Copiar o link deste card" onClick=${async () => toast(...((await copyText(location.href)) ? ['Link copiado.'] : ['Não consegui copiar o link.', true]))}>Copiar link</button>
+            <button class="icon" aria-label="Fechar" onClick=${onClose}>✕</button>
+          </span>
+        </header>
+        <div class="modal-grid">
+          <section class="modal-main">
+            <h1 class="modal-title">${shown?.titulo ?? `#${id}`}</h1>
+            ${data && html`<${Tabs} files=${files} rounds=${data.rounds} tab=${tab} onTab=${openTab} />`}
+            ${data &&
+            (tab === 'critique' || tab === 'verification') &&
+            html`<${RoundPicker} rounds=${data.rounds.filter((item) => item.kind === tab)} current=${current} onFile=${onFile} />`}
+            <div class="modal-body">
+              ${error && html`<p class="error">${error}</p>`}
+              ${!error && loaded === null && html`<${Loading} />`}
+              ${loaded !== null && html`<${Content} key=${current ?? 'card'} tab=${tab} text=${loaded} file=${current} data=${data} saving=${saving} decide=${decide} request=${request} />`}
+            </div>
+          </section>
+          <aside class="modal-side">
+            ${shown && html`<${StatusPill} card=${shown} />`}
+            ${!data && !error && html`<${Loading} small />`}
+            ${data && html`<${Decisions} data=${data} id=${id} current=${current} saving=${saving} decide=${decide} request=${request} onFile=${onFile} />`}
+            ${meta.length > 0 && html`<${SideSection} title=${round ? roundName(round) : 'Plano'}><${MetaList} meta=${meta} /></${SideSection}>`}
+            ${shown && data && html`<${SideSection} title="Card"><${Details} card=${shown} data=${data} onOpenCard=${onOpenCard} onOpenEpic=${onOpenEpic} /></${SideSection}>`}
+            ${data?.rounds.length > 0 && html`<${SideSection} title="Rodadas"><${Timeline} rounds=${data.rounds} current=${current} onFile=${onFile} /></${SideSection}>`}
+          </aside>
         </div>
-        <button class="icon" aria-label="Fechar" onClick=${onClose}>✕</button>
       </div>
-      ${data && html`<${Actions} actions=${data.actions} id=${id} saving=${saving} decide=${decide} onFile=${onFile} />`}
-      ${data &&
-      html`<nav class="files">
-        ${[['card', 'Card'], ...data.slice.files.map((name) => [name, fileLabel(name)])].map(
-          ([key, label]) => html`<button aria-pressed=${key === current} onClick=${() => onFile(key === 'card' ? null : key)}>${label}</button>`,
-        )}
-      </nav>`}
-      <div class="drawer-body">
-        ${error && html`<p class="error">${error}</p>`}
-        ${text !== null && html`<${MarkdownDoc} text=${text} docRef=${docRef} onChange=${onCheck} />`}
-      </div>
-    </aside>
+    </div>
   `;
 }
 
-function Actions({ actions, id, saving, decide, onFile }) {
-  const [answers, setAnswers] = useState({});
+function Content({ tab, text, file, data, saving, decide, request }) {
+  if (tab === 'verification') return html`<${VerificationTopics} text=${text} file=${file} actions=${data.actions} saving=${saving} decide=${decide} request=${request} />`;
+  if (tab === 'plan') return html`<${PlanTopics} text=${text} actions=${data.actions} saving=${saving} request=${request} />`;
+  if (tab === 'critique') return html`<${CritiqueTopics} text=${text} />`;
+  return html`<${MarkdownDoc} text=${text} fields=${tab !== 'card'} title=${tab !== 'card'} />`;
+}
+
+function Loading({ small }) {
+  return html`<div class=${`loading${small ? ' small' : ''}`} role="status"><span class="spinner"></span>${small ? '' : 'Carregando o card…'}</div>`;
+}
+
+// --- abas ---
+
+function tabOf(file) {
+  if (!file) return 'card';
+  if (file === 'plan.md') return 'plan';
+  if (file === 'pendencias.md') return 'pendencias';
+  if (file === 'spike.md') return 'spike';
+  if (file.startsWith('critique-')) return 'critique';
+  if (file.startsWith('verification-')) return 'verification';
+  return `file:${file}`;
+}
+
+// Abrir a aba de críticas ou de verificação mostra a rodada mais recente (das críticas, a do
+// plano; as das emendas ficam no seletor).
+function defaultFile(tab, files, rounds) {
+  if (tab.startsWith('file:')) return tab.slice(5);
+  const named = { plan: 'plan.md', pendencias: 'pendencias.md', spike: 'spike.md' };
+  if (named[tab]) return named[tab];
+  const own = rounds.filter((round) => round.kind === tab);
+  const main = own.filter((round) => !round.amendment);
+  return (main.at(-1) ?? own.at(-1))?.file ?? files[0];
+}
+
+function Tabs({ files, rounds, tab, onTab }) {
+  const critiques = rounds.filter((round) => round.kind === 'critique').length;
+  const verifications = rounds.filter((round) => round.kind === 'verification').length;
+  const known = new Set(['plan.md', 'pendencias.md', 'spike.md']);
+  const others = files.filter((name) => !known.has(name) && !/^(critique|verification)-/.test(name));
+  const tabs = [
+    ['card', 'Card'],
+    files.includes('plan.md') && ['plan', 'Plano'],
+    files.includes('pendencias.md') && ['pendencias', 'Pendências'],
+    files.includes('spike.md') && ['spike', 'Spike'],
+    critiques > 0 && ['critique', `Críticas ${critiques}`],
+    verifications > 0 && ['verification', `Verificação ${verifications}`],
+    ...others.map((name) => [`file:${name}`, fileLabel(name)]),
+  ].filter(Boolean);
+  return html`
+    <nav class="modal-tabs" role="tablist">
+      ${tabs.map(([key, label]) => html`<button role="tab" aria-selected=${tab === key} onClick=${() => onTab(key)}>${label}</button>`)}
+    </nav>
+  `;
+}
+
+function roundName(round) {
+  if (round.kind === 'verification') return `Verificação ${round.n}`;
+  return round.amendment ? `Crítica ${round.amendment}.${round.n}` : `Crítica ${round.n}`;
+}
+
+function RoundPicker({ rounds, current, onFile }) {
+  return html`
+    <div class="rounds">
+      <span class="muted small">Rodada</span>
+      ${rounds.map((round) => {
+        const [label, tone] = OUTCOMES[round.outcome] ?? ['sem veredito', ''];
+        const name = round.amendment ? `${round.amendment}.${round.n}` : `r${round.n}`;
+        return html`<button class=${`round ${tone}${round.file === current ? ' current' : ''}`} onClick=${() => onFile(round.file)}>${name} · ${label}</button>`;
+      })}
+    </div>
+  `;
+}
+
+// --- coluna da direita ---
+
+function SideSection({ title, children }) {
+  return html`<section class="side-section"><h3>${title}</h3>${children}</section>`;
+}
+
+function StatusPill({ card }) {
+  const label = card.column === 'dono' ? `Com você · ${REASONS[card.reason]}` : `${COLUMN_LABELS[card.column] ?? card.column}${card.detail ? ` · ${card.detail}` : ''}`;
+  return html`<div class=${`status-pill col-${card.column}`}>${label}</div>${card.warning && html`<p class="warn">${card.warning}</p>`}`;
+}
+
+// Os dados do cabeçalho do arquivo aberto (a verificação, a crítica ou o plano).
+function MetaList({ meta }) {
+  const tone = (label, value) => {
+    if (label !== 'Resultado' && label !== 'Veredito') return '';
+    if (/^APROVADO/i.test(value)) return 'ok-text';
+    return /^(REPROVADO|PRECISA)/i.test(value) ? 'bad-text' : 'warn-text';
+  };
+  return html`
+    <dl class="details">
+      ${meta.map(
+        ([label, value]) => html`<dt>${label}</dt><dd class=${`${tone(label, value)}${value.includes('\n') ? ' doc' : ''}`} dangerouslySetInnerHTML=${{ __html: value.includes('\n') ? renderMarkdown(value.trim()) : inline(value) }}></dd>`,
+      )}
+    </dl>
+  `;
+}
+
+function Decisions({ data, id, current, saving, decide, request, onFile }) {
+  const { actions } = data;
+  const [asking, setAsking] = useState(null);
   const parts = [];
+  if (actions.approvePlan) {
+    parts.push(html`
+      <button class="btn primary wide" disabled=${saving} onClick=${() => decide({ type: 'approve-plan' }, 'plan.md', `Aprovar o plano do #${id}?\n\nOs critérios ficam congelados: daqui em diante, mudança só por emenda.`)}>Aprovar o plano</button>
+      <p class="muted small">Leia antes o tópico <em>Decisões</em> da aba Plano: as decisões para o dono e as inferências.</p>
+    `);
+  }
+  for (const amendment of actions.amendments) {
+    parts.push(html`
+      <div class="pair">
+        <button class="btn primary" disabled=${saving} onClick=${() => decide({ type: 'approve-amendment', amendment }, 'plan.md', `Aprovar a emenda ${amendment} do #${id}?`)}>Aprovar ${amendment}</button>
+        <button class="btn" disabled=${saving} onClick=${() => setAsking(`reject:${amendment}`)}>Recusar…</button>
+      </div>
+      ${asking === `reject:${amendment}` &&
+      html`<${AskText} placeholder="Por que não serve?" button="Recusar" onCancel=${() => setAsking(null)} onSubmit=${async (value) => (await request(`**${amendment} recusada**: ${value}`)) && setAsking(null)} />`}
+    `);
+  }
+  for (const question of actions.questions) {
+    parts.push(html`<${Question} question=${question} saving=${saving} decide=${decide} />`);
+  }
+  if (actions.checklist && actions.checklist.file !== current) {
+    parts.push(html`<button class="btn primary wide" onClick=${() => onFile(actions.checklist.file)}>Abrir a checklist</button>`);
+  }
   if (actions.move?.length) {
     parts.push(html`
-      <div class="act-row">
-        <span class="act-label">Mover para</span>
+      <div class="move">
+        <span class="muted small">Mover para</span>
         ${actions.move.map(
           (column) => html`
             <button
               class=${`btn${column === 'start' ? ' primary' : ''}${column === 'descartado' ? ' danger' : ''}`}
               disabled=${saving}
-              onClick=${() =>
-                decide(
-                  { type: 'move', column },
-                  'card',
-                  column === 'descartado' ? `Descartar o #${id}? Ele sai do quadro e fica como histórico.` : `Mover o #${id} para ${MOVES[column]}?`,
-                )}
+              onClick=${() => decide({ type: 'move', column }, 'card', column === 'descartado' ? `Descartar o #${id}? Ele sai do quadro e fica como histórico.` : `Mover o #${id} para ${MOVES[column]}?`)}
             >${MOVES[column]}</button>
           `,
         )}
       </div>
     `);
   }
-  if (actions.approvePlan) {
-    parts.push(html`
-      <div class="act-row">
-        <button class="btn primary" disabled=${saving} onClick=${() => decide({ type: 'approve-plan' }, 'plan.md', `Aprovar o plano do #${id}?\n\nOs critérios ficam congelados: daqui em diante, mudança só por emenda.`)}>Aprovar o plano</button>
-        <span class="act-note">Leia antes as <em>Decisões para o dono</em> e as <em>Inferências</em>, na aba Plano. Aprovado, o plano congela: mudança só por emenda.</span>
-      </div>
-    `);
-  }
-  for (const amendment of actions.amendments) {
-    parts.push(html`
-      <div class="act-row">
-        <button class="btn primary" disabled=${saving} onClick=${() => decide({ type: 'approve-amendment', amendment }, 'plan.md', `Aprovar a emenda ${amendment} do #${id}?`)}>Aprovar a emenda ${amendment}</button>
-        <span class="act-note">Ela está no fim da aba Plano. Para recusar, diga no chat o que não serve.</span>
-      </div>
-    `);
-  }
-  for (const question of actions.questions) {
-    parts.push(html`
-      <form
-        class="question"
-        onSubmit=${async (event) => {
-          event.preventDefault();
-          const answer = answers[question.index] ?? '';
-          if (!answer.trim()) return toast('Escreva a resposta antes de enviar.', true);
-          if (await decide({ type: 'answer', index: question.index, answer }, 'pendencias.md')) setAnswers({});
-        }}
-      >
-        <div class="q-text" dangerouslySetInnerHTML=${{ __html: renderMarkdown(question.text) }}></div>
-        <textarea rows="2" placeholder="Sua resposta (a letra da opção já basta)" value=${answers[question.index] ?? ''} onInput=${(event) => setAnswers({ ...answers, [question.index]: event.target.value })}></textarea>
-        <button class="btn primary" type="submit" disabled=${saving}>Responder</button>
-      </form>
-    `);
-  }
-  if (actions.checklist) {
-    parts.push(html`
-      <div class="act-row">
-        <button class="btn" onClick=${() => onFile(actions.checklist.file)}>Abrir a checklist</button>
-        <span class="act-note">Marque cada item M depois de testar. O que falhar, conte no chat.</span>
-      </div>
-    `);
+  if (actions.request) {
+    parts.push(
+      asking === 'change'
+        ? html`<${AskText} placeholder="O que precisa mudar?" button="Pedir ao agente" onCancel=${() => setAsking(null)} onSubmit=${async (value) => (await request(value)) && setAsking(null)} />`
+        : html`<button class="btn wide" disabled=${saving} onClick=${() => setAsking('change')}>Pedir mudança…</button>`,
+    );
   }
   if (parts.length === 0) return null;
-  return html`<section class="actions">${parts}</section>`;
+  return html`<section class="decisions">${parts}</section>`;
+}
+
+function Question({ question, saving, decide }) {
+  const [answer, setAnswer] = useState('');
+  return html`
+    <form
+      class="question"
+      onSubmit=${async (event) => {
+        event.preventDefault();
+        const typed = event.currentTarget.querySelector('textarea').value;
+        if (!typed.trim()) return toast('Escreva a resposta antes de enviar.', true);
+        if (await decide({ type: 'answer', index: question.index, answer: typed }, 'pendencias.md')) setAnswer('');
+      }}
+    >
+      <div class="q-text doc" dangerouslySetInnerHTML=${{ __html: renderMarkdown(question.text) }}></div>
+      <textarea rows="2" placeholder="Sua resposta (a letra da opção já basta)" value=${answer} onInput=${(event) => setAnswer(event.target.value)}></textarea>
+      <button class="btn primary" type="submit" disabled=${saving}>Responder</button>
+    </form>
+  `;
+}
+
+function Details({ card, data, onOpenCard, onOpenEpic }) {
+  const plan = data.plan;
+  const rows = [
+    ['Épico', card.epico && html`<button class="link plain" onClick=${() => onOpenEpic(card.epico)}>${card.epico}</button>`],
+    ['Cobre', card.cobre?.length > 0 && card.cobre.join(', ')],
+    ['Tipo', card.tipo],
+    ['Depende de', card.depende?.length > 0 && card.depende.map((dep) => html`<button class="link plain" onClick=${() => onOpenCard(dep)}>#${dep} </button>`)],
+    ['Tags', card.tags?.length > 0 && card.tags.join(', ')],
+    ['Prioridade', card.prioridade],
+    ['Branch', data.slice.branch && html`<code>${data.slice.branch}</code>`],
+    ['PR', card.pr && html`<a href=${card.pr.url} target="_blank" rel="noopener noreferrer">#${card.pr.number}</a> ${prState(card.pr)}`],
+    ['Plano', plan?.status && plan.status.replace('-', ' ')],
+    ['Aprovado', plan?.approval && html`${plan.approval.date} · <span class=${plan.changed ? 'bad-text' : 'ok-text'}>${plan.changed ? 'mudou depois' : 'hash confere'}</span>`],
+  ].filter(([, value]) => value !== null && value !== undefined && value !== false && value !== '');
+  return html`<dl class="details">${rows.map(([label, value]) => html`<dt>${label}</dt><dd>${value}</dd>`)}</dl>`;
+}
+
+function Timeline({ rounds, current, onFile }) {
+  return html`
+    <div class="timeline">
+      ${rounds.map((round) => {
+        const [label, tone] = OUTCOMES[round.outcome] ?? ['sem veredito', ''];
+        return html`<button class=${`tl-item ${tone}${round.file === current ? ' current' : ''}`} onClick=${() => onFile(round.file)}><span>${roundName(round)}</span><span>${label}</span></button>`;
+      })}
+    </div>
+  `;
+}
+
+function prState(pr) {
+  const state = { OPEN: 'aberto', MERGED: 'mergeado', CLOSED: 'fechado' }[pr.state] ?? pr.state;
+  const ci = { ok: 'CI ok', falhou: 'CI falhou', rodando: 'CI rodando' }[pr.ci];
+  return ci ? `${state} · ${ci}` : state;
 }
