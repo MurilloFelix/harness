@@ -46,6 +46,19 @@ Itens 3 a 7, um PR por item (2026-11-29). Cada um entra aqui quando fica pronto:
 - **2. O `update` mostra o que mudou:** feito. Antes da lista de arquivos, o `harness update` (e o `--dry-run`) mostra o que mudou no Harness desde a versão instalada, pelo commit do manifesto: os commits agrupados em novidades, correções, fluxo e outros, sem as notas do próprio Harness. Depois, diz o que fazer: abrir uma sessão nova quando os agentes, os comandos ou o guia mudaram, conferir as chaves novas do `harness.yml` e decidir sobre o core alterado no projeto. O `/update-harness` passa isso ao dono em palavras simples. Ficaram de fora as tags e o changelog: os títulos dos PRs (squash, em Conventional Commits) já são o changelog, e o commit do manifesto já é a versão. No Deckify, o `--dry-run` lista 12 mudanças desde o `cf54f3f`.
 - **8. Regressão de testes:** feito. O `slice-implementer` roda `harness baseline <card>` antes da primeira mudança: ele roda a Verificação do `AGENTS.md` no worktree e grava no `baseline.md` da fatia o código de saída e a contagem de testes de cada comando, lida do resumo do node --test, cargo, jest, vitest, pytest, mocha, dotnet e go -v. No fim, o `plan-verifier` roda `harness regression <card>`, que roda os mesmos comandos e compara. Para não ter os falsos positivos do Vostok, só conta o que piorou: menos testes passando, mais falhas, ou um comando que passava e agora falha. Teste novo, comando novo e saída diferente não contam, e mais testes pulados é aviso. Regressão reprova a verificação. Comando sem resumo de testes conhecido é comparado só pelo código de saída. Falta ver numa fatia real, com o `cargo test` e o `npm test` do Deckify.
 - **9. Outros agentes além do Claude Code:** feito, pelo caminho de "apontar os arquivos no guia". O guia, que o `AGENTS.md` manda seguir em qualquer agente, ganhou a seção *Em outro agente*. Um comando pedido (`/cycle`, "segue") é lido do `.claude/commands/<nome>.md` e seguido. Um agente roda numa sessão nova, que garante o contexto limpo do crítico e do verificador. `harness prompt <nome> [texto]` imprime o texto pronto para colar, sem o cabeçalho e com o pedido no lugar de `$ARGUMENTS`; sem nome, lista os comandos e os agentes. Não gerei arquivos de comando próprios do Codex ou do Cursor: o formato de cada ferramenta muda e não deu para conferir aqui. Se um dia for usar uma delas no dia a dia, vale gerar a partir do `harness prompt`.
+- **10. Editar um épico depois de quebrado:** feito, com o comando `/edit-epic`.
+  - O tech lead separa os cards do épico em intocáveis (com branch, feitos e descartados) e mudáveis (Ideias, Backlog e Start; o de Start, avisando o dono). Propõe numa rodada só o texto e a tabela dos cards (manter, mudar, descartar, novo) e muda com o sim do dono.
+  - Tirar um card é `coluna: descartado`, e o arquivo fica.
+  - Na reescrita (formato antigo, ou um épico que deixou de fazer sentido), os cards feitos aparecem em *Cards* com "(feito)".
+  - Requisito coberto por card que já começou não sai, e requisito novo continua a numeração.
+  - Épico concluído não muda: escopo novo vira épico novo.
+  - O `_epic.md` ganhou a seção opcional *Mudanças*, uma linha por mudança.
+  - O `harness check-epic <slug> --edit` confere tudo isso contra o último commit.
+  - O `harness next` lista os épicos no formato antigo, apontando o `/edit-epic`.
+
+  No Deckify há 6 épicos no formato antigo, e o soundpad ainda não cita o #147 nem o #149, que estão feitos: a reescrita vai precisar citá-los.
+
+Com o 10, a lista combinada (3 a 7, 2, 8, 9 e 10) está feita. Fica o item 1, para quando houver minutos do GitHub Actions, e o teste de verdade no Deckify, que vale para quase todos: o consumo medido, o baseline num `cargo test` e a reescrita de um épico antigo.
 
 Depois do 7, a lista ganhou os itens 2, 8 e 9, e o 10 fica por último. O **item 1** (testes no GitHub Actions) fica para depois: os minutos do GitHub Actions da conta acabaram, e ela não é paga.
 

@@ -138,3 +138,9 @@ test('o update acrescenta o import do guia ao CLAUDE.md que já existe, sem mexe
   assert.equal(fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8'), '@AGENTS.md\n\nMinhas notas.\n@docs/guide.md\n');
   assert.equal(planInstall(dir, { templateRoot: TEMPLATE }).actions.find((action) => action.file === 'CLAUDE.md').action, 'igual');
 });
+
+test('guia: épico no formato antigo aparece em Também, apontando o /edit-epic', () => {
+  const board = { cards: [], epics: [{ slug: 'soundpad', titulo: 'Soundpad', status: null }, { slug: 'hub', titulo: 'Hub', status: 'quebrado' }], capacity: { tracks: { used: 0, limit: 1 }, openPlans: { used: 0, limit: 2 } }, warnings: [] };
+  const { also } = fromBoard(board);
+  assert.deepEqual(also, ['Épico(s) no formato antigo (soundpad): quando quiser, o /edit-epic reescreve no formato novo, com requisitos, citando os cards já feitos.']);
+});

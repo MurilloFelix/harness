@@ -128,7 +128,8 @@ test('o _epic.md do template, preenchido, passa: as seções do modelo são as q
   const template = fs.readFileSync(fileURLToPath(new URL('../../template/core/docs/board/_epic.md', import.meta.url)), 'utf8');
   const titles = [...template.matchAll(/^## (.+)$/gm)].map((match) => match[1]);
   const valid = [...VALID.matchAll(/^## (.+)$/gm)].map((match) => match[1]);
-  assert.deepEqual(titles, valid);
+  // Mudanças é opcional: só ganha linhas quando o épico muda depois de quebrado (/edit-epic).
+  assert.deepEqual(titles, [...valid, 'Mudanças']);
   const result = checkEpic(epic(template, 'refinado'), []);
   assert.ok(result.errors.some((error) => error.includes('marcador do modelo')), 'o modelo cru tem marcadores');
 });

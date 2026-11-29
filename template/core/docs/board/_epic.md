@@ -61,3 +61,9 @@ O que continuou sem resposta depois das rodadas de perguntas. Vira pergunta de n
 A lista dos cards do épico. Se a ordem importa, numere e diga por quê; a ordem que bloqueia de verdade vai também no `depende` de cada card. Se não importa, use uma lista simples.
 
 - #<id> <título> (cobre R1)
+
+## Mudanças
+
+O que mudou no épico depois de quebrado em cards (`/edit-epic`), uma linha por mudança: `- AAAA-MM-DD: o que mudou e por quê`.
+
+- _nenhuma ainda_

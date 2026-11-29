@@ -78,6 +78,10 @@ export function fromBoard(board) {
     if (epic.status === 'rascunho') now.push(`Épico "${epic.titulo}" em rascunho: rode o /spec ${epic.slug} para refinar (perguntas e inferências).`);
     if (epic.status === 'refinado') now.push(`Épico "${epic.titulo}" refinado: rode o /breakdown ${epic.slug} para virar cards.`);
   }
+  const legacy = (board.epics ?? []).filter((epic) => epic.status === null).map((epic) => epic.slug);
+  if (legacy.length > 0) {
+    also.push(`Épico(s) no formato antigo (${legacy.join(', ')}): quando quiser, o /edit-epic reescreve no formato novo, com requisitos, citando os cards já feitos.`);
+  }
 
   if (board.cards.length === 0 && now.length === 0) {
     now.push('O quadro está vazio: rode o /spec e conte o que quer construir. O tech lead transforma isso num épico e depois em cards.');

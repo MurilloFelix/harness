@@ -16,3 +16,13 @@ pedido ──► /spec: triagem ──► (mais de um marco? propõe a divisão,
 3. **Liberar.** Daqui em diante é o quadro: o dono diz "libera o #N", e cada card segue o fluxo de uma fatia. O plano do card entrega os requisitos do `cobre`, e o crítico confere.
 
 Trabalho de um card só não precisa de épico: o card nasce direto, com o *O que entrega* e o *Fora*.
+
+## Mudar um épico
+
+Épico envelhece: o escopo muda, um card deixa de fazer sentido, ou o épico é de antes do formato com requisitos. O `/edit-epic` ([`.claude/commands/edit-epic.md`](../../.claude/commands/edit-epic.md)) muda o épico sem perder o que já foi feito:
+
+- **O que já começou não muda.** Card com branch (do plano ao merge), `feito` ou `descartado` fica como está. Muda só o que não começou (Ideias, Backlog e Start; o de Start, avisando o dono, que já o liberou).
+- **Tirar um card é descartar** (`coluna: descartado`). O arquivo fica, como histórico, e card novo nasce em Backlog.
+- **O que foi entregue fica na história do épico.** Na reescrita (formato antigo, ou um épico que deixou de fazer sentido), os cards feitos aparecem em *Cards* com "(feito)". Requisito coberto por um card que já começou não sai nem muda de sentido, e requisito novo continua a numeração.
+- **Épico concluído não muda.** Com todos os cards feitos, escopo novo vira um épico novo, que cita o antigo.
+- **Proposta antes, mudança depois.** O tech lead propõe numa rodada só o texto e a tabela dos cards, e muda com o sim do dono. Cada mudança deixa uma linha em *Mudanças*, e o `harness check-epic <slug> --edit` confere as regras contra o último commit.

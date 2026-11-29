@@ -22,6 +22,7 @@ O dono pode usar estes comandos ou pedir a mesma coisa com as próprias palavras
 | `/spec` | começar algo novo (uma ideia ou o projeto inteiro): vira um ou mais épicos | "quero fazer X" |
 | `/vision` | ver ou mudar a visão do projeto (opcional) | "mostra a visão", "o escopo cresceu" |
 | `/breakdown` | quebrar o épico refinado em cards | "quebra em cards" |
+| `/edit-epic` | mudar um épico que já tem cards: cards novos, descartados ou mudados, ou reescrever o épico | "tira o card 40 do épico X", "reescreve o épico X no formato novo" |
 | `/board` | ver o quadro | "mostra o quadro" |
 | `/cycle` | o tech lead avança tudo o que está liberado | "segue", "libera o 31 e segue" |
 | `/adopt` | logo depois de instalar o Harness | "adapta o Harness a este projeto" |
