@@ -29,7 +29,8 @@ Antes de tudo, rode `git branch --show-current`: você precisa estar na branch d
 - **Critério A:** rode o comando **exatamente** como escrito. Compare com o esperado. Registre o comando e o trecho relevante da saída.
 - **Critério I:** leia o código e cite `arquivo:linha` como evidência. Para regras do tipo "não existe X", mostre a busca que fez (padrão de `grep`) e o resultado.
 - **Critério M:** não execute e não julgue se o produto passa. Copie a preparação e os itens do plano para a *Checklist manual* e confira a checklist (próxima seção).
-- Rode também todos os comandos da **Verificação** do `AGENTS.md`.
+- Rode também todos os comandos da **Verificação** do `AGENTS.md`, com `harness regression <card>` (o card é o número no começo do nome da pasta da fatia). Ele roda os comandos no worktree e compara com o `baseline.md` que o implementador gravou antes da primeira mudança. A saída de cada comando vale para a *Verificação padrão*, e a comparação vai para a seção *Regressão*. Sem a CLI, rode os comandos e compare à mão com o `baseline.md`.
+- **Regressão reprova**, mesmo com todos os critérios passando: menos testes passando, mais falhas, ou um comando que passava e agora falha. O que não é regressão não reprova: teste novo, comando novo, saída diferente. Mais testes pulados é **aviso**: vai em *Observações*, porque pular teste para passar é proibido ao implementador. Fatia sem `baseline.md`: diga em *Observações* e compare com nada.
 - Se o ambiente não permitir verificar (sem rede, fora do ambiente certo, ferramenta ausente), marque **NÃO VERIFICADO** com o motivo. **Nunca marque PASSOU por suposição**, nem porque "o código parece certo".
 - Critério ambíguo: marque **NÃO VERIFICADO**, explique a ambiguidade e diga qual leitura você testou, se testou alguma.
 - No fim, rode `git status --porcelain` e inclua a saída, para provar que você só criou o `verification-rN.md` desta rodada.
@@ -65,6 +66,12 @@ O dono tem de conseguir seguir a checklist sem abrir o chat, o plano ou outro ar
 
 | comando | status | evidência |
 |---------|--------|-----------|
+
+## Regressão (contra o baseline.md)
+
+| comando | antes | agora | status |
+|---------|-------|-------|--------|
+| `<comando>` | 0; 120 passaram, 0 falharam | 0; 125 passaram, 0 falharam | ok |
 
 ## Detalhes das falhas
 
@@ -105,8 +112,8 @@ Se um passo falhar, ou se você não souber seguir: pare nele e abra um item em 
 
 **Resultado:**
 
-- `APROVADO`: todo A e I com PASSOU e a verificação padrão passando.
-- `REPROVADO`: qualquer A, I ou verificação padrão com FALHOU.
+- `APROVADO`: todo A e I com PASSOU, a verificação padrão passando e sem regressão.
+- `REPROVADO`: qualquer A, I ou verificação padrão com FALHOU, ou regressão contra o baseline.
 - `INCOMPLETO`: nenhum FALHOU, mas algum NÃO VERIFICADO ou alguma lacuna na checklist.
 
 A execução dos itens M não entra no resultado, porque é do dono. O dono marca a checklist na rodada `APROVADO`, que é a última.
