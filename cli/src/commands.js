@@ -28,10 +28,13 @@ Comandos:
                                  Diz o caminho do próximo arquivo de rodada da fatia.
   approve <card> [--amendment E1] Registra a aprovação do dono: o plano (com a data e o hash) ou uma emenda.
   move <card> <coluna>           Muda a coluna de um card sem branch (ideias, backlog, start, descartado).
+  usage [card]                   O consumo de tokens por fatia e a média, para comparar; sem card, todas.
+  usage <card> --add <papel> --tokens N [--tools N] [--duration 3m10s] [--file <arquivo>]
+                                 Anota uma chamada de subagente no usage.md da fatia.
 
 Opções:
   --repo <pasta>   Pasta do projeto (padrão: a pasta atual)
-  --json           Saída em JSON (next, status, config, check-plan e check-epic)
+  --json           Saída em JSON (next, status, config, check-plan, check-epic e usage)
   --no-gh          Não consulta os PRs no GitHub (status)
   --dry-run        Mostra o que install e update fariam, sem mudar nada
   --force          install e update: sobrescrevem o core alterado no projeto e ignoram mudanças sem commit`;

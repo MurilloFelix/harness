@@ -1,0 +1,109 @@
+// O consumo de cada fatia: uma linha por chamada de subagente no `usage.md` da pasta da fatia,
+// anotada pelo tech lead quando o subagente volta (o resultado traz os tokens, as ferramentas e
+// a duração). Serve para ver se a leitura enxuta funciona e comparar uma fatia com outra.
+
+export const USAGE_FILE = 'usage.md';
+export const ROLES = ['plan-critic', 'slice-implementer', 'plan-verifier'];
+
+const HEADER = ['| Data | Papel | Arquivo | Tokens | Ferramentas | Duração |', '|---|---|---|---|---|---|'];
+
+// "48.210", "48,210", "48210" e "48k" viram 48210. O que não for número vira null.
+export function parseCount(text) {
+  const raw = String(text ?? '').trim().toLowerCase();
+  if (!raw || raw === '—' || raw === '-') return null;
+  const thousands = /^(\d+(?:[.,]\d+)?)k$/.exec(raw);
+  if (thousands) return Math.round(Number(thousands[1].replace(',', '.')) * 1000);
+  const digits = raw.replace(/[.,\s_]/g, '');
+  return /^\d+$/.test(digits) ? Number(digits) : null;
+}
+
+// "190s", "3m10s", "1h2m", "190" (segundos) viram segundos.
+export function parseDuration(text) {
+  const raw = String(text ?? '').trim().toLowerCase();
+  if (!raw || raw === '—' || raw === '-') return null;
+  if (/^\d+$/.test(raw)) return Number(raw);
+  const match = /^(?:(\d+)h)?\s*(?:(\d+)m(?:in)?)?\s*(?:(\d+)s)?$/.exec(raw);
+  if (!match || !match[0]) return null;
+  return Number(match[1] ?? 0) * 3600 + Number(match[2] ?? 0) * 60 + Number(match[3] ?? 0);
+}
+
+export function formatDuration(seconds) {
+  if (seconds === null || seconds === undefined) return '—';
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  if (minutes === 0) return `${rest}s`;
+  return rest ? `${minutes}m${rest}s` : `${minutes}m`;
+}
+
+export function formatCount(value) {
+  return value === null || value === undefined ? '—' : value.toLocaleString('pt-BR');
+}
+
+// As linhas da tabela. Linha que não tem papel nem tokens é ignorada.
+export function parseUsage(text) {
+  const rows = [];
+  for (const line of String(text ?? '').split(/\r?\n/)) {
+    if (!/^\|/.test(line) || /^\|\s*-/.test(line) || /^\|\s*Data\s*\|/i.test(line)) continue;
+    const cells = line.replace(/^\||\|\s*$/g, '').split('|').map((cell) => cell.trim());
+    if (cells.length < 4) continue;
+    const [date, role, file, tokens, tools, duration] = cells;
+    const row = {
+      date,
+      role,
+      file: file && file !== '—' && file !== '-' ? file : null,
+      tokens: parseCount(tokens),
+      tools: parseCount(tools),
+      seconds: parseDuration(duration),
+    };
+    if (row.role && row.tokens !== null) rows.push(row);
+  }
+  return rows;
+}
+
+// Acrescenta uma linha; sem arquivo, cria com o título e o cabeçalho.
+export function addUsageRow(current, { title, date, role, file = null, tokens, tools = null, seconds = null }) {
+  if (!role || !String(role).trim()) throw new Error('diga o papel do subagente (plan-critic, slice-implementer ou plan-verifier)');
+  if (!Number.isInteger(tokens) || tokens <= 0) throw new Error('os tokens precisam ser um número inteiro positivo');
+  const row = `| ${date} | ${role.trim()} | ${file ?? '—'} | ${tokens} | ${tools ?? '—'} | ${formatDuration(seconds)} |`;
+  if (current === null || current === undefined || !current.trim()) {
+    return [`# Consumo: ${title}`, '', 'Uma linha por chamada de subagente, anotada pelo tech lead quando ele volta. Veja `harness usage`.', '', ...HEADER, row, ''].join('\n');
+  }
+  const text = current.replace(/\s*$/, '');
+  if (!/^\|\s*Data\s*\|/im.test(text)) return `${text}\n\n${HEADER.join('\n')}\n${row}\n`;
+  return `${text}\n${row}\n`;
+}
+
+// Totais da fatia: por papel e no total.
+export function summarizeUsage(rows) {
+  const byRole = {};
+  let tokens = 0;
+  let seconds = 0;
+  for (const row of rows) {
+    const entry = (byRole[row.role] ??= { calls: 0, tokens: 0, seconds: 0 });
+    entry.calls += 1;
+    entry.tokens += row.tokens;
+    entry.seconds += row.seconds ?? 0;
+    tokens += row.tokens;
+    seconds += row.seconds ?? 0;
+  }
+  return { calls: rows.length, tokens, seconds, byRole };
+}
+
+// Para comparar fatias: a média por fatia, no total e por papel, só das que têm consumo.
+export function compareUsage(slices) {
+  const measured = slices.filter((slice) => slice.summary.calls > 0);
+  if (measured.length === 0) return { slices: 0, averageTokens: null, byRole: {} };
+  const byRole = {};
+  for (const slice of measured) {
+    for (const [role, entry] of Object.entries(slice.summary.byRole)) {
+      const total = (byRole[role] ??= { slices: 0, tokens: 0 });
+      total.slices += 1;
+      total.tokens += entry.tokens;
+    }
+  }
+  return {
+    slices: measured.length,
+    averageTokens: Math.round(measured.reduce((sum, slice) => sum + slice.summary.tokens, 0) / measured.length),
+    byRole: Object.fromEntries(Object.entries(byRole).map(([role, entry]) => [role, { slices: entry.slices, averageTokens: Math.round(entry.tokens / entry.slices) }])),
+  };
+}

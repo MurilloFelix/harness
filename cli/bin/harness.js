@@ -2,9 +2,10 @@
 import { checkEpicCommand, checkPlanCommand, config, next, round, status, USAGE } from '../src/commands.js';
 import { install, setup, update } from '../src/install-command.js';
 import { web } from '../src/web/command.js';
+import { usage } from '../src/usage-command.js';
 import { approve, move } from '../src/owner-command.js';
 
-const commands = { setup, install, update, web, approve, move, status, config, 'check-plan': checkPlanCommand, 'check-epic': checkEpicCommand, next, round };
+const commands = { setup, install, update, web, approve, move, status, config, 'check-plan': checkPlanCommand, 'check-epic': checkEpicCommand, next, round, usage };
 
 function main(argv) {
   const [name, ...rest] = argv;
