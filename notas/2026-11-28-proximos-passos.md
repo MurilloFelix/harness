@@ -55,6 +55,7 @@ Itens 3 a 7, um PR por item (2026-11-29). Cada um entra aqui quando fica pronto:
   - O `_epic.md` ganhou a seção opcional *Mudanças*, uma linha por mudança.
   - O `harness check-epic <slug> --edit` confere tudo isso contra o último commit.
   - O `harness next` lista os épicos no formato antigo, apontando o `/edit-epic`.
+  - Junto, o `/spec` virou **`/epic`**, e o `docs/workflow/spec.md` virou `docs/workflow/epic.md`. Tudo no Harness chama épico (a pasta, o `_epic.md`, o `check-epic`, a tela Épicos, o `/edit-epic`), e "spec" só aparecia no comando. Os comandos de épico ficam `/epic` para criar e refinar, `/breakdown` para virar cards e `/edit-epic` para mudar depois. O `harness update` apaga o `spec.md` dos projetos e cria o `epic.md`.
 
   No Deckify há 6 épicos no formato antigo, e o soundpad ainda não cita o #147 nem o #149, que estão feitos: a reescrita vai precisar citá-los.
 

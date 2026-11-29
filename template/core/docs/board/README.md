@@ -36,11 +36,11 @@ O `status` diz onde o épico está, do pedido aos cards:
 
 | `status` | O que quer dizer | Quem muda |
 |---|---|---|
-| `rascunho` | Só o que o dono disse, ainda sem investigação nem perguntas. | o tech lead, pelo `/spec` |
+| `rascunho` | Só o que o dono disse, ainda sem investigação nem perguntas. | o tech lead, pelo `/epic` |
 | `refinado` | Investigado, com as perguntas respondidas (até 2 rodadas), as inferências listadas e a aprovação do dono. | o tech lead, com o sim do dono |
 | `quebrado` | Os cards foram criados, e todo requisito é coberto por pelo menos um. | o tech lead, pelo `/breakdown` |
 
-Épico de antes dos requisitos (sem `status`) continua valendo: só não passa pelo `/breakdown` sem antes ganhar os requisitos, o que o `/edit-epic` faz, reescrevendo-o no formato novo e citando os cards já feitos. O `/edit-epic` também muda os cards de um épico quebrado, sem tocar nos que já começaram ([`workflow/spec.md`](../workflow/spec.md#mudar-um-épico)). Trabalho pequeno não precisa de épico: um card sozinho basta.
+Épico de antes dos requisitos (sem `status`) continua valendo: só não passa pelo `/breakdown` sem antes ganhar os requisitos, o que o `/edit-epic` faz, reescrevendo-o no formato novo e citando os cards já feitos. O `/edit-epic` também muda os cards de um épico quebrado, sem tocar nos que já começaram ([`workflow/epic.md`](../workflow/epic.md#mudar-um-épico)). Trabalho pequeno não precisa de épico: um card sozinho basta.
 
 ## Colunas
 

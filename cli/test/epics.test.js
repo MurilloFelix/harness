@@ -101,7 +101,7 @@ test('no rascunho, o que falta é aviso, não erro', () => {
 test('épico sem status é do formato antigo: só um aviso', () => {
   const result = checkEpic(epic('---\nslug: audio\n---\n# Áudio\n', null), []);
   assert.deepEqual(result.errors, []);
-  assert.match(result.warnings[0], /formato de antes da spec/);
+  assert.match(result.warnings[0], /formato antigo, de antes dos requisitos/);
 });
 
 test('status inválido é erro', () => {

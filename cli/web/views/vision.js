@@ -48,7 +48,7 @@ export function Vision({ project }) {
           <div class="act-row">
             <button class="btn primary" type="submit" disabled=${saving}>Salvar</button>
             <button class="btn" type="button" onClick=${() => setDraft(null)}>Cancelar</button>
-            <span class="act-note">Grava no arquivo, sem commit. Mudou o escopo? Depois, um /spec no chat.</span>
+            <span class="act-note">Grava no arquivo, sem commit. Mudou o escopo? Depois, um /epic no chat.</span>
           </div>
         </form>
       </section>

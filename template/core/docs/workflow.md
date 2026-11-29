@@ -15,7 +15,7 @@ Este arquivo tem o essencial: os princípios, os papéis, o quadro em resumo e o
 | [`workflow/cycle.md`](workflow/cycle.md) | o ciclo do tech lead: regras de git, cada volta, como chamar os subagentes | o tech lead, no `/cycle` |
 | [`workflow/owner.md`](workflow/owner.md) | o que o dono faz, onde cada decisão fica e o `pendencias.md` | o tech lead, quando o dono decide algo |
 | [`workflow/slice.md`](workflow/slice.md) | o fluxo de uma fatia, quando pular plano e crítica, o spike e as trilhas em paralelo | o tech lead, ao planejar; o crítico, o spike e as trilhas |
-| [`workflow/spec.md`](workflow/spec.md) | do pedido aos cards: a visão, o `/spec` e o `/breakdown` | o tech lead, no `/vision`, no `/spec` e no `/breakdown` |
+| [`workflow/epic.md`](workflow/epic.md) | do pedido aos cards: a visão, o `/epic` e o `/breakdown` | o tech lead, no `/vision`, no `/epic` e no `/breakdown` |
 | [`workflow/branches.md`](workflow/branches.md) | branches, PR, release e merge | o tech lead, ao abrir um PR ou o release |
 
 ## Princípios

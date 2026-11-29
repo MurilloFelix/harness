@@ -83,7 +83,7 @@ export function Epics({ data, epic: selected, onOpenCard, onOpenEpic }) {
   const { board, coverage } = data;
   const subtitle = 'Os marcos do projeto: o texto de cada um, o progresso e os cards que o entregam.';
   if (board.epics.length === 0) {
-    return html`<section class="epics-view"><${PageHead} title="Épicos" subtitle=${subtitle} /><p class="muted">Nenhum épico ainda. Para começar um, peça o /spec no chat do agente.</p></section>`;
+    return html`<section class="epics-view"><${PageHead} title="Épicos" subtitle=${subtitle} /><p class="muted">Nenhum épico ainda. Para começar um, peça o /epic no chat do agente.</p></section>`;
   }
   const all = board.epics.map((epic) => ({ epic, stats: epicStats(epic, board.cards) }));
   const ordered = GROUPS.flatMap(([key]) => all.filter((entry) => entry.stats.group === key));
