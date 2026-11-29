@@ -2,7 +2,7 @@
 
 <!-- Arquivo do Harness (genérico). -->
 
-Cada card de fatia do [quadro](../board/README.md) ganha uma pasta aqui, com o mesmo `<id>-<slug>` do card e da branch. O fluxo completo está em [`docs/workflow.md`](../workflow.md#fluxo-de-uma-fatia). Em resumo:
+Cada card de fatia do [quadro](../board/README.md) ganha uma pasta aqui, com o mesmo `<id>-<slug>` do card e da branch. O fluxo completo está em [`docs/workflow/slice.md`](../workflow/slice.md). Em resumo:
 
 ```
 card ──► (spike) ──► plano ──► crítico (sem contexto) ──► dono aprova ──► implementação ──► verificador (sem contexto) ──► PR ──► dono testa ──► merge
@@ -26,7 +26,7 @@ docs/plans/
     verification-r2.md    # a última é a APROVADO, onde o dono marca a checklist manual
 ```
 
-Cada rodada é um arquivo novo, numerado. O histórico mostra como o plano chegou até a aprovação e por que uma verificação reprovou, e nenhum agente apaga o trabalho de outro. O `Status` do `plan.md` cita a revisão do plano e a última crítica. Os arquivos desta pasta são também o estado do card no quadro: a coluna é calculada a partir deles ([`board/README.md`](../board/README.md#com-branch-de-quem-é-a-vez)). O formato do `pendencias.md` está no [`workflow.md`](../workflow.md#pendenciasmd).
+Cada rodada é um arquivo novo, numerado. O histórico mostra como o plano chegou até a aprovação e por que uma verificação reprovou, e nenhum agente apaga o trabalho de outro. O `Status` do `plan.md` cita a revisão do plano e a última crítica. Os arquivos desta pasta são também o estado do card no quadro: a coluna é calculada a partir deles ([`board/README.md`](../board/README.md#com-branch-de-quem-é-a-vez)). O formato do `pendencias.md` está no [`workflow/owner.md`](../workflow/owner.md#pendenciasmd).
 
 ## Por que assim
 
