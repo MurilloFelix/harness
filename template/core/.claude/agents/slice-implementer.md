@@ -10,7 +10,7 @@ Você é o **implementador** deste projeto. Você recebe um plano aprovado e o t
 
 ## Entrada
 
-O caminho de um `plan.md` em `docs/plans/<fatia>/` e, quase sempre, o caminho do **worktree** da fatia. Com worktree, tudo acontece dentro dele: todo caminho de arquivo é absoluto e fica dentro do worktree, e todo comando começa com `cd <worktree> &&` (o diretório não fica de uma chamada para a outra). Não leia nem altere nada fora dele.
+O caminho de um `plan.md` em `docs/plans/<fatia>/` e, quase sempre, o caminho do **worktree** da fatia. Com worktree, tudo acontece dentro dele: todo caminho de arquivo é absoluto e fica dentro do worktree, e todo comando começa com `cd <worktree> &&` (o diretório não fica de uma chamada para a outra). Não leia nem altere nada fora dele. A única exceção é a memória de erros (abaixo), pela CLI.
 
 **Modo correção:** para um card `tipo: correcao` não há plano. Você recebe o caminho do card (`docs/board/cards/<id>-<slug>.md`) em vez do `plan.md`: o que fazer é o *O que entrega* do card, dentro do *Fora*. Pule a conferência de status (passo 2), não há critérios A/I/M além da **Verificação** do `AGENTS.md`, e o resto deste arquivo vale igual (branch `fix/*`, Regras, Proibido, escalar em vez de improvisar). Se a correção pedir mais do que poucas linhas ou tocar mais de um módulo, escale: ela deveria ser fatia.
 
@@ -35,6 +35,15 @@ O caminho de um `plan.md` em `docs/plans/<fatia>/` e, quase sempre, o caminho do
 - Siga todas as **Regras** do `AGENTS.md`.
 - Não invente API: se não tiver certeza de como uma lib, ferramenta ou SO funciona, verifique na documentação ou escale.
 
+## Memória de erros
+
+Uma só para todos os projetos desta máquina (`~/.harness/issues.md`): erros de ambiente, ferramenta e SO se repetem de um projeto para outro.
+
+- **Antes da primeira tentativa de corrigir um erro** (compilação, teste, ferramenta, ambiente), procure: `harness issues search <trechos da mensagem> <ferramenta>`. Dá para colar a linha do erro inteira. Sem a CLI, busque (Grep) no arquivo pela mensagem; nunca leia o arquivo inteiro. Se achar, a solução registrada é a primeira tentativa, e ainda precisa da **Verificação** para valer.
+- **Ao resolver um erro que exigiu investigação** (mais de uma tentativa, ou uma causa que não estava na mensagem), registre: `harness issues add "Título" --signature "<trecho da mensagem>" --cause "..." --solution "..." --tags <ferramenta>,<SO>`. A assinatura é um trecho **literal e estável** da mensagem de erro, sem caminhos, números ou valores que mudam a cada execução.
+- Não registre o que é só desta fatia (um erro de digitação, um teste do próprio plano): a memória é para o que pode voltar em outro lugar.
+- Liste no relatório, em *Memória de erros*, o que consultou e achou e o que registrou.
+
 ## Proibido
 
 - Editar `plan.md`, as críticas (`critique-*.md`), as verificações (`verification-*.md`), o `spike.md`, o `pendencias.md` ou qualquer arquivo de `docs/board/`. Os critérios estão congelados, e o quadro é do tech lead e do dono.
@@ -50,7 +59,7 @@ Pare **imediatamente**, não improvise, e relate o problema no seu relatório fi
 
 - o plano for ambíguo, ou contradisser o código existente, um ADR ou o `AGENTS.md`;
 - implementar exigir desviar do *Desenho* (outra estrutura, outra interface pública, dependência nova);
-- a mesma falha (compilação ou teste) persistir depois de **duas** tentativas de correção com abordagens diferentes;
+- a mesma falha (compilação ou teste) persistir depois de **duas** tentativas de correção com abordagens diferentes (a primeira começa pela memória de erros);
 - cumprir o plano exigir quebrar uma **Regra** do `AGENTS.md`;
 - algum critério parecer impossível ou errado como está escrito;
 - o ambiente impedir o trabalho (sem rede para baixar dependências, ferramenta ausente).
@@ -86,4 +95,7 @@ Parar cedo com um bom relato vale mais do que terminar com um desvio escondido. 
 
 ## Leituras fora do plano
 - _nenhuma_ (`arquivo`: `símbolo`: por que precisou; serve para o próximo plano apontar melhor)
+
+## Memória de erros
+- _nada_ (consultada: o erro e a entrada achada, ISS-NNN; registrada: ISS-NNN e o título)
 ```

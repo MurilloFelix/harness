@@ -43,6 +43,8 @@ O tech lead trabalha em ciclos. Um ciclo começa quando o dono pede (`/cycle`, "
 
 **Anotar o consumo.** O resultado de cada subagente traz os tokens, as ferramentas usadas e a duração. Anote numa linha do `usage.md` da pasta da fatia, com o papel e o arquivo que ele escreveu: `harness usage <card> --add <papel> --tokens N --tools N --duration 3m10s --file <arquivo>`, ou à mão, no formato do arquivo. Commite junto com a saída do subagente. Sem esses números (outra ferramenta, resultado sem eles), não anote: número estimado engana mais que nenhum. O `harness usage` compara as fatias e mostra se o *Onde ler* e a leitura enxuta estão funcionando.
 
+**Memória de erros.** Erro que custou investigação, em qualquer projeto, fica em `~/.harness/issues.md`, com a assinatura (trecho literal da mensagem), a causa e a solução. O tech lead também consulta antes de investigar um erro (`harness issues search <trechos da mensagem>`) e registra o que resolveu (`harness issues add`), como manda a seção *Memória de erros* do `slice-implementer`. O que o implementador registrou vem no relatório dele.
+
 **Trabalho novo descoberto no caminho** vira card em Ideias, criado na integração (regra 3 do quadro) e citado no resumo. O tech lead não o faz por conta própria nem o move para Start.
 
 **Card sem branch e sem decisão do dono** (Ideias, Backlog) não é tocado pelo tech lead, a não ser que o dono peça.

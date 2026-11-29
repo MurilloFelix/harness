@@ -30,13 +30,16 @@ Comandos:
   approve <card> [--amendment E1] Registra a aprovação do dono: o plano (com a data e o hash) ou uma emenda.
   move <card> <coluna>           Muda a coluna de um card sem branch (ideias, backlog, start, descartado).
   prune [--dry-run]              Apaga o worktree e a branch (local e remota) dos cards com PR mergeado, depois de o gh confirmar.
+  issues [search <termos>]       A memória de erros de todos os projetos (~/.harness/issues.md): o índice ou as entradas que batem.
+  issues add "Título" --signature "..." --cause "..." --solution "..." [--tags a,b]
+                                 Registra um erro resolvido, com a assinatura (trecho literal da mensagem).
   usage [card]                   O consumo de tokens por fatia e a média, para comparar; sem card, todas.
   usage <card> --add <papel> --tokens N [--tools N] [--duration 3m10s] [--file <arquivo>]
                                  Anota uma chamada de subagente no usage.md da fatia.
 
 Opções:
   --repo <pasta>   Pasta do projeto (padrão: a pasta atual)
-  --json           Saída em JSON (next, status, config, check-plan, check-epic e usage)
+  --json           Saída em JSON (next, status, config, check-plan, check-epic, usage, prune e issues)
   --no-gh          Não consulta os PRs no GitHub (status)
   --dry-run        Mostra o que install, update e prune fariam, sem mudar nada
   --force          install e update: sobrescrevem o core alterado no projeto e ignoram mudanças sem commit`;

@@ -3,9 +3,10 @@ import { checkEpicCommand, checkPlanCommand, config, next, pruneCommand, round, 
 import { install, setup, update } from '../src/install-command.js';
 import { web } from '../src/web/command.js';
 import { usage } from '../src/usage-command.js';
+import { issues } from '../src/issues-command.js';
 import { approve, move } from '../src/owner-command.js';
 
-const commands = { setup, install, update, web, approve, move, status, config, 'check-plan': checkPlanCommand, 'check-epic': checkEpicCommand, next, round, usage, prune: pruneCommand };
+const commands = { setup, install, update, web, approve, move, status, config, 'check-plan': checkPlanCommand, 'check-epic': checkEpicCommand, next, round, usage, prune: pruneCommand, issues };
 
 function main(argv) {
   const [name, ...rest] = argv;
