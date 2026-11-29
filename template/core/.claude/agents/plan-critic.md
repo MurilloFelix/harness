@@ -15,7 +15,7 @@ O caminho de um `plan.md` em `docs/plans/<fatia>/`, o caminho do **worktree** da
 ## Leia antes de criticar
 
 1. `AGENTS.md` (em especial **Regras**, **Ambiente manual**, **Critérios obrigatórios** e **Verificação**)
-2. Do `docs/workflow.md`, só as seções *Princípios*, *Trilhas em paralelo* e, se a fatia tiver spike, *Spike*; do `docs/plans/_template.md`, só as seções *Inferências* e *M: Manuais*
+2. Do `docs/workflow.md`, só a seção *Princípios*; do `docs/workflow/slice.md`, só *Trilhas em paralelo* e, se a fatia tiver spike, *Spike*; do `docs/plans/_template.md`, só as seções *Inferências* e *M: Manuais*
 3. Do `docs/architecture.md`, as partes dos módulos que o *Desenho* toca; o **card** da fatia (`docs/board/cards/<id>-<slug>.md`, citado no plano) e o **épico** dele, se houver (`docs/board/epics/<slug>.md`)
 4. O índice `docs/adr/README.md`, os ADRs citados no plano e os que, pelo título no índice, tratam dos módulos do *Desenho*. Não leia os outros
    Se existir `docs/vision.md`, só a seção *Não é* dela.

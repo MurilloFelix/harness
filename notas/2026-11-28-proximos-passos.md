@@ -1,0 +1,88 @@
+# Próximos passos: depois do teste no Deckify
+
+Ideias levantadas em 2026-11-28, no fim da rodada que trouxe a CLI, o `harness.yml`, o install/update com manifesto, o guia (`/next`), o épico como spec (`/spec`, `/breakdown`) e a página do quadro (`harness web`). Nada daqui está decidido: a ordem depende do que o teste no Deckify mostrar. Esta nota guarda as ideias e o porquê de cada uma.
+
+## Primeiro: o teste de verdade
+
+Até aqui, tudo foi testado com testes automatizados (113) e num projeto de demonstração, mas **nunca com um agente seguindo os comandos novos num projeto real**. Antes de qualquer item abaixo, o que importa é o que o Deckify mostrar.
+
+O que observar:
+
+- O agente se orienta sozinho no começo da sessão e termina cada resposta com o próximo passo?
+- "Aprovo o plano do N" vira `harness approve` (com o hash) ou ele edita o arquivo à mão?
+- O crítico cobra as *Inferências* e o *Onde ler*?
+- O `/cycle` usa o `harness status` em vez de calcular as colunas lendo os arquivos?
+- Onde o agente ignorou o guia. Se isso acontecer muito, o guia precisa ser mais curto ou mais direto, não mais longo.
+
+Lembrete: depois do `/update-harness`, abrir uma **sessão nova**. O guia e os comandos só são carregados quando a sessão começa.
+
+## Fora do front
+
+Em ordem de retorno pelo esforço.
+
+| # | O quê | Por que ajuda | Esforço |
+|---|---|---|---|
+| 1 | **Testes automáticos no repositório do Harness**: um GitHub Actions rodando `cd cli && npm test` no Windows e no Linux | Hoje os testes só rodam na máquina do dono. Com isso, cada PR mostra se quebrou algo antes do merge. | Pequeno |
+| 2 | **O `update` mostra o que mudou** desde a versão instalada no projeto, pelo commit do manifesto e o histórico do Harness | É a pergunta de quem volta depois de um tempo: "o que tem de novo e o que eu faço com isso". Combina com versionar o Harness com tags e um changelog curto. | Pequeno |
+| 3 | **Enxugar o `workflow.md`**, que já passa de 28 KB | O tech lead lê o arquivo inteiro a cada `/cycle`. Separar o passo a passo do ciclo das regras de referência segue o mesmo princípio de "ler o mínimo que resolve". | Médio |
+| 4 | **Medir o consumo de tokens** numa fatia real | O *Onde ler* e a leitura enxuta nunca foram medidos. O verificador pode anotar os tokens de cada subagente da fatia, para comparar com uma fatia antiga do Deckify. | Pequeno |
+| 5 | **`harness prune`**: limpar a branch e o worktree dos cards já mergeados, depois de o `gh` confirmar o merge | O quadro já mostra "PR mergeado: apagar a branch e o worktree" (o #128 está assim). Hoje isso depende do tech lead lembrar. | Pequeno |
+| 6 | **Memória de erros compartilhada entre projetos** (`~/.harness/issues.md`), com uma "assinatura" de cada erro, ideia do Vostok | Problemas de Windows, Cargo e PowerShell se repetem entre os projetos. O implementador consulta antes da primeira tentativa de correção. | Médio |
+| 7 | **Modelo pelo tipo de card**: correção pequena com um modelo mais barato | Economia direta nos cards pequenos. | Pequeno |
+| 8 | **Regressão de testes**: o número de testes que passam não pode cair entre o começo e o fim da fatia | É o baseline do Vostok, sem os falsos positivos que ele teve: só acusa o que sumiu ou piorou. | Médio |
+| 9 | **Outros agentes além do Claude Code**: os comandos existem só em `.claude/commands/` | O Codex lê o `AGENTS.md`, mas não tem `/next` nem `/cycle`. Gerar os prompts equivalentes, ou só apontar os arquivos no guia. | Pequeno, se for preciso |
+
+### Andamento
+
+Itens 3 a 7, um PR por item (2026-11-29). Cada um entra aqui quando fica pronto:
+
+- **3. Enxugar o `workflow.md`:** feito. O `workflow.md` virou um índice de 8 KB (princípios, papéis, o quadro em resumo, o que vale sempre e a definição de pronto), com um mapa de quem lê o quê. O resto foi para `docs/workflow/`, um arquivo por assunto: `cycle.md`, `owner.md`, `slice.md`, `spec.md` e `branches.md`. O `/cycle` lê 8 KB em vez de 30, e o `AGENTS.md`, que manda ler o `workflow.md` antes de escrever código, agora aponta para o índice. O texto foi movido sem mudar as regras.
+
+## Front: a página do quadro
+
+O que existe hoje: só em `127.0.0.1`, sem dependências nem build. Tem o "Agora", o quadro na ordem do fluxo, a gaveta de cada card com os arquivos da fatia, os épicos com a cobertura dos requisitos e os botões do dono (liberar e mover, aprovar o plano e as emendas, responder as perguntas e marcar a checklist).
+
+**Atualização de 2026-11-29:** as cinco fases do front (PRs #10 a #14) entregaram quase tudo desta seção: os "nãos" do dono e a ideia nova, os avisos e a caixa de todos os projetos, o PR e o CI no card, a linha do tempo das rodadas, o plano em tópicos com as inferências, o filtro, os atalhos, o arrastar e a atualização ao vivo. A página usa Preact com htm, vendorizados, ainda sem build. Ficaram de fora o `a` para aprovar pelo teclado (aprovar continua sendo um clique com confirmação), o `j`/`k` entre cards, o cache por card (há só o cache curto do quadro) e abrir no celular.
+
+### Decisões que faltam
+
+O que mais falta é **dizer não**. Hoje a página só sabe aprovar.
+
+- **Pedir mudança no plano.** Um botão "Pedir mudança" com um campo de texto, que cria um item em *Para o agente* no `pendencias.md`. É o par do "Aprovar o plano".
+- **Corrigir uma inferência pelo clique.** Cada `INFn` do plano ganha um "corrigir", que cria em *Para o agente* um item como "INF2: o padrão é 5, não 10".
+- **Item da checklist que falhou.** Além de marcar, um "falhou", com o que apareceu, que vira um item em *Para o agente*, como o workflow manda.
+- **Recusar uma emenda.** O mesmo caminho: um item em *Para o agente*.
+- **Nova ideia.** Um formulário curto que cria um card em Ideias, com o próximo id, na integração. É o "anota isso" sem abrir o chat.
+
+### Ficar sabendo
+
+- **Notificação no navegador** quando um card cai em "Com você", pela Notification API, e o título da aba com a contagem: "(2) Quadro".
+- **Uma caixa de entrada de todos os projetos:** uma visão única com tudo o que espera o dono em cada projeto registrado, porque hoje é preciso trocar de projeto pelo seletor.
+- **O estado do PR e do CI** na gaveta: link, checks e se dá para mergear (o `gh` já é consultado).
+
+### Ler melhor
+
+- **Histórico do card:** uma linha do tempo das rodadas (crítica 1 pede revisão, crítica 2 aprova, verificação 1 reprova, verificação 2 aprova), em vez de só as abas.
+- **Plano em revisão:** destacar *Decisões para o dono* e *Inferências* no topo da aba Plano, que é o que o dono precisa ler para aprovar.
+- **Filtros e busca:** por épico, tag e texto, quando o quadro crescer (o Deckify já tem 28 ideias).
+- **Atalhos de teclado:** `j`/`k` entre cards, `a` para aprovar com confirmação, `Esc` já fecha.
+- **Arrastar e soltar** entre Ideias, Backlog e Start, com a mesma ação de mover.
+
+### Por baixo
+
+- **Atualização ao vivo** pelo servidor (SSE com `fs.watch`), em vez de recalcular tudo a cada 5 s.
+- **Cache por card:** hoje cada atualização roda o git de novo em cada card, e abrir um card carrega o quadro duas vezes. Guardar o estado de cada fatia pela data de alteração dos arquivos e pelo HEAD da branch.
+- **Quando sair do JavaScript puro:** a página tem uns 17 KB de JavaScript. Ficar sem build enquanto der; quando entrarem o arrastar e soltar e a atualização ao vivo, vale pensar em Preact com Vite (a ideia original da nota de 29/10 era Node com React), pesando o custo de ter um passo de build no `npm link`.
+- **Abrir no celular**, para aprovar de longe: exige escutar na rede local, com um token e HTTPS. Só com cuidado, porque hoje a segurança vem justamente de ouvir só em `127.0.0.1`.
+
+### O que a página não deve fazer
+
+- **Commitar, fazer push ou merge.** Isso continua sendo do tech lead, no ciclo, e o merge continua sendo do dono, no GitHub.
+- **Rodar o `/cycle`.** Quem roda é o agente no chat. Se um dia fizer sentido disparar o ciclo sem o chat, o caminho é um mod ou uma tarefa agendada do Claude Code, como a nota de 29/10 já previa, e não a página.
+
+## Limites conhecidos hoje
+
+- Fatia sem worktree nesta máquina: a página e o `harness approve` mostram, mas não editam.
+- Sem o `gh`, o estado dos PRs aparece como "não conferido", e o card com a verificação aprovada vai para "Com você" com um aviso.
+- O congelamento por hash só vale para planos aprovados pelo `harness approve` ou pela página. Aprovação feita à mão, sem a linha *Aprovação*, não tem o que comparar.
+- A página grava nos arquivos sem commitar. Se o agente estiver no meio de um ciclo, a conferência de versão evita gravar por cima, mas a ordem dos commits fica com o tech lead.

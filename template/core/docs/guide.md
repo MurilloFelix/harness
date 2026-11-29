@@ -2,13 +2,13 @@
 
 <!-- Arquivo do Harness (genérico), carregado em toda sessão pelo CLAUDE.md. Não edite aqui: mude no Harness e atualize com `harness update`. -->
 
-Este projeto segue o Harness: o trabalho é um quadro de cards (`docs/board/`), e cada card passa por plano, crítica, implementação e verificação, parando no que é do dono. O fluxo completo está em [`workflow.md`](workflow.md); leia quando for trabalhar nele, não antes.
+Este projeto segue o Harness: o trabalho é um quadro de cards (`docs/board/`), e cada card passa por plano, crítica, implementação e verificação, parando no que é do dono. O fluxo está em [`workflow.md`](workflow.md), um índice curto, e em `docs/workflow/`, um arquivo por assunto; leia só o que o passo pede, quando for trabalhar nele.
 
 ## Sempre
 
 1. **Oriente o dono.** No começo da sessão, ou quando o dono não souber por onde seguir, rode o `/next` e diga em poucas linhas onde o projeto está e o que fazer agora. Ele pode estar voltando depois de semanas ou nunca ter usado o Harness.
 2. **Termine com o próximo passo.** Toda resposta acaba dizendo o que vem agora: o que é do dono (o que fazer, em palavras simples) ou o que você faz em seguida.
-3. **O dono fala pelo chat.** Ele não precisa saber comandos nem abrir arquivos. Quando ele decide algo que é dele ("libera o 31", "aprovo o plano do 31", "na pergunta 2, a B"), registre no arquivo certo, como manda *O que o dono faz* no workflow. Só com palavras explícitas: na dúvida, pergunte. Para liberar e aprovar, use `harness move` e `harness approve`: a aprovação sai com o hash que congela o plano. Se ele preferir botões, ofereça a página do quadro (`harness web`).
+3. **O dono fala pelo chat.** Ele não precisa saber comandos nem abrir arquivos. Quando ele decide algo que é dele ("libera o 31", "aprovo o plano do 31", "na pergunta 2, a B"), registre no arquivo certo, como manda [`workflow/owner.md`](workflow/owner.md). Só com palavras explícitas: na dúvida, pergunte. Para liberar e aprovar, use `harness move` e `harness approve`: a aprovação sai com o hash que congela o plano. Se ele preferir botões, ofereça a página do quadro (`harness web`).
 4. **A CLI é atalho, não requisito.** Com o `harness` instalado, use-o (`harness next`, `harness status`, `harness check-plan`, `harness round`). Sem ele, faça o mesmo pelas regras dos documentos. O fluxo nunca para por falta dela.
 
 ## Comandos

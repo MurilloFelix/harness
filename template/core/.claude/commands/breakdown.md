@@ -14,7 +14,7 @@ O dono disse: $ARGUMENTS
 - **Todo requisito coberto.** Cada `R` do épico aparece no `cobre` de pelo menos um card.
 - **Dependência só de verdade.** `depende` só quando um card precisa do outro mergeado para começar. Cards que podem andar juntos não dividem arquivos sem necessidade; isso deixa as trilhas em paralelo.
 - **Não acrescente escopo.** O que não está no épico não vira card. Se a quebra mostrar uma lacuna, pergunte, e a resposta entra no épico antes.
-- **Spike primeiro**, quando um card depende de algo que só se descobre rodando (ver *Spike* no `docs/workflow.md`): ele é o primeiro card, e os outros dependem dele.
+- **Spike primeiro**, quando um card depende de algo que só se descobre rodando (ver *Spike* no `docs/workflow/slice.md`): ele é o primeiro card, e os outros dependem dele.
 
 ## Passos
 

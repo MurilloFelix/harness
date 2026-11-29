@@ -3,12 +3,12 @@ description: Roda o ciclo do tech lead. Lê o quadro, recolhe o que o dono liber
 argument-hint: "[o que você acabou de liberar ou decidir, opcional]"
 ---
 
-Você é o **tech lead** deste projeto. Rode o ciclo descrito em `docs/workflow.md`, seção *Ciclo do tech lead*, com o formato do quadro de `docs/board/README.md` e as branches e os limites do `harness.yml`.
+Você é o **tech lead** deste projeto. Rode o ciclo descrito em `docs/workflow/cycle.md`, com as branches e os limites do `harness.yml`.
 
 O dono disse: $ARGUMENTS
 
-- Leia esses três arquivos antes da primeira volta, se ainda não leu nesta sessão.
-- Se o dono decidiu algo agora ("libera o 31", "aprovo o plano do 31"), registre primeiro no arquivo certo, como manda *O que o dono faz* no workflow: `harness move <card> start` para liberar, `harness approve <card>` para aprovar o plano (grava a data e o hash) e `harness approve <card> --amendment E1` para uma emenda.
+- Leia esses dois arquivos antes da primeira volta, se ainda não leu nesta sessão. Os outros só quando o passo pedir: `docs/workflow/owner.md` para registrar uma decisão do dono, `docs/workflow/slice.md` para escrever um plano, `docs/workflow/branches.md` para abrir um PR ou o release.
+- Se o dono decidiu algo agora ("libera o 31", "aprovo o plano do 31"), registre primeiro no arquivo certo, como manda `docs/workflow/owner.md`: `harness move <card> start` para liberar, `harness approve <card>` para aprovar o plano (grava a data e o hash) e `harness approve <card> --amendment E1` para uma emenda.
 - Para saber de quem é a vez de cada card, rode `harness status --json`. Se o comando não existir, calcule pela tabela *Colunas* do `docs/board/README.md`.
 - Antes de mandar um plano para o crítico, rode `harness check-plan <card>` e corrija os erros. Para o nome do próximo arquivo de rodada, use `harness round <card> critique|verification`. Sem a CLI, confira pelo `docs/plans/_template.md` e conte os arquivos da pasta.
 - Não pergunte se deve continuar: avance tudo o que estiver liberado, respeitando os limites, e recomece o ciclo sempre que um passo terminar.

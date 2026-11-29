@@ -22,7 +22,7 @@ Um arquivo por card, `cards/<id>-<slug>.md`, a partir de [`_card.md`](_card.md).
 - **`depende`** lista os `id` que precisam estar **mergeados** antes de este card começar. Só bloqueio de verdade; "tem a ver com" vai no texto ou nas `tags`. Depender de um card descartado bloqueia para sempre: o tech lead avisa no resumo, e o dono corrige o `depende`.
 - **`tags`**: módulos, áreas ou assuntos que o card toca, quantas precisar.
 - **`cobre`**: os requisitos do épico (`R1`, `R2`) que este card entrega. O plano do card tem de entregá-los, e o crítico confere. Card sem épico, ou de épico sem requisitos, deixa vazio.
-- **`tipo`**: `fatia` (o padrão: passa pelo fluxo de plano), `correcao` (pequena, sem plano, ver *Quando pular plano e crítica* no workflow) ou `release` (leva a integração para a estável).
+- **`tipo`**: `fatia` (o padrão: passa pelo fluxo de plano), `correcao` (pequena, sem plano, ver *Quando pular plano e crítica* em [`workflow/slice.md`](../workflow/slice.md)) ou `release` (leva a integração para a estável).
 - **`prioridade`** (opcional): número. Ordem em que o Start é puxado: primeiro os cards com `prioridade`, do menor para o maior; depois os sem, por `id`. A ordem dos cards no épico não entra aqui: ela orienta o dono ao liberar e priorizar.
 - **`coluna`**: só as colunas que **o dono** decide (tabela abaixo). As outras são calculadas.
 
