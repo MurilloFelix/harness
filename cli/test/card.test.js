@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addAgentRequest } from '../src/edits.js';
 import { ciSummary, prSummary } from '../src/github.js';
-import { parseChecklist, parseVerification } from '../web/views/card.js';
+import { docMeta, parseChecklist, parseDoc } from '../web/views/doc-topics.js';
 
 test('pedido ao agente: cria o pendencias.md com as duas seções', () => {
   assert.equal(
@@ -70,7 +70,7 @@ const VERIFICATION_WITH_META = `# Verificação 1: 3-icone
 ${VERIFICATION.replace('# Verificação 1\n', '')}`;
 
 test('verificação: os dados do teste à parte e as seções em ordem', () => {
-  const { meta, sections } = parseVerification(VERIFICATION_WITH_META);
+  const { meta, sections } = parseDoc(VERIFICATION_WITH_META);
   assert.deepEqual(meta, [
     ['Data', '2026-11-28'],
     ['Commit', 'a68dc2a'],
@@ -81,11 +81,11 @@ test('verificação: os dados do teste à parte e as seções em ordem', () => {
     ['Critérios', 'Checklist manual (dono do projeto, Windows)', 'git status'],
   );
   assert.match(sections[1].body, /^\nPasta da fatia/);
-  assert.deepEqual(parseVerification('# sem seções').sections, []);
+  assert.deepEqual(parseDoc('# sem seções').sections, []);
 });
 
 test('checklist da verificação: itens com título, passos e o que vem antes', () => {
-  const { preparation, items } = parseChecklist(parseVerification(VERIFICATION).sections[1].body);
+  const { preparation, items } = parseChecklist(parseDoc(VERIFICATION).sections[1].body);
   assert.match(preparation, /^Pasta da fatia: `C:\/wt\/3-icone`[\s\S]*\*\*Preparação\*\*\n\n1\. Abra o app\.$/);
   assert.deepEqual(
     items.map(({ id, checked, title }) => [id, checked, title]),
@@ -95,4 +95,56 @@ test('checklist da verificação: itens com título, passos e o que vem antes', 
     ],
   );
   assert.equal(items[0].details, '1. Olhe a tecla.\n\nEsperado: uma seta.');
+});
+
+test('dados do cabeçalho do plano: sai o que já está no card e a trilha, que vira tópico', () => {
+  const plan = [
+    '# 7: Som',
+    '',
+    '- **Status:** Aprovado (2026-11-28)',
+    '- **Data:** 2026-11-20',
+    '- **Card:** [#7](x)',
+    '- **Épico:** [a](y)',
+    '- **Spike:** _não houve_',
+    '- **Trilha:** independente.',
+    '',
+    '## Objetivo',
+    '',
+    'x',
+  ].join('\n');
+  assert.deepEqual(docMeta('plan', plan), [
+    ['Data', '2026-11-20'],
+    ['Spike', '_não houve_'],
+  ]);
+  assert.deepEqual(docMeta('critique', '- **Veredito:** APROVADO\n\n## Bloqueantes\n'), [['Veredito', 'APROVADO']]);
+});
+
+test('dados do cabeçalho: subitens recuados entram no campo, e campo vazio sai', () => {
+  const plan = ['- **ADRs relacionados:**', '  - [0040](x): novo.', '  - [0023](y): a web.', '- **Spike:**', '', '## Objetivo'].join('\n');
+  assert.deepEqual(parseDoc(plan).meta[0], ['ADRs relacionados', '\n- [0040](x): novo.\n- [0023](y): a web.']);
+  assert.deepEqual(docMeta('plan', plan).map(([label]) => label), ['ADRs relacionados']);
+});
+
+test('a abertura do arquivo não vira dado do cabeçalho: os campos do topo, sim', () => {
+  const critique = [
+    '# Crítica 4: 147',
+    '',
+    '- **Veredito:** APROVADO COM RESSALVAS',
+    '- **Data:** 2026-11-28',
+    '',
+    'A revisão 4 trata as recomendações. Conferi no código:',
+    '',
+    '- **O teste sem token (A1):** cabe como o A1 descreve.',
+    '',
+    '## Bloqueantes',
+    '',
+    'Nenhum.',
+  ].join('\n');
+  const { meta, intro, sections } = parseDoc(critique);
+  assert.deepEqual(meta, [
+    ['Veredito', 'APROVADO COM RESSALVAS'],
+    ['Data', '2026-11-28'],
+  ]);
+  assert.match(intro, /^A revisão 4 trata[\s\S]*\*\*O teste sem token \(A1\):\*\* cabe/);
+  assert.deepEqual(sections.map(({ title }) => title), ['Bloqueantes']);
 });
