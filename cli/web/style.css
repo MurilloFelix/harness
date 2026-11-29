@@ -617,6 +617,250 @@ ul.plain {
   color: var(--accent);
 }
 
+.card .prio {
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--owner-bg);
+  color: var(--owner);
+}
+
+/* Arrastar: quem pode ir, para onde. O card que dá para mover mostra a mãozinha. */
+.card.movable {
+  cursor: grab;
+}
+
+.card.movable:active {
+  cursor: grabbing;
+}
+
+.column,
+.drawer {
+  border-radius: var(--radius);
+  outline: 2px dashed transparent;
+  outline-offset: 4px;
+  transition: outline-color 0.12s, background 0.12s, opacity 0.12s;
+}
+
+.drop-ok {
+  outline-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.drop-over {
+  outline-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.column.drop-no {
+  opacity: 0.45;
+}
+
+/* --- filtro do quadro --- */
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: -6px 0 16px;
+}
+
+.filter-box {
+  display: flex;
+  flex: 1 1 420px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: text;
+}
+
+.filter-box:focus-within {
+  border-color: var(--accent);
+}
+
+.filter-icon {
+  color: var(--faint);
+  font-size: 16px;
+}
+
+.filter-box input {
+  flex: 1 1 160px;
+  min-width: 120px;
+  padding: 4px 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 4px 1px 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.chip b {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.chip button {
+  padding: 0 4px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  line-height: 1.2;
+}
+
+.chip button:hover {
+  color: var(--text);
+}
+
+.filter-pick {
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+}
+
+.filter-pick:hover,
+.filter-pick:focus-visible {
+  border-color: var(--accent);
+  color: var(--text);
+  outline: none;
+}
+
+/* --- gaveta das ideias --- */
+
+.ideas-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ideas-toggle.on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.board-view.with-drawer {
+  padding-right: 380px;
+}
+
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 360px;
+  padding: 18px 16px;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  outline-offset: -6px;
+  background: var(--sidebar);
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.35);
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.drawer-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+}
+
+.drawer-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.idea {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: grab;
+}
+
+.idea:hover {
+  border-color: var(--accent);
+}
+
+.idea-open {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.idea-open .id {
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.idea-open .title {
+  font-weight: 500;
+}
+
+.idea .text-btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+.new-idea {
+  align-self: flex-start;
+}
+
+.idea-form input:not([type='hidden']),
+.idea-form select {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
 /* --- épicos --- */
 
 .epics {

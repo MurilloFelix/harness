@@ -8,11 +8,14 @@ import {
   approveAmendment,
   approvePlan,
   EditError,
+  ideaCard,
   OWNER_COLUMNS,
   setCardColumn,
   setChecklistItem,
+  slugify,
   today,
 } from './edits.js';
+import { readEpics } from './epics.js';
 import { readSlice } from './slice.js';
 
 // O que o dono decide, gravado no arquivo certo do jeito que ele mesmo escreveria. Não
@@ -28,6 +31,7 @@ export function fileVersion(text) {
 export function performAction(dir, action, { date = today() } = {}) {
   const project = openProject(dir);
   if (action.type === 'vision') return saveVision(project, action, date);
+  if (action.type === 'new-idea') return newIdea(project, action, date);
   const card = findCard(project, Number(action.id));
   const handler = HANDLERS[action.type];
   if (!handler) throw new EditError(`ação desconhecida: ${action.type}`);
@@ -89,6 +93,27 @@ const HANDLERS = {
     return { file: target, message: `pedido registrado para o agente em #${card.id}` };
   },
 };
+
+// Uma ideia nova vira card em Ideias, no checkout principal (card só nasce na integração), com
+// o maior id + 1. `wx` não deixa sobrescrever um arquivo que tenha aparecido no meio tempo.
+function newIdea(project, { title, epic, text }, date) {
+  const slug = typeof epic === 'string' && epic.trim() ? epic.trim() : null;
+  if (slug && !readEpics(project.root).some((candidate) => candidate.slug === slug)) {
+    throw new EditError(`o épico "${slug}" não existe em docs/board/epics`);
+  }
+  const id = Math.max(0, ...project.cards.map((card) => card.id)) + 1;
+  const content = ideaCard({ id, title, epic: slug, text, date });
+  const dir = path.join(project.root, 'docs', 'board', 'cards');
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, `${id}-${slugify(title)}.md`);
+  try {
+    fs.writeFileSync(file, content, { flag: 'wx' });
+  } catch (error) {
+    if (error.code === 'EEXIST') throw new EditError(`já existe um card #${id}: recarregue e tente de novo`);
+    throw error;
+  }
+  return { file, id, message: `ideia #${id} anotada em Ideias` };
+}
 
 // A visão é do projeto, não de um card: fica no checkout principal, na integração, como o
 // quadro. Cada gravação deixa uma linha em *Mudanças* (a que o dono escreveu, ou uma genérica).

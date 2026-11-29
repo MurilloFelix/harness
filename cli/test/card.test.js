@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addAgentRequest } from '../src/edits.js';
+import { addAgentRequest, ideaCard, slugify } from '../src/edits.js';
+import { chipText, matchesFilter, parseFilter } from '../web/filter.js';
 import { ciSummary, prSummary } from '../src/github.js';
 import { docMeta, parseChecklist, parseDoc, topicLabel } from '../web/views/doc-topics.js';
 
@@ -156,4 +157,47 @@ test('nomes curtos dos tópicos, para a barra caber numa linha', () => {
   );
   assert.equal(topicLabel('Observações (fora dos critérios, não afetam o resultado)'), 'Observações');
   assert.equal(topicLabel('Detalhes das falhas'), 'Falhas');
+});
+
+test('filtro do quadro: chips por campo, palavras soltas e aspas', () => {
+  assert.deepEqual(parseFilter('épico:"meu épico" tag:ui som Tipo:correcao'), {
+    chips: [
+      { key: 'epico', value: 'meu épico' },
+      { key: 'tag', value: 'ui' },
+      { key: 'tipo', value: 'correcao' },
+    ],
+    words: ['som'],
+  });
+  assert.deepEqual(parseFilter('http://x hora:12'), { chips: [], words: ['http://x', 'hora:12'] });
+  assert.equal(chipText({ key: 'epico', value: 'meu épico' }), 'épico:"meu épico"');
+});
+
+test('filtro do quadro: mesma chave soma, chaves diferentes restringem', () => {
+  const cards = [
+    { id: 1, titulo: 'Abrir o editor', epico: 'soundpad', tags: ['audio', 'ui'], tipo: 'fatia', prioridade: 1 },
+    { id: 2, titulo: 'Corrigir o volume', epico: null, tags: ['audio'], tipo: 'correcao', prioridade: null },
+    { id: 3, titulo: 'Tema escuro', epico: 'visual', tags: ['ui'], tipo: 'fatia', prioridade: null },
+  ];
+  const ids = (text) => cards.filter((card) => matchesFilter(card, parseFilter(text))).map((card) => card.id);
+  assert.deepEqual(ids('tag:ui'), [1, 3]);
+  assert.deepEqual(ids('tag:ui tag:audio'), [1, 2, 3]);
+  assert.deepEqual(ids('tag:ui epico:sound'), [1]);
+  assert.deepEqual(ids('epico:sem'), [2]);
+  assert.deepEqual(ids('prioridade:1'), [1]);
+  assert.deepEqual(ids('editor'), [1]);
+  assert.deepEqual(ids('#2'), [2]);
+  assert.deepEqual(ids('escuro tema'), [3]);
+  assert.deepEqual(ids(''), [1, 2, 3]);
+});
+
+test('ideia nova: o card no formato do modelo, com o título seguro para o front matter', () => {
+  const card = ideaCard({ id: 9, title: ' Busca  rápida ', text: '', date: '2026-11-29' });
+  assert.match(card, /^---\nid: 9\ntitulo: Busca rápida\nepico:\ncoluna: ideias\ntipo: fatia\n/);
+  assert.match(card, /# 9: Busca rápida\n\n## O que entrega\n\n_A definir/);
+  assert.match(card, /Anotada na página do quadro em 2026-11-29\.\n$/);
+  assert.match(ideaCard({ id: 1, title: '2026', date: 'd' }), /^titulo: "2026"$/m);
+  assert.match(ideaCard({ id: 1, title: '[wip] x', date: 'd' }), /^titulo: "\[wip\] x"$/m);
+  assert.throws(() => ideaCard({ id: 1, title: ' ', date: 'd' }), /título/);
+  assert.equal(slugify('Ação: ícone #3 do Stream Deck!'), 'acao-icone-3-do-stream-deck');
+  assert.equal(slugify('!!!'), 'ideia');
 });
