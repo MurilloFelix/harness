@@ -19,7 +19,7 @@ Parte do [fluxo de trabalho](../workflow.md): o caminho de um card de fatia, da 
 
 **Quando pular plano e crítica:** correção de poucas linhas, docs, ajuste de lint/format. Nesses casos o card é `tipo: correcao` (branch `fix/<id>-<slug>`): o implementador trabalha a partir do card, e basta a verificação padrão. Na dúvida (adiciona funcionalidade pública, toca mais de um módulo, mexe em segurança), é fatia.
 
-**Fora do Claude Code** (Codex etc.): o quadro e o fluxo são só arquivos e git, então qualquer agente faz o papel de tech lead seguindo esta página. Para crítico e verificador, abra uma sessão **nova** e passe como prompt o corpo do arquivo do agente (`.claude/agents/*.md`, sem o cabeçalho), junto com o caminho do plano e do worktree. Sessão nova = sem contexto, que é o objetivo.
+**Fora do Claude Code** (Codex etc.): o quadro e o fluxo são só arquivos e git, então qualquer agente faz o papel de tech lead seguindo esta página. Para crítico e verificador, abra uma sessão **nova** e passe como prompt o corpo do arquivo do agente (`.claude/agents/*.md`, sem o cabeçalho), junto com o caminho do plano e do worktree: `harness prompt <agente> "Plano: <caminho>. Worktree: <caminho>"` imprime o texto pronto. Sessão nova = sem contexto, que é o objetivo. Os comandos (`/cycle`, `/next`...) também são arquivos: veja *Em outro agente* no [`guide.md`](../guide.md).
 
 ## Spike
 
