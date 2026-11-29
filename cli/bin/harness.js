@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-import { checkEpicCommand, checkPlanCommand, config, next, round, status, USAGE } from '../src/commands.js';
+import { checkEpicCommand, checkPlanCommand, config, next, pruneCommand, round, status, USAGE } from '../src/commands.js';
 import { install, setup, update } from '../src/install-command.js';
 import { web } from '../src/web/command.js';
 import { usage } from '../src/usage-command.js';
 import { approve, move } from '../src/owner-command.js';
 
-const commands = { setup, install, update, web, approve, move, status, config, 'check-plan': checkPlanCommand, 'check-epic': checkEpicCommand, next, round, usage };
+const commands = { setup, install, update, web, approve, move, status, config, 'check-plan': checkPlanCommand, 'check-epic': checkEpicCommand, next, round, usage, prune: pruneCommand };
 
 function main(argv) {
   const [name, ...rest] = argv;

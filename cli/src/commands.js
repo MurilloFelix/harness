@@ -9,6 +9,7 @@ import { checkEpic, EPICS_DIR, readEpics } from './epics.js';
 import { checkPlan } from './plan-check.js';
 import { formatGuide, guide } from './guide.js';
 import { nextRound } from './rounds.js';
+import { formatPrune, prune } from './prune.js';
 
 export const USAGE = `Uso: harness <comando> [opções]
 
@@ -28,6 +29,7 @@ Comandos:
                                  Diz o caminho do próximo arquivo de rodada da fatia.
   approve <card> [--amendment E1] Registra a aprovação do dono: o plano (com a data e o hash) ou uma emenda.
   move <card> <coluna>           Muda a coluna de um card sem branch (ideias, backlog, start, descartado).
+  prune [--dry-run]              Apaga o worktree e a branch (local e remota) dos cards com PR mergeado, depois de o gh confirmar.
   usage [card]                   O consumo de tokens por fatia e a média, para comparar; sem card, todas.
   usage <card> --add <papel> --tokens N [--tools N] [--duration 3m10s] [--file <arquivo>]
                                  Anota uma chamada de subagente no usage.md da fatia.
@@ -36,7 +38,7 @@ Opções:
   --repo <pasta>   Pasta do projeto (padrão: a pasta atual)
   --json           Saída em JSON (next, status, config, check-plan, check-epic e usage)
   --no-gh          Não consulta os PRs no GitHub (status)
-  --dry-run        Mostra o que install e update fariam, sem mudar nada
+  --dry-run        Mostra o que install, update e prune fariam, sem mudar nada
   --force          install e update: sobrescrevem o core alterado no projeto e ignoram mudanças sem commit`;
 
 const REPO = { repo: { type: 'string', default: process.cwd() } };
@@ -190,4 +192,11 @@ function formatCheck(label, { errors, warnings }, fix = 'corrija antes da críti
   if (errors.length > 0) lines.push('', `Erros (${fix})`, ...errors.map((error) => `  - ${error}`));
   if (warnings.length > 0) lines.push('', 'Avisos', ...warnings.map((warning) => `  - ${warning}`));
   return lines.join('\n');
+}
+
+export function pruneCommand(args) {
+  const { values } = parseArgs({ args, options: { ...REPO, 'dry-run': { type: 'boolean', default: false }, json: { type: 'boolean', default: false } } });
+  const result = prune(values.repo, { dryRun: values['dry-run'] });
+  console.log(values.json ? JSON.stringify(result, null, 2) : formatPrune(result));
+  return result.results.some((entry) => entry.kept) ? 1 : 0;
 }
