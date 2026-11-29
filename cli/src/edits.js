@@ -25,6 +25,62 @@ function keepComment(rest) {
   return comment ? comment[0] : '';
 }
 
+// --- card novo: uma ideia anotada pelo dono ---
+
+// O nome do arquivo: `<id>-<slug>.md`, com o slug do título sem acento.
+export function slugify(text) {
+  const slug = normalize(text)
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48)
+    .replace(/-+$/, '');
+  return slug || 'ideia';
+}
+
+// O card no formato do modelo (docs/board/_card.md), em Ideias. O que o dono escreveu vai em
+// "O que entrega"; o resto o tech lead completa quando o dono pedir para refinar.
+export function ideaCard({ id, title, epic = null, text = '', date }) {
+  const titulo = String(title ?? '').replace(/\s+/g, ' ').trim();
+  if (!titulo) throw new EditError('a ideia precisa de um título');
+  if (titulo.length > 120) throw new EditError('título longo demais (até 120 caracteres): o resto vai na descrição');
+  const body = String(text ?? '').replace(/\r\n/g, '\n').trim();
+  return [
+    '---',
+    `id: ${id}`,
+    `titulo: ${frontMatterText(titulo)}`,
+    epic ? `epico: ${epic}` : 'epico:',
+    'coluna: ideias',
+    'tipo: fatia',
+    'depende: []',
+    'tags: []',
+    'cobre: []',
+    'prioridade:',
+    '---',
+    '',
+    `# ${id}: ${titulo}`,
+    '',
+    '## O que entrega',
+    '',
+    body || '_A definir: anotada como ideia, ainda sem descrição._',
+    '',
+    '## Fora',
+    '',
+    '_A definir._',
+    '',
+    '## Notas',
+    '',
+    `Anotada na página do quadro em ${date}.`,
+    '',
+  ].join('\n');
+}
+
+// O leitor do front matter corta em " # " (comentário) e lê número e lista: o título sai sem
+// isso, e entre aspas quando poderia virar outra coisa.
+function frontMatterText(text) {
+  const safe = text.replace(/\s#(?=\s)/g, ' nº').replace(/"/g, "'");
+  return /^[[\-'"]|^-?\d+$/.test(safe) ? `"${safe}"` : safe;
+}
+
 // --- plano: aprovação com hash ---
 
 // O hash do que fica congelado na aprovação: o plano inteiro, menos o Status e a Aprovação

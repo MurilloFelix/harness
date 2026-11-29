@@ -243,3 +243,16 @@ test('card: as rodadas com o resultado, o plano e o pedido ao agente', async () 
   assert.equal(card.detail, 'atendendo pedido do dono');
   assert.equal((await post({ type: 'request', id: 2, text: 'x' })).status, 409, 'card sem branch não tem fatia');
 });
+
+test('ação: anotar uma ideia cria o card em Ideias, com o próximo id', async () => {
+  const sent = await post({ type: 'new-idea', title: 'Atalho #  pra mutar: rápido', text: 'Mutar tudo com uma tecla.', epic: 'audio' });
+  assert.equal(sent.status, 200);
+  assert.equal(sent.body.id, 3);
+  const text = fs.readFileSync(path.join(repo, 'docs/board/cards/3-atalho-pra-mutar-rapido.md'), 'utf8');
+  assert.match(text, /^---\nid: 3\ntitulo: Atalho nº pra mutar: rápido\nepico: audio\ncoluna: ideias\n/);
+  assert.match(text, /## O que entrega\n\nMutar tudo com uma tecla\.\n/);
+  const card = (await json('/api/board?p=0')).body.board.cards.find((entry) => entry.id === 3);
+  assert.deepEqual([card.titulo, card.epico, card.column], ['Atalho nº pra mutar: rápido', 'audio', 'ideias']);
+  assert.equal((await post({ type: 'new-idea', title: '  ' })).status, 409);
+  assert.equal((await post({ type: 'new-idea', title: 'x', epic: 'nao-existe' })).status, 409);
+});
