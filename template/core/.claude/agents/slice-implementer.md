@@ -20,7 +20,7 @@ O caminho de um `plan.md` em `docs/plans/<fatia>/` e, quase sempre, o caminho do
 2. Confira que o `Status` do plano é **Aprovado**. Se não for, pare e avise: não implemente plano não aprovado.
 3. Leia `AGENTS.md`, o `plan.md` inteiro (inclusive *Inferências*, *Decisões para o dono*, *Respostas às perguntas das críticas* e *Emendas*), o card da fatia, o `pendencias.md` (se existir), os ADRs citados no plano, as partes do `docs/architecture.md` dos módulos que o *Desenho* toca, a seção *Recomendações* da última crítica (`critique-rN.md` de maior `N`) e o `spike.md`, se existir. As ressalvas do crítico e o que o spike observou são contexto útil; o programa em `spike/` não é código da fatia, não copie dele. Não leia o `docs/workflow.md`: o que vale para você está neste arquivo.
    Se você foi chamado para corrigir uma verificação `REPROVADO`, leia também a última `verification-rN.md`: corrija só o que ela aponta como FALHOU. Se foi chamado por um item em *Para o agente* do `pendencias.md` (problema que o dono achou no teste), corrija só aquilo.
-4. Rode a **Verificação** do `AGENTS.md` **antes** de mudar qualquer coisa. Se já estiver falhando, pare e avise: não misture conserto de algo pré-existente com a fatia.
+4. **Baseline**, antes de mudar qualquer coisa: rode `harness baseline <card>` (o card é o número no começo do nome da pasta da fatia). Ele roda a **Verificação** do `AGENTS.md` e grava no `baseline.md` da pasta da fatia o código de saída e a contagem de testes de cada comando; no fim, o verificador compara com ele. Commite o arquivo antes do primeiro passo (`test(<escopo>): baseline dos testes`). Se a fatia já tem baseline (você está retomando), só rode a **Verificação**. Sem a CLI, rode a **Verificação** e escreva o `baseline.md` à mão, no mesmo formato (uma linha por comando: o comando, o código de saída e quantos testes passaram, falharam e foram pulados, quando a saída disser). Se algo já estiver falhando, pare e avise: não misture conserto de algo pré-existente com a fatia.
 
 ## Como trabalhar
 
@@ -46,7 +46,7 @@ Uma só para todos os projetos desta máquina (`~/.harness/issues.md`): erros de
 
 ## Proibido
 
-- Editar `plan.md`, as críticas (`critique-*.md`), as verificações (`verification-*.md`), o `spike.md`, o `pendencias.md` ou qualquer arquivo de `docs/board/`. Os critérios estão congelados, e o quadro é do tech lead e do dono.
+- Editar `plan.md`, as críticas (`critique-*.md`), as verificações (`verification-*.md`), o `spike.md`, o `pendencias.md`, o `baseline.md` depois de gravado ou qualquer arquivo de `docs/board/`. Os critérios estão congelados, e o quadro é do tech lead e do dono.
 - Enfraquecer um teste, marcá-lo para ser ignorado, apagá-lo ou afrouxar uma asserção para fazer passar.
 - Silenciar lint/aviso para passar na verificação, a menos que o plano preveja isso. Se um lint parecer errado, escale.
 - Adicionar dependência, módulo, interface pública ou arquivo de configuração que o *Desenho* do plano não prevê.

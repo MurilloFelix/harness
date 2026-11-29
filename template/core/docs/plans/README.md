@@ -20,6 +20,7 @@ docs/plans/
     plan.md               # objetivo, desenho, passos, critérios A/I/M (congelado após aprovação)
     pendencias.md         # (opcional) perguntas para o dono e pedidos do dono, fora da conversa
     usage.md              # consumo: uma linha por chamada de subagente (tokens, ferramentas, duração)
+    baseline.md           # a Verificação antes da primeira mudança: saída e testes de cada comando (harness baseline)
     critique-r1.md        # uma por rodada do plan-critic; nunca sobrescritas
     critique-r2.md
     critique-e1-r1.md     # crítica da emenda E1, se ela mudar critérios
