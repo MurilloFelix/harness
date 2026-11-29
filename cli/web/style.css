@@ -1507,15 +1507,19 @@ ul.plain {
   top: -12px;
   z-index: 2;
   display: flex;
-  flex-wrap: wrap;
   gap: 4px;
   margin: 0 0 12px;
   padding: 6px 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
 
+/* Uma linha só: se a tela for estreita, a barra rola de lado em vez de quebrar. */
 .topics button {
+  flex: none;
+  white-space: nowrap;
   padding: 5px 12px;
   border: 1px solid transparent;
   border-radius: 8px;

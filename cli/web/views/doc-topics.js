@@ -56,9 +56,25 @@ export function docMeta(kind, text) {
   return kind === 'plan' ? meta.filter(([label]) => !PLAN_META_HIDDEN.has(label)) : meta;
 }
 
-// "Observações (fora dos critérios, não afetam o resultado)" vira "Observações" na aba.
-function topicLabel(title) {
-  return title.replace(/\s*\(.*\)\s*$/, '');
+// Os nomes das seções dos modelos ficam curtos na barra, para ela caber numa linha; o nome
+// inteiro aparece ao passar o mouse. O resto perde só o parêntese do fim: "Observações (fora
+// dos critérios, não afetam o resultado)" vira "Observações".
+const SHORT_LABELS = [
+  [/^situacao d(as criticas anteriores|a rodada anterior)/, 'Anteriores'],
+  [/^criterios m que poderiam virar a/, 'M que viram A'],
+  [/^perguntas para o autor/, 'Perguntas'],
+  [/^o que conferi/, 'Conferido'],
+  [/^detalhes das falhas/, 'Falhas'],
+  [/^verificacao padrao/, 'Padrão'],
+];
+
+export function topicLabel(title) {
+  const short = SHORT_LABELS.find(([pattern]) => pattern.test(normalize(title)));
+  return short ? short[1] : title.replace(/\s*\(.*\)\s*$/, '');
+}
+
+function topicOf(key, section, render) {
+  return { key, label: topicLabel(section.title), full: section.title, render };
 }
 
 function normalize(text) {
@@ -78,7 +94,13 @@ function Topics({ topics, initial }) {
     <nav class="topics" role="tablist">
       ${topics.map(
         (topic) => html`
-          <button role="tab" aria-selected=${topic.key === current.key} class=${topic.main ? 'topic-main' : ''} onClick=${() => setChosen(topic.key)}>
+          <button
+            role="tab"
+            aria-selected=${topic.key === current.key}
+            class=${topic.main ? 'topic-main' : ''}
+            title=${topic.full && topic.full !== topic.label ? topic.full : undefined}
+            onClick=${() => setChosen(topic.key)}
+          >
             ${topic.label}${topic.count && html` <span class="topic-count">${topic.count}</span>`}
           </button>
         `,
@@ -95,11 +117,7 @@ export function CritiqueTopics({ text }) {
   if (sections.length === 0) return html`<${MarkdownDoc} text=${text} />`;
   const topics = [
     intro && { key: 'intro', label: 'Resumo', render: () => html`<${MarkdownDoc} text=${intro} />` },
-    ...sections.map((section, index) => ({
-      key: `s${index}`,
-      label: topicLabel(section.title),
-      render: () => html`<${MarkdownDoc} text=${section.body} />`,
-    })),
+    ...sections.map((section, index) => topicOf(`s${index}`, section, () => html`<${MarkdownDoc} text=${section.body} />`)),
   ].filter(Boolean);
   return html`<${Topics} topics=${topics} />`;
 }
@@ -191,7 +209,7 @@ export function VerificationTopics({ text, file, actions, saving, decide, reques
       count: `${done}/${items.length}`,
       render: () => html`<${Checklist} items=${items} file=${file} actions=${actions} saving=${saving} decide=${decide} request=${request} />`,
     },
-    ...others.map((section, index) => ({ key: `s${index}`, label: topicLabel(section.title), render: () => html`<${MarkdownDoc} text=${section.body} />` })),
+    ...others.map((section, index) => topicOf(`s${index}`, section, () => html`<${MarkdownDoc} text=${section.body} />`)),
   ].filter(Boolean);
   return html`<${Topics} topics=${topics} initial=${items.length > 0 ? 'checklist' : undefined} />`;
 }

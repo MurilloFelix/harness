@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addAgentRequest } from '../src/edits.js';
 import { ciSummary, prSummary } from '../src/github.js';
-import { docMeta, parseChecklist, parseDoc } from '../web/views/doc-topics.js';
+import { docMeta, parseChecklist, parseDoc, topicLabel } from '../web/views/doc-topics.js';
 
 test('pedido ao agente: cria o pendencias.md com as duas seções', () => {
   assert.equal(
@@ -147,4 +147,13 @@ test('a abertura do arquivo não vira dado do cabeçalho: os campos do topo, sim
   ]);
   assert.match(intro, /^A revisão 4 trata[\s\S]*\*\*O teste sem token \(A1\):\*\* cabe/);
   assert.deepEqual(sections.map(({ title }) => title), ['Bloqueantes']);
+});
+
+test('nomes curtos dos tópicos, para a barra caber numa linha', () => {
+  assert.deepEqual(
+    ['Situação das críticas anteriores', 'Bloqueantes', 'Recomendações', 'Critérios M que poderiam virar A', 'Perguntas para o autor'].map(topicLabel),
+    ['Anteriores', 'Bloqueantes', 'Recomendações', 'M que viram A', 'Perguntas'],
+  );
+  assert.equal(topicLabel('Observações (fora dos critérios, não afetam o resultado)'), 'Observações');
+  assert.equal(topicLabel('Detalhes das falhas'), 'Falhas');
 });
