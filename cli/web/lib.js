@@ -1,0 +1,107 @@
+import { html } from './vendor/preact-htm.mjs';
+
+export { html };
+
+export async function api(path) {
+  const response = await fetch(path);
+  const body = await response.json();
+  if (!response.ok) throw new Error(body.error ?? response.statusText);
+  return body;
+}
+
+// Grava uma decisão do dono. A página manda o cabeçalho e a origem dela; o servidor recusa
+// qualquer outra coisa.
+export async function act(project, action) {
+  const response = await fetch('/api/action', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-harness': '1' },
+    body: JSON.stringify({ p: project, ...action }),
+  });
+  const body = await response.json();
+  if (!response.ok) throw new Error(body.error);
+  return body;
+}
+
+// --- avisos (toast), um de cada vez ---
+
+const listeners = new Set();
+export function toast(message, bad = false) {
+  for (const listener of listeners) listener({ message, bad, at: Date.now() });
+}
+export function onToast(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+// --- rótulos ---
+
+export const COLUMN_LABELS = {
+  ideias: 'Ideias',
+  backlog: 'Backlog',
+  start: 'Start',
+  bloqueado: 'Bloqueado',
+  agente: 'Com o agente',
+  dono: 'Com você',
+  feito: 'Feito',
+  descartado: 'Descartado',
+};
+
+export const REASONS = {
+  plano: 'aprovar o plano',
+  decisao: 'decidir',
+  emenda: 'aprovar a emenda',
+  teste: 'testar',
+  merge: 'fazer o merge',
+  release: 'release',
+};
+
+export function statusOf(card) {
+  if (card.column === 'dono') return REASONS[card.reason] ?? 'com você';
+  return card.detail ?? COLUMN_LABELS[card.column] ?? card.column;
+}
+
+// Onde a fatia está no caminho plano → crítica → implementação → verificação, para a barra
+// de progresso da lista "Em andamento". É uma indicação, não uma medida.
+export function progressOf(card) {
+  if (card.column === 'feito') return 100;
+  if (card.column === 'dono') return { plano: 35, decisao: 20, emenda: 60, teste: 90, merge: 95, release: 95 }[card.reason] ?? 50;
+  const byStatus = { 'em-critica': 25, aprovado: 40, 'em-implementacao': 60, implementado: 80 };
+  return byStatus[card.planStatus] ?? (card.tipo === 'correcao' ? 50 : 10);
+}
+
+export function fileLabel(name) {
+  if (name === 'plan.md') return 'Plano';
+  if (name === 'pendencias.md') return 'Pendências';
+  if (name === 'spike.md') return 'Spike';
+  let match = /^critique-r(\d+)\.md$/.exec(name);
+  if (match) return `Crítica ${match[1]}`;
+  match = /^critique-(e\d+)-r(\d+)\.md$/.exec(name);
+  if (match) return `Crítica ${match[1].toUpperCase()}.${match[2]}`;
+  match = /^verification-r(\d+)\.md$/.exec(name);
+  if (match) return `Verificação ${match[1]}`;
+  return name;
+}
+
+// --- endereço (#p=0&view=quadro&card=31&file=plan.md) ---
+
+export const VIEWS = ['inicio', 'quadro', 'epicos', 'visao'];
+
+export function readRoute() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const view = VIEWS.includes(params.get('view')) ? params.get('view') : 'inicio';
+  return {
+    project: Number(params.get('p') ?? 0),
+    view,
+    card: params.get('card') ? Number(params.get('card')) : null,
+    file: params.get('file'),
+    epic: params.get('epic'),
+  };
+}
+
+export function writeRoute(route) {
+  const params = new URLSearchParams({ p: route.project, view: route.view });
+  if (route.card) params.set('card', route.card);
+  if (route.card && route.file) params.set('file', route.file);
+  if (route.epic) params.set('epic', route.epic);
+  history.replaceState(null, '', `#${params}`);
+}

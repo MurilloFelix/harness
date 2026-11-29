@@ -6,18 +6,21 @@ import { findCard, loadBoard, locateSlice, openProject } from '../board.js';
 import { checklistItems, EditError, openQuestions, OWNER_COLUMNS, pendingAmendmentIds } from '../edits.js';
 import { readEpics } from '../epics.js';
 import { startOrder } from '../format.js';
+import { watchProject } from './watch.js';
 import { listPullRequests } from '../github.js';
 import { fromBoard } from '../guide.js';
 import { fileVersion, performAction, VISION_FILE } from '../owner-actions.js';
 import { HARNESS_ROOT, readRegistry } from '../install.js';
 
 const STATIC_DIR = fileURLToPath(new URL('../../web/', import.meta.url));
-const STATIC = {
-  '/': ['index.html', 'text/html; charset=utf-8'],
-  '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
-  '/markdown.js': ['markdown.js', 'text/javascript; charset=utf-8'],
-  '/style.css': ['style.css', 'text/css; charset=utf-8'],
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
 };
+const KEEPALIVE_MS = 25_000;
 const PR_CACHE_MS = 30_000;
 const MAX_BODY = 64 * 1024;
 
@@ -25,12 +28,17 @@ const MAX_BODY = 64 * 1024;
 // (POST /api/action), nos mesmos arquivos que ele editaria à mão. Só responde a quem chama
 // por 127.0.0.1 ou localhost (contra DNS rebinding) e só serve arquivos da pasta da fatia.
 export function createServer({ projects, useGitHub = true, pullRequestsFor = cachedPullRequests() }) {
+  const listeners = new Map();
   const server = http.createServer((request, response) => {
     try {
-      handle(request, response, { projects, useGitHub, pullRequestsFor, port: server.address()?.port });
+      handle(request, response, { projects, useGitHub, pullRequestsFor, listeners, port: server.address()?.port });
     } catch (error) {
       send(response, 500, { error: error.message });
     }
+  });
+  server.on('close', () => {
+    for (const entry of listeners.values()) entry.watcher.close();
+    listeners.clear();
   });
   return server;
 }
@@ -46,7 +54,8 @@ function handle(request, response, context) {
   const url = new URL(request.url, 'http://localhost');
   if (request.method === 'POST' && url.pathname === '/api/action') return actionRoute(request, response, context);
   if (request.method !== 'GET') return send(response, 405, { error: 'método não permitido' });
-  if (STATIC[url.pathname]) return sendStatic(response, ...STATIC[url.pathname]);
+  if (url.pathname === '/api/events') return eventsRoute(url.searchParams, request, response, context);
+  if (!url.pathname.startsWith('/api/')) return sendStatic(response, url.pathname);
 
   const routes = {
     '/api/projects': projectsRoute,
@@ -219,9 +228,42 @@ function allowedHost(host, port) {
   return [`127.0.0.1:${port}`, `localhost:${port}`].includes(host ?? '');
 }
 
-function sendStatic(response, file, type) {
+// Os arquivos da página, só de dentro de `web/` e só dos tipos conhecidos.
+function sendStatic(response, pathname) {
+  const file = path.resolve(STATIC_DIR, `.${pathname === '/' ? '/index.html' : pathname}`);
+  const type = TYPES[path.extname(file)];
+  if (!file.startsWith(path.resolve(STATIC_DIR) + path.sep) || !type || !fs.existsSync(file)) {
+    return send(response, 404, { error: 'não encontrado' });
+  }
   response.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' });
-  response.end(fs.readFileSync(path.join(STATIC_DIR, file)));
+  response.end(fs.readFileSync(file));
+}
+
+// Eventos ao vivo (SSE): a página fica sabendo na hora que um arquivo do projeto mudou e só
+// então busca o quadro de novo. Um vigia por projeto, enquanto houver página escutando.
+function eventsRoute(params, request, response, context) {
+  const root = projectOf(params, context);
+  response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
+  response.write(': ok\n\n');
+  const listeners = context.listeners;
+  let entry = listeners.get(root);
+  if (!entry) {
+    entry = { clients: new Set(), watcher: null };
+    entry.watcher = watchProject(root, () => {
+      for (const client of entry.clients) client.write('event: change\ndata: {}\n\n');
+    });
+    listeners.set(root, entry);
+  }
+  entry.clients.add(response);
+  const keepalive = setInterval(() => response.write(': ping\n\n'), KEEPALIVE_MS);
+  request.on('close', () => {
+    clearInterval(keepalive);
+    entry.clients.delete(response);
+    if (entry.clients.size === 0) {
+      entry.watcher.close();
+      listeners.delete(root);
+    }
+  });
 }
 
 function send(response, status, body) {

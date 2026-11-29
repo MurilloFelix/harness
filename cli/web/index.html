@@ -4,42 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Quadro do Harness</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/style.css">
   </head>
   <body>
-    <header class="top">
-      <div class="brand">
-        <span class="mark" aria-hidden="true"></span>
-        <select id="project" aria-label="Projeto"></select>
-      </div>
-      <nav class="tabs" role="tablist">
-        <button role="tab" data-view="board" aria-selected="true">Quadro</button>
-        <button role="tab" data-view="epics" aria-selected="false">Épicos</button>
-        <button role="tab" data-view="vision" aria-selected="false">Visão</button>
-      </nav>
-      <div id="meta" class="meta"></div>
-    </header>
-
-    <main>
-      <section id="now" class="now" aria-live="polite"></section>
-      <section id="board" class="view board"></section>
-      <section id="epics" class="view epics" hidden></section>
-      <section id="vision" class="view vision" hidden></section>
-    </main>
-
-    <aside id="drawer" class="drawer" hidden aria-modal="true" role="dialog">
-      <div class="drawer-head">
-        <div id="drawer-title"></div>
-        <button id="close" class="icon" aria-label="Fechar">✕</button>
-      </div>
-      <section id="actions" class="actions" hidden></section>
-      <nav id="files" class="files"></nav>
-      <div id="path" class="path"></div>
-      <article id="doc" class="doc"></article>
-    </aside>
-    <div id="scrim" class="scrim" hidden></div>
-    <div id="toast" class="toast" role="status" hidden></div>
-
+    <div id="app"></div>
     <script type="module" src="/app.js"></script>
   </body>
 </html>
