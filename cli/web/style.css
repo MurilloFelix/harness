@@ -511,14 +511,11 @@ ul.plain {
   padding-bottom: 8px;
 }
 
+/* Todas as colunas com a mesma largura, cheias ou vazias: o quadro não muda de forma conforme
+   o filtro. Em tela estreita, ele rola de lado. */
 .column {
-  flex: 1 1 230px;
-  min-width: 230px;
-}
-
-.column.empty {
-  flex: 0 0 140px;
-  min-width: 140px;
+  flex: 1 1 0;
+  min-width: 200px;
 }
 
 .column h2 {

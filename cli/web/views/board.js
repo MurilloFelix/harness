@@ -30,6 +30,18 @@ export function Board({ data, project, onOpenCard, onChanged }) {
   // Os dados novos chegam com a coluna gravada: as mudanças otimistas saem.
   useEffect(() => setMoved({}), [data]);
 
+  // Esc fecha a gaveta. Com um card aberto por cima, o Esc é dele; num campo, é do campo.
+  useEffect(() => {
+    if (!drawer) return undefined;
+    const onKey = (event) => {
+      if (event.key !== 'Escape' || document.querySelector('.modal')) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName)) return;
+      setDrawer(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [drawer]);
+
   const typed = parseFilter(filter.text);
   const active = { chips: [...filter.chips, ...typed.chips], words: typed.words };
   const columnOf = (card) => moved[card.id] ?? card.column;
