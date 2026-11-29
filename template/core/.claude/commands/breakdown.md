@@ -9,7 +9,7 @@ O dono disse: $ARGUMENTS
 
 ## Regras
 
-- **Só épico `refinado`.** Rascunho vai antes pelo `/spec`. Épico `quebrado` não se quebra de novo: card novo nele é criado avulso.
+- **Só épico `refinado`.** Rascunho vai antes pelo `/epic`. Épico `quebrado` não se quebra de novo: para mudar os cards dele, use o `/edit-epic`.
 - **Card vertical:** pequeno, entregável sozinho, testado e usado. Nada de "card de backend" e "card de frontend" da mesma coisa.
 - **Todo requisito coberto.** Cada `R` do épico aparece no `cobre` de pelo menos um card.
 - **Dependência só de verdade.** `depende` só quando um card precisa do outro mergeado para começar. Cards que podem andar juntos não dividem arquivos sem necessidade; isso deixa as trilhas em paralelo.

@@ -10,6 +10,7 @@ import { checkPlan } from './plan-check.js';
 import { formatGuide, guide } from './guide.js';
 import { nextRound } from './rounds.js';
 import { formatPrune, prune } from './prune.js';
+import { checkEpicEdit } from './epic-edit.js';
 
 export const USAGE = `Uso: harness <comando> [opções]
 
@@ -24,7 +25,8 @@ Comandos:
   web                            Abre a página do quadro no navegador (só lê; --port, --no-open).
   config                         Mostra a configuração do projeto (harness.yml) e de onde vem cada valor.
   check-plan <card | plan.md>    Confere a forma do plano pelo modelo antes da crítica.
-  check-epic <slug>              Confere a forma do épico (a spec) e, quebrado, se todo requisito tem card.
+  check-epic <slug> [--edit]     Confere a forma do épico (a spec) e, quebrado, se todo requisito tem card. --edit confere uma mudança
+                                 (/edit-epic) contra o último commit: cards em andamento e feitos intocados, feitos citados.
   round <card> <critique|verification> [--amendment E1]
                                  Diz o caminho do próximo arquivo de rodada da fatia.
   approve <card> [--amendment E1] Registra a aprovação do dono: o plano (com a data e o hash) ou uma emenda.
@@ -118,13 +120,19 @@ export function checkEpicCommand(args) {
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
-    options: { ...REPO, json: { type: 'boolean', default: false } },
+    options: { ...REPO, json: { type: 'boolean', default: false }, edit: { type: 'boolean', default: false } },
   });
   const slug = single(positionals, 'check-epic precisa do slug de um épico');
   const project = openProject(values.repo);
   const epic = readEpics(project.root).find((candidate) => candidate.slug === slug);
   if (!epic) throw new Error(`o épico "${slug}" não existe em ${EPICS_DIR}`);
   const result = checkEpic(epic, project.cards);
+  // --edit: as regras de mudar um épico que já tem cards (/edit-epic), contra o último commit.
+  if (values.edit) {
+    const edit = checkEpicEdit(epicEditInput(project, slug));
+    result.errors.push(...edit.errors);
+    result.warnings.push(...edit.warnings);
+  }
   if (values.json) {
     console.log(JSON.stringify({ epic: epic.file, status: epic.status, ...result }, null, 2));
   } else {
@@ -205,4 +213,29 @@ export function pruneCommand(args) {
   const result = prune(values.repo, { dryRun: values['dry-run'] });
   console.log(values.json ? JSON.stringify(result, null, 2) : formatPrune(result));
   return result.results.some((entry) => entry.kept) ? 1 : 0;
+}
+
+// O épico e os cards no último commit da integração e agora, para o check-epic --edit.
+function epicEditInput(project, slug) {
+  const git = project.git;
+  const file = `${EPICS_DIR}/${slug}.md`;
+  const before = git.readFile('HEAD', file);
+  const current = path.join(project.root, file);
+  const after = fs.existsSync(current) ? fs.readFileSync(current, 'utf8') : null;
+  const dir = path.join(project.root, 'docs', 'board', 'cards');
+  const names = new Set([...git.listFiles('HEAD', 'docs/board/cards'), ...(fs.existsSync(dir) ? fs.readdirSync(dir) : [])]);
+  const cards = [...names]
+    .filter((name) => /^\d+-.+\.md$/.test(name))
+    .map((name) => {
+      const id = Number(name.split('-')[0]);
+      const onDisk = path.join(dir, name);
+      const card = project.cards.find((candidate) => candidate.id === id);
+      return {
+        id,
+        before: git.readFile('HEAD', `docs/board/cards/${name}`),
+        after: fs.existsSync(onDisk) ? fs.readFileSync(onDisk, 'utf8') : null,
+        branch: card ? Boolean(locateSlice(project, card).branch) : false,
+      };
+    });
+  return { slug, before, after, cards };
 }

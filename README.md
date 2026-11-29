@@ -26,11 +26,11 @@ cli/                 a CLI `harness` (Node, sem dependências): instala e atuali
 template/
   core/              GENÉRICO: igual em todo projeto. Atualizado com `harness update`.
     .claude/agents/  plan-critic, slice-implementer, plan-verifier
-    .claude/commands/ /next (o que fazer agora), /spec, /breakdown, /vision, /board, /cycle, /adopt e /update-harness
+    .claude/commands/ /next (o que fazer agora), /epic, /breakdown, /edit-epic, /vision, /board, /cycle, /adopt e /update-harness
     docs/guide.md    carregado em toda sessão pelo CLAUDE.md: orientar o dono, próximo passo sempre, tudo pelo chat
     .github/         template de PR
     docs/workflow.md índice curto: princípios, papéis, o quadro em resumo, o que vale sempre, definição de pronto
-    docs/workflow/   um arquivo por assunto: cycle (ciclo do tech lead), owner (o que o dono faz), slice (fatia, spike, trilhas), spec (do pedido aos cards), branches (PR e release)
+    docs/workflow/   um arquivo por assunto: cycle (ciclo do tech lead), owner (o que o dono faz), slice (fatia, spike, trilhas), epic (do pedido aos cards), branches (PR e release)
     docs/board/      README (formato e colunas) + _card.md e _epic.md
     docs/plans/      README + _template.md do plano
     docs/adr/        0000-template.md
@@ -91,7 +91,7 @@ O `npm link` põe o comando `harness` no PATH, apontando para esta pasta: mudou 
 | `harness config` | Mostra a configuração do projeto, cada chave do `harness.yml` com o valor e de onde ele vem (o arquivo, a tabela antiga do `AGENTS.md` ou o padrão), e os avisos: chave desconhecida, valor inválido. |
 | `harness check-plan <card>` | Confere a forma do `plan.md` da fatia pelo [`_template.md`](template/core/docs/plans/_template.md): cabeçalho preenchido, seções obrigatórias, marcadores do modelo esquecidos, critérios A/I/M com id, `Comando:`, `Esperado:` e `Onde:`, inferências com `Base:` e `Se estiver errado:` e o *Onde ler* (arquivo grande sem símbolo, arquivo que não existe). Erro sai com código 1; aviso não bloqueia. Aceita também o caminho de um `plan.md`. Só a forma: o conteúdo é do `plan-critic`. |
 | `harness round <card> critique\|verification` | O caminho do próximo `critique-rN.md` ou `verification-rN.md` da fatia (`--amendment E1` para a crítica de uma emenda), no worktree se houver. Nenhuma rodada é sobrescrita. |
-| `harness check-epic <slug>` | Confere a forma do épico (a spec) pelo [`_epic.md`](template/core/docs/board/_epic.md): status, seções, marcadores do modelo, requisitos com id e inferências com base. No épico `quebrado`, confere a cobertura: todo requisito no `cobre` de algum card, nenhum card cobrindo requisito que não existe. No `rascunho`, o que falta é só aviso. |
+| `harness check-epic <slug>` | Confere a forma do épico (a spec) pelo [`_epic.md`](template/core/docs/board/_epic.md): status, seções, marcadores do modelo, requisitos com id e inferências com base. No épico `quebrado`, confere a cobertura: todo requisito no `cobre` de algum card, nenhum card cobrindo requisito que não existe. No `rascunho`, o que falta é só aviso. Com `--edit`, confere uma mudança feita pelo `/edit-epic` contra o último commit: card em andamento, feito ou descartado intocado, nenhum card apagado, requisito coberto por eles ainda no épico, requisito novo continuando a numeração, todo card feito citado no texto e épico concluído sem mudança. |
 | `harness approve <card> [--amendment E1]` | Registra a aprovação do dono: o plano vira `Aprovado (data)`, com a linha *Aprovação* guardando a data e o hash do que ficou congelado; ou a emenda ganha "aprovado por <owner> (data)". Só aprova plano que passou pelo crítico. É o que o tech lead roda quando você diz "aprovo o plano do 31". |
 | `harness move <card> <coluna>` | Muda a coluna de um card sem branch: `ideias`, `backlog`, `start` (liberar) ou `descartado`. É o "libera o 40" do chat. |
 
@@ -119,7 +119,7 @@ Você não precisa decorar nada. Em qualquer projeto com o Harness, o agente car
 | Comando | Quando usar |
 |---|---|
 | `/next` | não sabe o que fazer agora, voltou depois de um tempo, primeiro contato |
-| `/spec` | começar algo novo, de uma ideia ao projeto inteiro: se o pedido tem mais de um marco, o tech lead propõe a divisão em épicos e qual seguir primeiro; cada épico vira uma spec refinada, com requisitos, riscos e inferências |
+| `/epic` | começar algo novo, de uma ideia ao projeto inteiro: se o pedido tem mais de um marco, o tech lead propõe a divisão em épicos e qual seguir primeiro; cada épico vira uma spec refinada, com requisitos, riscos e inferências |
 | `/breakdown` | quebrar o épico refinado em cards verticais, cobrindo todos os requisitos |
 | `/vision` | ver ou mudar a visão do projeto: para quem, o problema, o que é, o que não é e a ordem dos marcos. Opcional, pensada para projeto que nasce com o Harness |
 | `/board` | ver o quadro |

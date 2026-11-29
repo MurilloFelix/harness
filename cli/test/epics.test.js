@@ -101,7 +101,7 @@ test('no rascunho, o que falta é aviso, não erro', () => {
 test('épico sem status é do formato antigo: só um aviso', () => {
   const result = checkEpic(epic('---\nslug: audio\n---\n# Áudio\n', null), []);
   assert.deepEqual(result.errors, []);
-  assert.match(result.warnings[0], /formato de antes da spec/);
+  assert.match(result.warnings[0], /formato antigo, de antes dos requisitos/);
 });
 
 test('status inválido é erro', () => {
@@ -128,7 +128,8 @@ test('o _epic.md do template, preenchido, passa: as seções do modelo são as q
   const template = fs.readFileSync(fileURLToPath(new URL('../../template/core/docs/board/_epic.md', import.meta.url)), 'utf8');
   const titles = [...template.matchAll(/^## (.+)$/gm)].map((match) => match[1]);
   const valid = [...VALID.matchAll(/^## (.+)$/gm)].map((match) => match[1]);
-  assert.deepEqual(titles, valid);
+  // Mudanças é opcional: só ganha linhas quando o épico muda depois de quebrado (/edit-epic).
+  assert.deepEqual(titles, [...valid, 'Mudanças']);
   const result = checkEpic(epic(template, 'refinado'), []);
   assert.ok(result.errors.some((error) => error.includes('marcador do modelo')), 'o modelo cru tem marcadores');
 });

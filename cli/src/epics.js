@@ -65,7 +65,7 @@ export function checkEpic(epic, cards) {
   const { data } = parseFrontMatter(epic.text);
   if (data.slug && data.slug !== epic.slug) warnings.push(`"slug" (${data.slug}) diferente do nome do arquivo (${epic.slug})`);
   if (epic.status === null) {
-    warnings.push('épico sem "status" (formato de antes da spec): ganha os requisitos e o status antes do /breakdown');
+    warnings.push('épico sem "status" (formato antigo, de antes dos requisitos): ganha os requisitos e o status antes do /breakdown');
     return { errors, warnings };
   }
   if (!EPIC_STATUSES.includes(epic.status)) {

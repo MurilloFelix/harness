@@ -54,7 +54,7 @@ test('adoção: linhas do modelo com <...> que continuam iguais; <id> e <slug> n
   assert.deepEqual(pendingAdoption(dir, templateDir), [{ file: 'AGENTS.md', count: 1 }]);
 });
 
-test('épico em rascunho pede o /spec, e refinado pede o /breakdown, mesmo com o quadro vazio', () => {
+test('épico em rascunho pede o /epic, e refinado pede o /breakdown, mesmo com o quadro vazio', () => {
   const result = fromBoard({
     ...board([]),
     epics: [
@@ -65,14 +65,14 @@ test('épico em rascunho pede o /spec, e refinado pede o /breakdown, mesmo com o
     ],
   });
   assert.deepEqual(result.now, [
-    'Épico "Áudio" em rascunho: rode o /spec audio para refinar (perguntas e inferências).',
+    'Épico "Áudio" em rascunho: rode o /epic audio para refinar (perguntas e inferências).',
     'Épico "Vídeo" refinado: rode o /breakdown video para virar cards.',
   ]);
 });
 
 test('quadro vazio: contar o que quer construir', () => {
   const result = fromBoard(board([]));
-  assert.match(result.now[0], /quadro está vazio: rode o \/spec/);
+  assert.match(result.now[0], /quadro está vazio: rode o \/epic/);
   assert.equal(result.where, 'Harness pronto, quadro vazio.');
 });
 
@@ -137,4 +137,10 @@ test('o update acrescenta o import do guia ao CLAUDE.md que já existe, sem mexe
   applyInstall(plan, { harness: { commit: 'teste' } });
   assert.equal(fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8'), '@AGENTS.md\n\nMinhas notas.\n@docs/guide.md\n');
   assert.equal(planInstall(dir, { templateRoot: TEMPLATE }).actions.find((action) => action.file === 'CLAUDE.md').action, 'igual');
+});
+
+test('guia: épico no formato antigo aparece em Também, apontando o /edit-epic', () => {
+  const board = { cards: [], epics: [{ slug: 'soundpad', titulo: 'Soundpad', status: null }, { slug: 'hub', titulo: 'Hub', status: 'quebrado' }], capacity: { tracks: { used: 0, limit: 1 }, openPlans: { used: 0, limit: 2 } }, warnings: [] };
+  const { also } = fromBoard(board);
+  assert.deepEqual(also, ['Épico(s) no formato antigo (soundpad): quando quiser, o /edit-epic reescreve no formato novo, com requisitos, citando os cards já feitos.']);
 });
