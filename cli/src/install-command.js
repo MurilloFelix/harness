@@ -62,7 +62,7 @@ function run(target, mode, { 'dry-run': dryRun, force, silent = false, workspace
   const quiet = !shared && (silent || Boolean(layout?.silent));
   const repos = repoList ? repoList.split(',').map((name) => name.trim()).filter(Boolean) : undefined;
   console.log(`Harness ${harness.commit} → ${target}${shared ? ' (workspace)' : quiet ? ' (modo silencioso)' : ''}`);
-  const refusal = refuse(target, mode, silent) ?? (workspace ? refuseWorkspace(target, repos) : null);
+  const refusal = refuse(target, mode, { silent, workspace, force }) ?? (workspace ? refuseWorkspace(target, repos) : null);
   if (refusal) {
     console.log(`  ${refusal}`);
     return false;
@@ -120,16 +120,24 @@ export function setup(args) {
   return 0;
 }
 
-function refuse(target, mode, silent) {
+function refuse(target, mode, { silent, workspace, force }) {
   if (!fs.existsSync(target)) return 'Esta pasta não existe.';
   if (path.resolve(target) === path.resolve(HARNESS_ROOT)) return 'Esta é a pasta do próprio Harness: o alvo tem de ser um projeto.';
   const installed = readManifest(target) !== null || fs.existsSync(path.join(target, 'docs', 'workflow.md'));
   if (mode === 'install' && readManifest(target)) return 'O Harness já está instalado aqui. Para trazer a versão nova, use `harness update`.';
   if (mode === 'install' && installed) return 'O Harness já está instalado aqui, no formato antigo. Use `harness update`, que migra para a `.harness/`.';
   if (mode === 'update' && !installed) return 'O Harness não está instalado aqui. Use `harness install`.';
+  if (mode === 'install' && !silent && !workspace && !force && !isGitRepo(target)) return notARepo(target);
   if (silent && !isGitRepo(target)) return 'O modo silencioso esconde o Harness do git do projeto: a pasta precisa ser um repositório git.';
   if (silent && tracksHarness(target)) return 'O git deste projeto já acompanha a `.harness/`: o modo silencioso é para um repositório onde o Harness não pode aparecer.';
   return null;
+}
+
+// Fora de um repositório, só o workspace instala: o modo normal vive no git do projeto.
+function notARepo(target) {
+  const repos = findRepos(target);
+  if (repos.length > 0) return `Esta pasta não é um repositório git, mas tem repositórios dentro (${repos.join(', ')}). Para um quadro que cuide deles, use --workspace; para um só, rode o install dentro dele. Se é isso mesmo, --force.`;
+  return 'Esta pasta não é um repositório git. Rode `git init` antes, ou instale dentro do repositório do projeto. Se é isso mesmo, --force.';
 }
 
 // O workspace fica acima dos repositórios: ele mesmo não pode ser um, e precisa ter algum.

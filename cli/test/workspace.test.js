@@ -73,6 +73,21 @@ test('workspace: recusa uma pasta que é repositório, ou sem repositório dentr
   assert.throws(() => cli('install', empty, '--workspace'), (error) => /Nenhuma subpasta/.test(error.stdout));
 });
 
+test('sem --workspace, o install recusa uma pasta que não é repositório, e aponta o workspace se ela tiver repositórios', (t) => {
+  const empty = tempDir(t, 'harness-ws-');
+  assert.throws(() => cli('install', empty), (error) => error.status === 1 && /não é um repositório git\. Rode `git init`/.test(error.stdout));
+  assert.ok(!fs.existsSync(path.join(empty, '.harness')), 'nada instalado');
+
+  const projects = tempDir(t, 'harness-ws-');
+  fs.mkdirSync(path.join(projects, 'deckify'));
+  gitIn(path.join(projects, 'deckify'))('init', '-q');
+  assert.throws(() => cli('install', projects), (error) => /tem repositórios dentro \(deckify\).*--workspace/.test(error.stdout));
+  assert.ok(!fs.existsSync(path.join(projects, 'CLAUDE.md')), 'nada instalado');
+
+  cli('install', empty, '--force');
+  assert.ok(fs.existsSync(path.join(empty, '.harness/manifest.json')), 'com --force, instala mesmo assim');
+});
+
 test('workspace: o card diz o repositório, e a mesma branch em dois repositórios são duas fatias', (t) => {
   const { root } = workspace(t);
   write(root, '.harness/board/cards/1-cache.md', card(1, 'cache', { coluna: 'start', repo: 'pipeline', branch: 'feature/APP-1-cache' }));
