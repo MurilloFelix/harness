@@ -65,10 +65,14 @@ export function harnessHistory(layout) {
 
 // A pasta da fatia no disco, onde o dono e os agentes escrevem: no modo silencioso, na
 // `.harness/` do checkout principal; senão, no worktree (no formato que a branch dele tiver).
+// Fatia aberta antes da migração, que já trouxe a integração migrada: o worktree tem a
+// `.harness/`, mas o plano continua em `docs/plans/` até alguém movê-lo.
 export function sliceDirOnDisk(layout, worktree, base) {
   if (layout.silent) return path.join(layout.root, layout.plans, base);
   if (!worktree) return null;
-  return path.join(worktree, layoutOf(worktree).plans, base);
+  const current = path.join(worktree, layoutOf(worktree).plans, base);
+  const legacy = path.join(worktree, LEGACY_DIR, 'plans', base);
+  return !fs.existsSync(current) && fs.existsSync(legacy) ? legacy : current;
 }
 
 // O project.md (ou o AGENTS.md antigo) que vale para a fatia: o do worktree, que pode ter

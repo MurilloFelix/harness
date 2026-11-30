@@ -6,6 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { applyInstall, coreDrift, dirtyTouched, planInstall, readManifest } from '../src/install.js';
+import { loadBoard } from '../src/board.js';
 import { layoutOf } from '../src/layout.js';
 
 const BIN = fileURLToPath(new URL('../bin/harness.js', import.meta.url));
@@ -182,6 +183,34 @@ test('formato antigo com manifesto: o core antigo intocado sai e o alterado fica
   assert.equal(actionOf(plan, '.harness/harness.yml'), 'mover');
   assert.ok(!exists(target, 'harness.yml'));
   assert.equal(read(target, '.harness/workflow.md'), 'fluxo v1\n');
+});
+
+test('migração com fatia aberta: depois de trazer a integração, o quadro acha o plano em docs/plans/ até o git mv', (t) => {
+  const template = fakeTemplate(t);
+  const target = tempDir(t, 'harness-target-');
+  const git = gitIn(target);
+  git('init', '-q', '-b', 'dev');
+  write(target, 'harness.yml', 'tracks: 1\n');
+  write(target, 'docs/board/cards/7-aberta.md', '---\nid: 7\ntitulo: Aberta\ntipo: fatia\ncoluna: start\ndepende: []\n---\n');
+  git('add', '.');
+  git('commit', '-q', '-m', 'quadro');
+  const worktree = path.join(target, '.worktrees', '7-aberta');
+  git('worktree', 'add', '-q', '-b', 'slice/7-aberta', worktree);
+  write(worktree, 'docs/plans/7-aberta/plan.md', '- **Status:** Em crítica\n');
+  gitIn(worktree)('add', '.');
+  gitIn(worktree)('commit', '-q', '-m', 'plano');
+
+  install(target, template);
+  git('add', '-A');
+  git('commit', '-q', '-m', 'migra');
+  gitIn(worktree)('merge', '-q', 'dev', '-m', 'traz a integração');
+  assert.equal(layoutOf(worktree).legacy, false, 'o worktree já tem a .harness/');
+  const planStatus = () => loadBoard(target, { useGitHub: false }).cards.find((card) => card.id === 7).planStatus;
+  assert.equal(planStatus(), 'em-critica', 'o plano ainda em docs/plans/ é achado');
+
+  fs.mkdirSync(path.join(worktree, '.harness', 'plans'), { recursive: true });
+  gitIn(worktree)('mv', 'docs/plans/7-aberta', '.harness/plans/7-aberta');
+  assert.equal(planStatus(), 'em-critica', 'e continua achado depois do git mv');
 });
 
 test('sem manifesto, o histórico do git do Harness diz o que saiu do core', (t) => {
