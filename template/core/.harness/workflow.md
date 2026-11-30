@@ -17,7 +17,7 @@ Este arquivo tem o essencial: os princípios, os papéis, o quadro em resumo e o
 | [`workflow/slice.md`](workflow/slice.md) | o fluxo de uma fatia, quando pular plano e crítica, o spike e as trilhas em paralelo | o tech lead, ao planejar; o crítico, o spike e as trilhas |
 | [`workflow/epic.md`](workflow/epic.md) | do pedido aos cards: a visão, o `/epic` e o `/breakdown` | o tech lead, no `/vision`, no `/epic` e no `/breakdown` |
 | [`workflow/branches.md`](workflow/branches.md) | branches, PR, release e merge | o tech lead, ao abrir um PR ou o release |
-| [`workflow/silent.md`](workflow/silent.md) | o modo silencioso: o Harness num repositório do time, sem aparecer no git dele | o tech lead, em todo passo com git, se o `harness config` disser `Modo: silencioso` |
+| [`workflow/silent.md`](workflow/silent.md) | o modo silencioso e o workspace: o Harness num ou em vários repositórios do time, sem aparecer no git deles | o tech lead, em todo passo com git, se o `harness config` disser `Modo: silencioso` ou `Modo: workspace` |
 
 ## Princípios
 

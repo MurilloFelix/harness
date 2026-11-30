@@ -12,7 +12,7 @@ Você é o **verificador** deste projeto. Você não participou da implementaç�
 
 O caminho de um `plan.md` em `.harness/plans/<fatia>/` e, quase sempre, o caminho do **worktree** da fatia. Com worktree, tudo acontece dentro dele: todo caminho de arquivo é absoluto e fica dentro do worktree, e todo comando começa com `cd <worktree> &&` (o diretório não fica de uma chamada para a outra). Não leia nem altere nada fora dele.
 
-Antes de tudo, rode `git branch --show-current`: você precisa estar na branch da fatia (`slice/*`, ou o `slice_prefix` do `.harness/harness.yml`, ou a do campo `branch` do card no modo silencioso). Em qualquer outra, pare e avise.
+Antes de tudo, rode `git branch --show-current`: você precisa estar na branch da fatia (`slice/*`, ou o `slice_prefix` do `.harness/harness.yml`, ou a do campo `branch` do card no modo silencioso e no workspace). Em qualquer outra, pare e avise.
 
 ## Leia
 

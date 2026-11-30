@@ -9,18 +9,22 @@ import { latestByBranch, listPullRequests } from './github.js';
 
 export function planPrune(dir, { pullRequestsFor = listPullRequests } = {}) {
   const project = openProject(dir);
-  const pullRequests = pullRequestsFor(project.root);
-  if (!pullRequests) {
-    throw new Error('sem o gh (ou sem login, ou sem remoto no GitHub) não dá para confirmar o merge: nada foi apagado');
+  // Um repositório por vez: no workspace, cada um tem os seus PRs.
+  const byRepo = new Map();
+  for (const repo of project.repos.filter((entry) => entry.git)) {
+    const pullRequests = pullRequestsFor(repo.dir);
+    if (!pullRequests) {
+      throw new Error(`sem o gh (ou sem login, ou sem remoto no GitHub) não dá para confirmar o merge em ${repo.dir}: nada foi apagado`);
+    }
+    byRepo.set(repo.dir, latestByBranch(pullRequests));
   }
-  const byBranch = latestByBranch(pullRequests);
   const merged = [];
   const closed = [];
   for (const card of project.cards) {
-    const { branch, worktree } = locateSlice(project, card);
+    const { repo, branch, worktree } = locateSlice(project, card);
     if (!branch) continue;
-    const pr = byBranch.get(branch);
-    if (pr?.state === 'MERGED') merged.push({ id: card.id, titulo: card.titulo, branch, worktree, pr: pr.number });
+    const pr = byRepo.get(repo.dir)?.get(branch);
+    if (pr?.state === 'MERGED') merged.push({ id: card.id, titulo: card.titulo, repoDir: repo.dir, branch, worktree, pr: pr.number });
     else if (pr?.state === 'CLOSED') closed.push({ id: card.id, titulo: card.titulo, branch, pr: pr.number, url: pr.url });
   }
   return { root: project.root, merged, closed };
@@ -28,8 +32,8 @@ export function planPrune(dir, { pullRequestsFor = listPullRequests } = {}) {
 
 export function prune(dir, { dryRun = false, pullRequestsFor = listPullRequests } = {}) {
   const plan = planPrune(dir, { pullRequestsFor });
-  const git = (...args) => execFileSync('git', ['-C', plan.root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   const results = plan.merged.map((target) => {
+    const git = (...args) => execFileSync('git', ['-C', target.repoDir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     const steps = [];
     if (target.worktree) {
       if (!fs.existsSync(target.worktree)) {

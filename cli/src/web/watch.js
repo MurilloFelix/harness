@@ -21,11 +21,15 @@ export function watchProject(root, onChange, { debounceMs = 250 } = {}) {
 
   function targets() {
     const layout = layoutOf(root);
-    const list = [path.join(root, layout.base), path.join(root, layout.config), path.join(root, '.git', 'refs'), path.join(root, '.git', 'worktrees')];
-    try {
-      for (const tree of createGit(root).worktreesByBranch().values()) list.push(path.join(tree, layoutOf(tree).base));
-    } catch {
-      // Sem git (ou git quebrado): fica só com o que está no disco.
+    const list = [path.join(root, layout.base), path.join(root, layout.config)];
+    // No workspace, cada repositório da lista; fora dele, o do projeto.
+    for (const repo of layout.workspace ? layout.repos.map((name) => path.join(root, name)) : [root]) {
+      list.push(path.join(repo, '.git', 'refs'), path.join(repo, '.git', 'worktrees'));
+      try {
+        for (const tree of createGit(repo).worktreesByBranch().values()) list.push(path.join(tree, layoutOf(tree).base));
+      } catch {
+        // Sem git (ou git quebrado): fica só com o que está no disco.
+      }
     }
     return new Set(list.map((item) => path.resolve(item)).filter((item) => fs.existsSync(item)));
   }

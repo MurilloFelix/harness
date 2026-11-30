@@ -75,7 +75,22 @@ Para usar o Harness num repositório que é do time, onde ele não pode aparecer
 - **A `.harness/` tem o próprio git**, só nesta máquina e sem remote. O quadro, os planos, as críticas e as verificações são commitados lá. O histórico continua servindo à aprovação por hash e ao `check-epic --edit`.
 - **O quadro é do dono, e o board do time continua sendo o do time.** O card ganha `ticket` (o id no board do time) e `branch` (a branch no padrão do time, por onde o quadro acha a fatia). O plano fica em `.harness/plans/`, no checkout principal; o worktree só tem código. Branches, commits e PRs seguem o padrão do time, que o `/adopt` registra no `.harness/project.md`, sem o id do Harness e sem links para o plano.
 
-As regras do fluxo nesse modo estão no [`workflow/silent.md`](template/core/.harness/workflow/silent.md). O porquê do desenho, e o que ficou para depois (vários repositórios, um hook contra vazamento), está na [nota](notas/2026-11-30-modo-silencioso.md).
+As regras do fluxo nesse modo estão no [`workflow/silent.md`](template/core/.harness/workflow/silent.md). O porquê do desenho, e o que ficou para depois (o card em vários repositórios, um hook contra vazamento), está na [nota](notas/2026-11-30-modo-silencioso.md).
+
+### Workspace: um quadro para vários repositórios
+
+Numa pasta que não é repositório, mas tem os repositórios de uma frente de trabalho dentro: `harness install --workspace` (ou `--repos a,b`, para escolher quais).
+
+```
+CI-CD/                   o workspace
+  .harness/              quadro, épicos, planos, harness.yml com repos: [app-test, ecommerce-remote-pipeline]
+  CLAUDE.md, .claude/    do Harness; a pasta não é repositório, então nada precisa ser escondido
+  .worktrees/<repo>/     os worktrees das fatias, fora dos repositórios
+  app-test/              repositório do time, intocado
+  ecommerce-remote-pipeline/
+```
+
+É o modo silencioso com vários gits: a `.harness/` tem o próprio git, branches e PRs seguem o padrão do time, e o card ganha `repo` (com um repositório só na lista, ele é o padrão). O quadro olha as branches, os worktrees e os PRs de cada repositório, e a CLI acha o workspace mesmo rodando de dentro de um repositório dele. A **Verificação** do `.harness/project.md` tem uma subseção por repositório (`### app-test`). Um card mexe num repositório: trabalho que muda dois vira dois cards.
 
 ## CLI `harness`
 

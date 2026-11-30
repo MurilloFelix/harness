@@ -121,8 +121,8 @@ O modo silencioso já separou a pasta do Harness do repo de código (o `layout.j
 
 ### Em que ordem
 
-1. **Workspace com um repo por card:** a pasta acima, a lista de repos e o card com `repo:` e `branch:`. A maioria dos cards mexe num repo só, e isso já dá os repos limpos. Com um repo só na lista, é uma alternativa ao modo silencioso com exclude.
-2. **Card em vários repos,** só quando aparecer um trabalho que mude, por exemplo, o app e o pipeline juntos.
+1. **Workspace com um repo por card:** a pasta acima, a lista de repos e o card com `repo:` e `branch:`. A maioria dos cards mexe num repo só, e isso já dá os repos limpos. Com um repo só na lista, é uma alternativa ao modo silencioso com exclude. **Feito** (`harness install --workspace`): o trabalho que muda dois repos vira dois cards, ligados por `depende`.
+2. **Card em vários repos,** só quando aparecer um trabalho que mude, por exemplo, o app e o pipeline juntos e que não dê para separar em dois cards.
 
 ## Para depois
 

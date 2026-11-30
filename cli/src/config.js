@@ -20,6 +20,7 @@ const KEYS = {
   first_card_id: { name: 'firstCardId', fallback: 1, kind: 'count' },
   owner: { name: 'owner', fallback: null, kind: 'text' },
   fix_model: { name: 'fixModel', fallback: 'haiku', kind: 'model' },
+  repos: { name: 'repos', fallback: [], kind: 'list' },
 };
 
 export const DEFAULT_PARAMS = Object.fromEntries(Object.values(KEYS).map(({ name, fallback }) => [name, fallback]));
@@ -116,6 +117,9 @@ function invalid(spec, value) {
   if (spec.kind === 'count' && !(Number.isInteger(value) && value >= 1)) return 'precisa ser um número inteiro a partir de 1';
   if (spec.kind === 'text' && (typeof value !== 'string' || value === '')) return 'não pode ficar vazio';
   // Modelo: um nome (haiku, sonnet, opus...) ou vazio, que deixa o do arquivo do agente.
+  if (spec.kind === 'list' && !(value === null || (Array.isArray(value) && value.every((item) => typeof item === 'string' && item)))) {
+    return 'precisa ser uma lista de pastas, como [app, api]';
+  }
   if (spec.kind === 'model' && value !== null && !(typeof value === 'string' && /^[\w.-]+$/.test(value))) return 'precisa ser o nome de um modelo (haiku, sonnet, opus) ou vazio';
   return null;
 }
