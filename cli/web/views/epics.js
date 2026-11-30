@@ -192,7 +192,7 @@ function EpicDoc({ epic, intro, sections, coverage, cards, onOpenCard }) {
       <header class="epic-head">
         <span class=${`badge status-${epic.status ?? 'antigo'}`}>${STATUS_LABELS[epic.status] ?? 'formato antigo'}</span>
         <h2>${epic.titulo}</h2>
-        <code class="epic-path">docs/board/epics/${epic.slug}.md</code>
+        <code class="epic-path">${epic.relativePath ?? `.harness/board/epics/${epic.slug}.md`}</code>
       </header>
       ${intro && html`<div class="doc" dangerouslySetInnerHTML=${{ __html: renderMarkdown(intro) }}></div>`}
       ${sections.map(

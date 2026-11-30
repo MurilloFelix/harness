@@ -5,7 +5,8 @@ import { findCard, loadBoard, locateSlice, openProject } from './board.js';
 import { formatBoard, startOrder } from './format.js';
 import { CONFIG_FILE, configKeys } from './config.js';
 import { createGit } from './git.js';
-import { checkEpic, EPICS_DIR, readEpics } from './epics.js';
+import { checkEpic, readEpics } from './epics.js';
+import { harnessHistory } from './layout.js';
 import { checkPlan } from './plan-check.js';
 import { formatGuide, guide } from './guide.js';
 import { nextRound } from './rounds.js';
@@ -33,7 +34,7 @@ Comandos:
   move <card> <coluna>           Muda a coluna de um card sem branch (ideias, backlog, start, descartado).
   prune [--dry-run]              Apaga o worktree e a branch (local e remota) dos cards com PR mergeado, depois de o gh confirmar.
   prompt [nome] [texto]          O texto de um comando ou agente do Harness, para usar fora do Claude Code (Codex, Cursor, sessão nova).
-  baseline <card>                Roda a Verificação do AGENTS.md no worktree antes da primeira mudança e grava o baseline.md.
+  baseline <card>                Roda a Verificação do .harness/project.md no worktree antes da primeira mudança e grava o baseline.md.
   regression <card>              Roda a Verificação de novo e compara com o baseline: acusa só o que piorou.
   issues [search <termos>]       A memória de erros de todos os projetos (~/.harness/issues.md): o índice ou as entradas que batem.
   issues add "Título" --signature "..." --cause "..." --solution "..." [--tags a,b]
@@ -78,21 +79,22 @@ export function next(args) {
 
 export function config(args) {
   const { values } = parseArgs({ args, options: { ...REPO, json: { type: 'boolean', default: false } } });
-  const { root, config: loaded } = openProject(values.repo);
+  const { root, layout, config: loaded } = openProject(values.repo);
+  const mode = layout.legacy ? 'normal, formato antigo (docs/): rode harness update para migrar' : layout.silent ? 'silencioso' : 'normal';
   if (values.json) {
-    console.log(JSON.stringify(loaded, null, 2));
+    console.log(JSON.stringify({ ...loaded, mode: layout.silent ? 'silent' : 'normal', legacy: layout.legacy }, null, 2));
     return 0;
   }
   const rows = configKeys().map(({ key, name }) => {
     const value = loaded.params[name] ?? '(vazio)';
     return `  ${key.padEnd(20)} ${String(value).padEnd(14)} ${loaded.sources[name]}`;
   });
-  const lines = [`Configuração de ${root}`, '', `  ${'chave'.padEnd(20)} ${'valor'.padEnd(14)} de onde vem`, ...rows];
+  const lines = [`Configuração de ${root}`, `Modo: ${mode}`, '', `  ${'chave'.padEnd(20)} ${'valor'.padEnd(14)} de onde vem`, ...rows];
   if (loaded.warnings.length > 0) lines.push('', 'Avisos', ...loaded.warnings.map((warning) => `  - ${warning}`));
-  const file = path.join(root, CONFIG_FILE);
+  const file = path.join(root, layout.config);
   const hint = fs.existsSync(file)
     ? `Para mudar, edite ${file}.`
-    : `Para mudar, crie ${file} a partir do template/project/harness.yml do Harness.`;
+    : `Para mudar, crie ${file} a partir do template/project/.harness/harness.yml do Harness.`;
   lines.push('', hint);
   console.log(lines.join('\n'));
   return 0;
@@ -125,7 +127,7 @@ export function checkEpicCommand(args) {
   const slug = single(positionals, 'check-epic precisa do slug de um épico');
   const project = openProject(values.repo);
   const epic = readEpics(project.root).find((candidate) => candidate.slug === slug);
-  if (!epic) throw new Error(`o épico "${slug}" não existe em ${EPICS_DIR}`);
+  if (!epic) throw new Error(`o épico "${slug}" não existe em ${project.layout.epics}`);
   const result = checkEpic(epic, project.cards);
   // --edit: as regras de mudar um épico que já tem cards (/edit-epic), contra o último commit.
   if (values.edit) {
@@ -215,15 +217,17 @@ export function pruneCommand(args) {
   return result.results.some((entry) => entry.kept) ? 1 : 0;
 }
 
-// O épico e os cards no último commit da integração e agora, para o check-epic --edit.
+// O épico e os cards no último commit da integração (ou, no modo silencioso, da `.harness/`) e
+// agora, para o check-epic --edit.
 function epicEditInput(project, slug) {
-  const git = project.git;
-  const file = `${EPICS_DIR}/${slug}.md`;
-  const before = git.readFile('HEAD', file);
+  const history = harnessHistory(project.layout);
+  const file = `${project.layout.epics}/${slug}.md`;
+  const before = history.readFile(file);
   const current = path.join(project.root, file);
   const after = fs.existsSync(current) ? fs.readFileSync(current, 'utf8') : null;
-  const dir = path.join(project.root, 'docs', 'board', 'cards');
-  const names = new Set([...git.listFiles('HEAD', 'docs/board/cards'), ...(fs.existsSync(dir) ? fs.readdirSync(dir) : [])]);
+  const cardsDir = project.layout.cards;
+  const dir = path.join(project.root, cardsDir);
+  const names = new Set([...history.listFiles(cardsDir), ...(fs.existsSync(dir) ? fs.readdirSync(dir) : [])]);
   const cards = [...names]
     .filter((name) => /^\d+-.+\.md$/.test(name))
     .map((name) => {
@@ -232,7 +236,7 @@ function epicEditInput(project, slug) {
       const card = project.cards.find((candidate) => candidate.id === id);
       return {
         id,
-        before: git.readFile('HEAD', `docs/board/cards/${name}`),
+        before: history.readFile(`${cardsDir}/${name}`),
         after: fs.existsSync(onDisk) ? fs.readFileSync(onDisk, 'utf8') : null,
         branch: card ? Boolean(locateSlice(project, card).branch) : false,
       };

@@ -10,7 +10,8 @@ import { startOrder } from '../format.js';
 import { watchProject } from './watch.js';
 import { listPullRequests } from '../github.js';
 import { fromBoard } from '../guide.js';
-import { fileVersion, performAction, VISION_FILE } from '../owner-actions.js';
+import { fileVersion, performAction } from '../owner-actions.js';
+import { layoutOf } from '../layout.js';
 import { HARNESS_ROOT, readRegistry } from '../install.js';
 
 const STATIC_DIR = fileURLToPath(new URL('../../web/', import.meta.url));
@@ -85,10 +86,11 @@ class HttpError extends Error {
 // A visão do projeto, se houver, e o modelo para criar uma (o do projeto, ou o do Harness).
 function visionRoute(params, context) {
   const root = projectOf(params, context);
-  const file = path.join(root, VISION_FILE);
+  const layout = layoutOf(root);
+  const file = path.join(root, layout.vision);
   const exists = fs.existsSync(file);
   const text = exists ? fs.readFileSync(file, 'utf8') : null;
-  const templateFile = [path.join(root, 'docs', '_vision.md'), path.join(HARNESS_ROOT, 'template', 'core', 'docs', '_vision.md')].find((candidate) =>
+  const templateFile = [path.join(root, layout.visionTemplate), path.join(HARNESS_ROOT, 'template', 'core', '.harness', '_vision.md')].find((candidate) =>
     fs.existsSync(candidate),
   );
   const template = templateFile
@@ -226,7 +228,7 @@ function fileRoute(params, context) {
 function epicRoute(params, context) {
   const epic = readEpics(projectOf(params, context)).find((candidate) => candidate.slug === params.get('slug'));
   if (!epic) return new HttpError(404, 'épico não encontrado');
-  return { slug: epic.slug, status: epic.status, path: epic.file, text: epic.text };
+  return { slug: epic.slug, status: epic.status, path: epic.file, relativePath: epic.relativePath, text: epic.text };
 }
 
 // Para cada épico, que card cobre cada requisito.

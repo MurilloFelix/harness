@@ -1,11 +1,11 @@
 # Quadro
 
-<!-- Arquivo do Harness (genérico). Não edite aqui: mude no Harness e atualize com `harness update`. O que é do projeto fica no AGENTS.md. -->
+<!-- Arquivo do Harness (genérico). Não edite aqui: mude no Harness e atualize com `harness update`. O que é do projeto fica no project.md. -->
 
-O trabalho do projeto é um quadro de **cards** agrupados em **épicos**. Não há fases nem uma ordem global: o que bloqueia é o `depende` de cada card. Como o quadro anda está em [`docs/workflow.md`](../workflow.md#quadro); aqui está o formato dos arquivos e como cada coluna é calculada.
+O trabalho do projeto é um quadro de **cards** agrupados em **épicos**. Não há fases nem uma ordem global: o que bloqueia é o `depende` de cada card. Como o quadro anda está em [`.harness/workflow.md`](../workflow.md#quadro); aqui está o formato dos arquivos e como cada coluna é calculada.
 
 ```
-docs/board/
+.harness/board/
   README.md          este arquivo
   _card.md           modelo de card
   _epic.md           modelo de épico
@@ -59,7 +59,7 @@ O `status` diz onde o épico está, do pedido aos cards:
 
 ### Com branch: de quem é a vez
 
-Para card `fatia`. A primeira linha que vale decide. "Branch" é `slice/<id>-<slug>` (o prefixo é o `slice_prefix` do `harness.yml`); os arquivos citados ficam em `docs/plans/<id>-<slug>/`.
+Para card `fatia`. A primeira linha que vale decide. "Branch" é `slice/<id>-<slug>` (o prefixo é o `slice_prefix` do `harness.yml`); os arquivos citados ficam em `.harness/plans/<id>-<slug>/`.
 
 | # | Condição | Coluna |
 |---|---|---|
@@ -74,7 +74,7 @@ Para card `fatia`. A primeira linha que vale decide. "Branch" é `slice/<id>-<sl
 | 9 | Última `critique-rN.md` `APROVADO` ou `APROVADO COM RESSALVAS`, plano ainda não aprovado | Com você: **plano** |
 | 10 | Qualquer outro caso (rascunho, crítica pedindo revisão) | Com o agente (planejando) |
 
-Card `correcao` não tem plano: a branch é `fix/<id>-<slug>`, e valem as linhas 1 a 4 (o `pendencias.md` fica na mesma pasta `docs/plans/<id>-<slug>/`, se for preciso); depois, **Com você: merge** com o PR aberto, e **Com o agente** no resto.
+Card `correcao` não tem plano: a branch é `fix/<id>-<slug>`, e valem as linhas 1 a 4 (o `pendencias.md` fica na mesma pasta `.harness/plans/<id>-<slug>/`, se for preciso); depois, **Com você: merge** com o PR aberto, e **Com o agente** no resto.
 
 Card `release` não tem branch própria: está **Com você: release** enquanto o PR da integração para a estável (título com `[<id>]`) estiver aberto, **Com o agente** em Start sem esse PR, e vira Feito quando o PR é mergeado.
 
@@ -83,4 +83,4 @@ Card `release` não tem branch própria: está **Com você: release** enquanto o
 1. **Card com branch só é editado na branch.** Mexer nele também na integração dá conflito no merge.
 2. **O card vira Feito pelo próprio PR.** Antes de abrir o PR, o tech lead muda `coluna: feito` no card, dentro da branch. Com o squash, a integração recebe o card já feito.
 3. **Card novo só nasce na integração** (ver `id`). Trabalho descoberto no meio de uma fatia vira card novo na integração, nunca na branch, e entra em Ideias.
-4. **Commit direto na integração só para o quadro:** arquivos de `docs/board/` e a visão (`docs/vision.md`), com `chore(quadro): ...`, pelo dono ou pelo tech lead, seguido de push. Código e todo o resto continuam só por PR.
+4. **Commit direto na integração só para o quadro:** arquivos de `.harness/board/` e a visão (`.harness/vision.md`), com `chore(quadro): ...`, pelo dono ou pelo tech lead, seguido de push. Código e todo o resto continuam só por PR.

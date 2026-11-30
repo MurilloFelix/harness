@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { headingLines, linesOutsideFences, normalize, topLevelItems } from './markdown.js';
 
-// As edições que são do dono (docs/workflow/owner.md, "O que o dono faz"), como transformações de
+// As edições que são do dono (.harness/workflow/owner.md, "O que o dono faz"), como transformações de
 // texto puras: recebem o arquivo e devolvem o arquivo novo, ou lançam um erro que explica por
 // que não dá. Quem grava é a CLI (`harness approve`, `harness move`) ou a página do quadro.
 
@@ -37,7 +37,7 @@ export function slugify(text) {
   return slug || 'ideia';
 }
 
-// O card no formato do modelo (docs/board/_card.md), em Ideias. O que o dono escreveu vai em
+// O card no formato do modelo (.harness/board/_card.md), em Ideias. O que o dono escreveu vai em
 // "O que entrega"; o resto o tech lead completa quando o dono pedir para refinar.
 export function ideaCard({ id, title, epic = null, text = '', date }) {
   const titulo = String(title ?? '').replace(/\s+/g, ' ').trim();

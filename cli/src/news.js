@@ -69,14 +69,16 @@ export function formatNews(news, { since = null, limit = 30 } = {}) {
 export function updateHints(actions) {
   const hints = [];
   const changed = (item) => ['criar', 'atualizar', 'remover', 'acrescentar'].includes(item.action);
-  const session = actions.some((item) => changed(item) && (/^\.claude\//.test(item.file) || item.file === 'docs/guide.md' || item.file === 'CLAUDE.md'));
+  const session = actions.some(
+    (item) => (changed(item) || item.action === 'mover') && (/^\.claude\//.test(item.file) || /(^|\/)guide\.md$/.test(item.file) || /^CLAUDE(\.local)?\.md$/.test(item.file) || item.file.endsWith('project.md')),
+  );
   if (session) hints.push('Abra uma sessão nova do agente neste projeto: o guia, os comandos e os agentes só são lidos quando a sessão começa.');
-  const config = actions.find((item) => item.file === 'harness.yml' && item.action === 'acrescentar');
+  const config = actions.find((item) => /(^|\/)harness\.yml$/.test(item.file) && item.action === 'acrescentar');
   if (config) {
     const keys = /chaves novas: (.*)$/.exec(config.note ?? '')?.[1] ?? '';
     hints.push(`O harness.yml ganhou chaves novas${keys ? ` (${keys})` : ''}, com o valor padrão: confira com \`harness config\` e mude se quiser.`);
   }
   const kept = actions.filter((item) => item.layer === 'core' && item.action === 'manter').map((item) => item.file);
-  if (kept.length > 0) hints.push(`Ficaram como estão, por terem mudança feita aqui: ${kept.join(', ')}. A mudança vai para o Harness (todos os projetos) ou para o AGENTS.md (só este).`);
+  if (kept.length > 0) hints.push(`Ficaram como estão, por terem mudança feita aqui: ${kept.join(', ')}. A mudança vai para o Harness (todos os projetos) ou para o .harness/project.md (só este).`);
   return hints;
 }

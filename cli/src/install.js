@@ -4,12 +4,20 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CONFIG_FILE, configKeys, loadConfig } from './config.js';
+import { configKeys, loadConfig } from './config.js';
 import { parseFlatYaml } from './frontmatter.js';
+import { HARNESS_DIR, LEGACY_DIR, layoutOf } from './layout.js';
 
 export const HARNESS_ROOT = path.normalize(fileURLToPath(new URL('../../', import.meta.url)));
 export const MANIFEST = '.harness/manifest.json';
+const CONFIG_FILE = `${HARNESS_DIR}/harness.yml`;
 const CLAUDE_FILE = 'CLAUDE.md';
+const CLAUDE_LOCAL_FILE = 'CLAUDE.local.md';
+const SETTINGS_FILE = '.claude/settings.json';
+const SETTINGS_LOCAL_FILE = '.claude/settings.local.json';
+const AGENTS_FILE = 'AGENTS.md';
+// Imports do CLAUDE.md de antes da `.harness/` e o que entra no lugar de cada um.
+const LEGACY_IMPORTS = { '@AGENTS.md': '@.harness/project.md', '@docs/guide.md': '@.harness/guide.md' };
 
 // Instala ou atualiza o Harness num projeto.
 //
@@ -19,20 +27,35 @@ const CLAUDE_FILE = 'CLAUDE.md';
 //   projeto, se não foi alterado.
 // - project: do projeto. Só é criado quando falta; nunca é sobrescrito. O harness.yml só
 //   ganha as chaves novas, e num projeto antigo nasce dos valores da tabela do AGENTS.md.
-export function planInstall(target, { force = false, templateRoot = path.join(HARNESS_ROOT, 'template') } = {}) {
+// - Projeto no formato antigo (`docs/`, harness.yml e AGENTS.md na raiz): os arquivos do
+//   projeto são movidos para a `.harness/` (o AGENTS.md vira o `.harness/project.md`).
+// - Modo silencioso (`silent`, ou um projeto cuja `.harness/` tem git próprio): nada do Harness
+//   entra no git do projeto. Só instala a `.harness/` e o `.claude/`; os imports vão para o
+//   CLAUDE.local.md, a configuração para o settings.local.json, e o `.git/info/exclude` esconde
+//   tudo. Arquivo que o git do projeto acompanha nunca é mexido.
+export function planInstall(target, { force = false, silent, templateRoot = path.join(HARNESS_ROOT, 'template') } = {}) {
   const manifest = readManifest(target);
+  const layout = layoutOf(target);
+  const quiet = silent ?? layout.silent;
   const coreDir = path.join(templateRoot, 'core');
   const projectDir = path.join(templateRoot, 'project');
+  const coreFiles = listFiles(coreDir).filter((file) => !quiet || isSilentFile(file));
+  const tracked = quiet ? trackedFiles(target) : new Set();
   const actions = [];
   const nextFiles = {};
 
-  for (const file of listFiles(coreDir)) {
+  const moves = layout.legacy ? legacyMoves(target, coreFiles, manifest) : [];
+  actions.push(...moves);
+  const view = diskView(target, moves);
+
+  for (const file of coreFiles) {
     const source = path.join(coreDir, file);
     const sourceHash = hashFile(source);
-    const local = hashOrNull(path.join(target, file));
+    const local = hashOrNull(view(file));
     const installed = manifest?.files[file];
     let action;
-    if (local === null) action = { action: 'criar' };
+    if (tracked.has(file)) action = { action: 'manter', note: 'o git do projeto acompanha este arquivo: o modo silencioso não mexe nele' };
+    else if (local === null) action = { action: 'criar' };
     else if (local === sourceHash) action = { action: 'igual' };
     else if (!manifest || local === installed) action = { action: 'atualizar', note: manifest ? null : 'sem manifesto: confira o diff' };
     else if (force) action = { action: 'atualizar', note: 'sobrescreve a edição feita no projeto' };
@@ -59,22 +82,43 @@ export function planInstall(target, { force = false, templateRoot = path.join(HA
 
   for (const file of listFiles(projectDir)) {
     if (file === CONFIG_FILE || file === CLAUDE_FILE) continue;
+    const silentFile = quiet ? SILENT_PROJECT_FILES[file] : file;
+    if (silentFile === null) continue;
+    const dest = silentFile ?? file;
+    // O que a migração traz do formato antigo já é o arquivo do projeto: o modelo não entra.
+    if (moves.some((item) => item.action === 'mover' && item.file === dest)) continue;
     const source = path.join(projectDir, file);
-    const local = hashOrNull(path.join(target, file));
-    const action = local === null ? 'criar' : local === hashFile(source) ? 'igual' : 'manter';
-    actions.push({ layer: 'project', file, source, action });
+    const local = hashOrNull(view(dest));
+    let action = local === null ? 'criar' : local === hashFile(source) ? 'igual' : 'manter';
+    const note = tracked.has(dest) ? 'o git do projeto acompanha este arquivo: o modo silencioso não mexe nele' : undefined;
+    if (note) action = 'manter';
+    actions.push({ layer: 'project', file: dest, source, action, ...(note ? { note } : {}) });
   }
-  actions.push(configAction(target, path.join(projectDir, CONFIG_FILE)));
-  const imports = importsAction(target, path.join(projectDir, CLAUDE_FILE));
+  actions.push(configAction(target, path.join(projectDir, CONFIG_FILE), view));
+  const imports = importsAction(target, path.join(projectDir, CLAUDE_FILE), quiet ? CLAUDE_LOCAL_FILE : CLAUDE_FILE);
   if (imports) actions.push(imports);
-  actions.push(gitignoreAction(target));
+  actions.push(quiet ? excludeAction(target, actions) : gitignoreAction(target));
 
-  return { target, manifest, actions, files: nextFiles };
+  return { target, manifest, silent: quiet, actions, files: nextFiles };
 }
 
+// No modo silencioso só entram a `.harness/` e os comandos e agentes do `.claude/`: o PR
+// template e o resto do core são do repositório, que é do time.
+function isSilentFile(file) {
+  return file.startsWith(`${HARNESS_DIR}/`) || file.startsWith('.claude/');
+}
+
+// Arquivos do projeto no modo silencioso: o que muda de nome, e o que não entra (null).
+const SILENT_PROJECT_FILES = { [AGENTS_FILE]: null, [SETTINGS_FILE]: SETTINGS_LOCAL_FILE };
+
 export function applyInstall(plan, { harness = harnessVersion() } = {}) {
-  for (const item of plan.actions) {
+  for (const item of plan.actions.filter((entry) => entry.action === 'mover')) {
     const dest = path.join(plan.target, item.file);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.renameSync(path.join(plan.target, item.from), dest);
+  }
+  for (const item of plan.actions) {
+    const dest = item.dest ?? path.join(plan.target, item.file);
     if (item.action === 'criar' || item.action === 'atualizar' || item.action === 'acrescentar') {
       fs.mkdirSync(path.dirname(dest), { recursive: true });
       if (item.content !== undefined) fs.writeFileSync(dest, item.content);
@@ -83,21 +127,50 @@ export function applyInstall(plan, { harness = harnessVersion() } = {}) {
       fs.rmSync(dest);
     }
   }
+  if (plan.actions.some((item) => item.action === 'mover' || item.action === 'remover')) removeEmptyDirs(path.join(plan.target, LEGACY_DIR));
   const manifest = { harness: harness.commit, updated_at: new Date().toISOString().slice(0, 10), files: sorted(plan.files) };
   fs.mkdirSync(path.join(plan.target, path.dirname(MANIFEST)), { recursive: true });
   fs.writeFileSync(path.join(plan.target, MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
+  if (plan.silent) return initHarnessRepo(plan.target);
+  return null;
+}
+
+// No modo silencioso a `.harness/` tem o próprio git, privado e sem remote: o histórico serve
+// à aprovação por hash, ao check-epic e à verificação, como no git do projeto. A instalação
+// faz o primeiro commit; as atualizações ficam para o tech lead commitar.
+function initHarnessRepo(target) {
+  const dir = path.join(target, HARNESS_DIR);
+  if (fs.existsSync(path.join(dir, '.git'))) return null;
+  const git = (args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  git(['init', '-q']);
+  git(['add', '-A']);
+  try {
+    git(['commit', '-q', '-m', 'chore: Harness instalado (modo silencioso)']);
+    return 'repositório próprio criado em .harness/, com o primeiro commit';
+  } catch {
+    return 'repositório próprio criado em .harness/, sem commit (configure o user.name e o user.email do git e commite lá)';
+  }
 }
 
 // Arquivos que a instalação vai mexer e que têm mudança sem commit no projeto: mexer neles
 // misturaria o trabalho do dono com a atualização.
 export function dirtyTouched(plan) {
-  const touched = plan.actions.filter((item) => !['igual', 'manter'].includes(item.action)).map((item) => item.file);
+  const touched = plan.actions
+    .filter((item) => !['igual', 'manter'].includes(item.action) && !item.dest)
+    .flatMap((item) => (item.from ? [item.from, item.file] : [item.file]));
   if (touched.length === 0 || !isGitRepo(plan.target)) return [];
-  const output = execFileSync('git', ['-C', plan.target, 'status', '--porcelain', '--', ...touched], { encoding: 'utf8' });
+  // Sem os caminhos na linha de comando: uma migração mexe em centenas de arquivos, e o Windows
+  // limita o tamanho dela.
+  const wanted = new Set(touched);
+  const output = execFileSync('git', ['-C', plan.target, 'status', '--porcelain', '-z', '--no-renames', '--untracked-files=all'], {
+    encoding: 'utf8',
+    maxBuffer: 256 * 1024 * 1024,
+  });
   return output
-    .split(/\r?\n/)
+    .split('\0')
     .filter(Boolean)
-    .map((line) => line.slice(3).replace(/^"|"$/g, ''));
+    .map((entry) => entry.slice(3))
+    .filter((file) => wanted.has(file));
 }
 
 // Arquivos do core que o projeto tem diferentes do Harness atual (desatualizados ou faltando).
@@ -146,12 +219,62 @@ export function register(target) {
   fs.writeFileSync(registryFile(), `${JSON.stringify(projects, null, 2)}\n`);
 }
 
-// --- harness.yml e .gitignore ---
+// --- migração do formato antigo ---
 
-function configAction(target, templateFile) {
-  const dest = path.join(target, CONFIG_FILE);
+// Os arquivos do projeto que saem de `docs/` e da raiz para a `.harness/`. Os do core não
+// mudam de lugar: os novos são criados e os antigos saem como qualquer arquivo que deixou o
+// Harness. Destino que já existe fica como está, com aviso.
+function legacyMoves(target, coreFiles, manifest) {
+  const legacyCore = new Set([
+    ...Object.keys(manifest?.files ?? {}),
+    ...coreFiles.filter((file) => file.startsWith(`${HARNESS_DIR}/`)).map((file) => `${LEGACY_DIR}/${file.slice(HARNESS_DIR.length + 1)}`),
+  ]);
+  const pairs = [
+    ['harness.yml', CONFIG_FILE],
+    [AGENTS_FILE, `${HARNESS_DIR}/project.md`],
+    [`${LEGACY_DIR}/architecture.md`, `${HARNESS_DIR}/architecture.md`],
+    [`${LEGACY_DIR}/vision.md`, `${HARNESS_DIR}/vision.md`],
+  ];
+  for (const folder of ['board', 'plans', 'adr']) {
+    const dir = path.join(target, LEGACY_DIR, folder);
+    if (!fs.existsSync(dir)) continue;
+    for (const file of listFiles(dir)) pairs.push([`${LEGACY_DIR}/${folder}/${file}`, `${HARNESS_DIR}/${folder}/${file}`]);
+  }
+  return pairs
+    .filter(([from]) => !legacyCore.has(from) && fs.existsSync(path.join(target, from)))
+    .map(([from, to]) =>
+      fs.existsSync(path.join(target, to))
+        ? { layer: 'project', file: from, action: 'manter', note: `já existe ${to}: junte os dois à mão` }
+        : { layer: 'project', file: to, from, action: 'mover', note: `de ${from}` },
+    );
+}
+
+// Onde está, antes de aplicar, o conteúdo que vai ficar em cada caminho: o que vai ser movido
+// para lá vem da origem, e a origem de uma mudança passa a não existir.
+function diskView(target, moves) {
+  const into = new Map(moves.filter((item) => item.action === 'mover').map((item) => [item.file, item.from]));
+  const out = new Set(into.values());
+  return (file) => {
+    if (into.has(file)) return path.join(target, into.get(file));
+    if (out.has(file)) return null;
+    return path.join(target, file);
+  };
+}
+
+function removeEmptyDirs(dir) {
+  if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) return;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) removeEmptyDirs(path.join(dir, entry.name));
+  }
+  if (fs.readdirSync(dir).length === 0) fs.rmdirSync(dir);
+}
+
+// --- harness.yml, CLAUDE.md, .gitignore e exclude ---
+
+function configAction(target, templateFile, view) {
+  const dest = view(CONFIG_FILE);
   const template = fs.readFileSync(templateFile, 'utf8');
-  if (!fs.existsSync(dest)) {
+  if (dest === null || !fs.existsSync(dest)) {
     const legacy = fs.existsSync(path.join(target, 'AGENTS.md')) ? loadConfig(target) : null;
     const migrated = configKeys().filter(({ name }) => legacy?.sources[name] === 'AGENTS.md');
     const firstId = lowestCardId(target);
@@ -163,7 +286,7 @@ function configAction(target, templateFile) {
       file: CONFIG_FILE,
       action: 'criar',
       content,
-      note: 'com os valores da tabela Parâmetros do fluxo do AGENTS.md; apague a tabela de lá',
+      note: 'com os valores da tabela Parâmetros do fluxo do AGENTS.md; apague a tabela do .harness/project.md',
     };
   }
   const current = fs.readFileSync(dest, 'utf8');
@@ -196,28 +319,43 @@ function setValue(yaml, key, value) {
 }
 
 // O CLAUDE.md é do projeto, mas precisa importar o que o Harness carrega em toda sessão (o
-// guia): as linhas `@...` do modelo que faltarem são acrescentadas no fim, e nada mais muda.
-function importsAction(target, templateFile) {
+// guia): as linhas `@...` do modelo que faltarem são acrescentadas no fim, e os imports do
+// formato antigo saem. No modo silencioso o arquivo é o CLAUDE.local.md, que o Claude Code
+// carrega junto com o CLAUDE.md do repositório, e que o exclude esconde.
+function importsAction(target, templateFile, file) {
   if (!fs.existsSync(templateFile)) return null;
   const template = fs.readFileSync(templateFile, 'utf8');
-  const dest = path.join(target, CLAUDE_FILE);
-  if (!fs.existsSync(dest)) return { layer: 'project', file: CLAUDE_FILE, action: 'criar', content: template };
+  const dest = path.join(target, file);
+  if (!fs.existsSync(dest)) return { layer: 'project', file, action: 'criar', content: template };
   const current = fs.readFileSync(dest, 'utf8');
   const lines = new Set(current.split(/\r?\n/).map((line) => line.trim()));
   const missing = template.split(/\r?\n/).filter((line) => line.startsWith('@') && !lines.has(line.trim()));
-  if (missing.length === 0) return { layer: 'project', file: CLAUDE_FILE, action: 'igual' };
+  if (missing.length === 0) return { layer: 'project', file, action: 'igual' };
+  // O import antigo vira o novo no mesmo lugar; os que sobrarem vão para o fim.
+  const pending = [...missing];
+  let replaced = 0;
+  const updated = current.split(/\r?\n/).map((line) => {
+    const legacy = LEGACY_IMPORTS[line.trim()];
+    if (legacy === undefined) return line;
+    replaced += 1;
+    const index = pending.indexOf(legacy);
+    if (index < 0) return null;
+    pending.splice(index, 1);
+    return legacy;
+  });
+  const body = updated.filter((line) => line !== null).join('\n').replace(/\s*$/, '\n');
   return {
     layer: 'project',
-    file: CLAUDE_FILE,
+    file,
     action: 'acrescentar',
-    content: `${current.replace(/\s*$/, '\n')}${missing.join('\n')}\n`,
-    note: `importa ${missing.map((line) => line.slice(1)).join(', ')}`,
+    content: pending.length > 0 ? `${body}${pending.join('\n')}\n` : body,
+    note: `importa ${missing.map((line) => line.slice(1)).join(', ')}${replaced > 0 ? ' no lugar dos imports do formato antigo' : ''}`,
   };
 }
 
 // Num quadro que já existe, o primeiro id é o menor que está lá.
 function lowestCardId(target) {
-  const dir = path.join(target, 'docs', 'board', 'cards');
+  const dir = path.join(target, layoutOf(target).cards);
   if (!fs.existsSync(dir)) return null;
   const ids = fs
     .readdirSync(dir)
@@ -227,6 +365,52 @@ function lowestCardId(target) {
   return ids.length > 0 ? Math.min(...ids) : null;
 }
 
+// O `.git/info/exclude` é o .gitignore que não vai para o commit, e vale para todos os
+// worktrees. O Harness guarda nele um bloco seu, refeito a cada atualização: a `.harness/`, a
+// pasta dos worktrees e cada arquivo dele fora da `.harness/` (o `.claude/` pode ter arquivos do time).
+const EXCLUDE_START = '# Harness (modo silencioso): não edite este bloco, o `harness update` o refaz.';
+const EXCLUDE_END = '# fim do Harness';
+
+function excludeAction(target, actions) {
+  const worktrees = loadConfig(target).params.worktreesDir.replace(/^\/|\/$/g, '');
+  const outside = actions
+    .filter((item) => item.action !== 'remover' && !item.file.startsWith(`${HARNESS_DIR}/`) && !item.note?.startsWith('o git do projeto'))
+    .map((item) => `/${item.file}`);
+  const lines = [EXCLUDE_START, `/${HARNESS_DIR}/`, `/${worktrees}/`, ...[...new Set(outside)].sort(), EXCLUDE_END];
+  const dest = excludeFile(target);
+  const file = '.git/info/exclude';
+  if (!dest) return { layer: 'project', file, action: 'manter', note: 'não é um repositório git: nada para esconder' };
+  const current = fs.existsSync(dest) ? fs.readFileSync(dest, 'utf8') : '';
+  const block = new RegExp(`${escapeRegExp(EXCLUDE_START)}[\\s\\S]*?${escapeRegExp(EXCLUDE_END)}\\n?`);
+  const base = current.replace(block, '').replace(/\s*$/, '');
+  const content = `${base ? `${base}\n\n` : ''}${lines.join('\n')}\n`;
+  if (content === current) return { layer: 'project', file, dest, action: 'igual' };
+  return { layer: 'project', file, dest, action: current ? 'acrescentar' : 'criar', content, note: 'esconde do git do projeto o que é do Harness' };
+}
+
+function excludeFile(target) {
+  try {
+    const common = execFileSync('git', ['-C', target, 'rev-parse', '--git-common-dir'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return path.join(path.resolve(target, common), 'info', 'exclude');
+  } catch {
+    return null;
+  }
+}
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// Os arquivos que o git do projeto acompanha: o modo silencioso nunca mexe neles.
+function trackedFiles(target) {
+  try {
+    const output = execFileSync('git', ['-C', target, 'ls-files'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 256 * 1024 * 1024 });
+    return new Set(output.split(/\r?\n/).filter(Boolean));
+  } catch {
+    return new Set();
+  }
+}
+
 function gitignoreAction(target) {
   const worktrees = loadConfig(target).params.worktreesDir.replace(/^\/|\/$/g, '');
   const line = `/${worktrees}/`;
@@ -234,7 +418,7 @@ function gitignoreAction(target) {
   const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
   const listed = current?.split(/\r?\n/).some((entry) => [line, `${worktrees}/`, `/${worktrees}`, worktrees].includes(entry.trim()));
   if (listed) return { layer: 'project', file: '.gitignore', action: 'igual' };
-  const block = `# Worktrees das fatias (docs/workflow.md)\n${line}\n`;
+  const block = `# Worktrees das fatias (.harness/workflow.md)\n${line}\n`;
   return {
     layer: 'project',
     file: '.gitignore',
@@ -256,7 +440,7 @@ function removedFromCore(templateRoot, current) {
     return result;
   }
   const coreRef = `${prefix}core/`;
-  const deleted = git(['log', '--format=', '--name-only', '--diff-filter=D', '--', `:(top)${coreRef}`])
+  const deleted = git(['log', '--format=', '--name-only', '--no-renames', '--diff-filter=D', '--', `:(top)${coreRef}`])
     .split(/\r?\n/)
     .filter(Boolean)
     .map((name) => name.slice(coreRef.length))
@@ -297,7 +481,7 @@ function hashText(text) {
 }
 
 function hashOrNull(file) {
-  return fs.existsSync(file) ? hashFile(file) : null;
+  return file !== null && fs.existsSync(file) ? hashFile(file) : null;
 }
 
 function isGitRepo(dir) {

@@ -1,14 +1,14 @@
 # Fluxo de trabalho
 
-<!-- Arquivo do Harness (genérico). Não edite aqui: mude no Harness e atualize com `harness update`. O que é do projeto fica no AGENTS.md. -->
+<!-- Arquivo do Harness (genérico). Não edite aqui: mude no Harness e atualize com `harness update`. O que é do projeto fica no project.md. -->
 
-Como este projeto é construído com agentes de IA e com o dono. Vale para qualquer agente (Claude, Codex...) e para humanos. O que é específico do projeto (comandos, ambiente, regras de código, limites do quadro) está no [`AGENTS.md`](../AGENTS.md), nas seções **Verificação**, **Formatação**, **Ambiente manual**, **Regras**, **Critérios obrigatórios** e **Arquivos comuns entre trilhas**; as branches e os limites do fluxo ficam no [`harness.yml`](../harness.yml).
+Como este projeto é construído com agentes de IA e com o dono. Vale para qualquer agente (Claude, Codex...) e para humanos. O que é específico do projeto (comandos, ambiente, regras de código, limites do quadro) está no [`project.md`](project.md), nas seções **Verificação**, **Formatação**, **Ambiente manual**, **Regras**, **Critérios obrigatórios** e **Arquivos comuns entre trilhas**; as branches e os limites do fluxo ficam no [`harness.yml`](harness.yml).
 
 Em uma frase: o dono monta épicos e cards e libera os que quer; o tech lead puxa o que dá para fazer, leva cada card pelo fluxo (plano → crítica → implementação → verificação) e para em cada ponto que é do dono; quando o dono libera, o tech lead segue. A ideia é que, quando o dono quiser trabalhar, já exista algo esperando só por ele.
 
 ## Onde está cada coisa
 
-Este arquivo tem o essencial: os princípios, os papéis, o quadro em resumo e o que vale em qualquer passo. O resto fica em `docs/workflow/`, um arquivo por assunto. Leia só o que o passo pede (princípio 12).
+Este arquivo tem o essencial: os princípios, os papéis, o quadro em resumo e o que vale em qualquer passo. O resto fica em `.harness/workflow/`, um arquivo por assunto. Leia só o que o passo pede (princípio 12).
 
 | Arquivo | O que tem | Quem lê |
 |---|---|---|
@@ -17,6 +17,7 @@ Este arquivo tem o essencial: os princípios, os papéis, o quadro em resumo e o
 | [`workflow/slice.md`](workflow/slice.md) | o fluxo de uma fatia, quando pular plano e crítica, o spike e as trilhas em paralelo | o tech lead, ao planejar; o crítico, o spike e as trilhas |
 | [`workflow/epic.md`](workflow/epic.md) | do pedido aos cards: a visão, o `/epic` e o `/breakdown` | o tech lead, no `/vision`, no `/epic` e no `/breakdown` |
 | [`workflow/branches.md`](workflow/branches.md) | branches, PR, release e merge | o tech lead, ao abrir um PR ou o release |
+| [`workflow/silent.md`](workflow/silent.md) | o modo silencioso: o Harness num repositório do time, sem aparecer no git dele | o tech lead, em todo passo com git, se o `harness config` disser `Modo: silencioso` |
 
 ## Princípios
 
@@ -71,5 +72,5 @@ Como o dono decide (pelo chat, pela página do quadro ou no arquivo) e onde cada
 - [ ] Verificação padrão passando (e o CI).
 - [ ] Testes cobrindo o comportamento novo, incluindo o caminho de erro.
 - [ ] Fatia com plano: última verificação (`verification-rN.md`) com resultado `APROVADO` e checklist manual toda marcada.
-- [ ] Itens extras da **Definição de pronto** do `AGENTS.md`, se houver.
-- [ ] Card com `coluna: feito` na branch; `docs/architecture.md` ou ADR atualizado se o desenho mudou.
+- [ ] Itens extras da **Definição de pronto** do `project.md`, se houver.
+- [ ] Card com `coluna: feito` na branch; `.harness/architecture.md` ou ADR atualizado se o desenho mudou.

@@ -1,6 +1,6 @@
 # Visão: <nome do projeto>
 
-<!-- Modelo do docs/vision.md. A visão é opcional: serve ao projeto que nasce com o Harness, para os épicos e os planos terem um norte. Num projeto que já existia, ou para uma tarefa pontual, não precisa. Veja e edite pelo /vision no chat ou pela aba Visão da página do quadro. -->
+<!-- Modelo do .harness/vision.md. A visão é opcional: serve ao projeto que nasce com o Harness, para os épicos e os planos terem um norte. Num projeto que já existia, ou para uma tarefa pontual, não precisa. Veja e edite pelo /vision no chat ou pela aba Visão da página do quadro. -->
 
 ## Para quem
 

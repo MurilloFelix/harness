@@ -1,4 +1,4 @@
-// Coluna de um card pelas regras de `docs/board/README.md` (seção Colunas). Função pura:
+// Coluna de um card pelas regras de `.harness/board/README.md` (seção Colunas). Função pura:
 // quem chama junta o card, a branch, o PR e os arquivos da fatia.
 //
 // `pr` é `null` quando não há PR e `undefined` quando o estado dos PRs não pôde ser consultado.

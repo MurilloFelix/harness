@@ -1,15 +1,15 @@
 # Fluxo de uma fatia
 
-<!-- Arquivo do Harness (genérico). Não edite aqui: mude no Harness e atualize com `harness update`. O que é do projeto fica no AGENTS.md. -->
+<!-- Arquivo do Harness (genérico). Não edite aqui: mude no Harness e atualize com `harness update`. O que é do projeto fica no project.md. -->
 
 Parte do [fluxo de trabalho](../workflow.md): o caminho de um card de fatia, da branch ao merge, quando pular plano e crítica, o spike e as trilhas em paralelo. Estrutura de pastas e o porquê em [`plans/README.md`](../plans/README.md).
 
 1. **Branch e worktree.** A partir da integração **atualizada**, crie `slice/<id>-<slug>` (o `id` e o `slug` do card) num worktree próprio, na pasta dos worktrees (`worktrees_dir` do `harness.yml`). Spike, plano, crítica, código e verificação vão todos nela.
 2. **Spike (opcional).** Só quando o desenho depende de algo que só se descobre rodando. Ver [Spike](#spike).
-3. **Plano.** `docs/plans/<id>-<slug>/plan.md`, a partir de [`plans/_template.md`](../plans/_template.md) e do card. O tech lead escreve; o que só o dono pode decidir vai em *Decisões para o dono* (ou, se travar o desenho, em `pendencias.md` antes de seguir), e tudo o que ele assumiu sem o dono dizer vai em *Inferências*, com a base e o que muda se estiver errado. O *Onde ler* aponta os trechos de código que os subagentes precisam, com arquivo e símbolo. Todo critério de aceite tem id e tipo:
+3. **Plano.** `.harness/plans/<id>-<slug>/plan.md`, a partir de [`plans/_template.md`](../plans/_template.md) e do card. O tech lead escreve; o que só o dono pode decidir vai em *Decisões para o dono* (ou, se travar o desenho, em `pendencias.md` antes de seguir), e tudo o que ele assumiu sem o dono dizer vai em *Inferências*, com a base e o que muda se estiver errado. O *Onde ler* aponta os trechos de código que os subagentes precisam, com arquivo e símbolo. Todo critério de aceite tem id e tipo:
    - **A (automático):** comando exato + resultado esperado; o verificador executa.
    - **I (inspeção):** onde olhar no código; o verificador lê e cita `arquivo:linha`.
-   - **M (manual):** o que a IA não consegue validar (ver **Ambiente manual** no `AGENTS.md`). Vira checklist do dono, que tem de dar para seguir sem abrir o chat, com setup, passos e resultado esperado (formato e exemplo no [modelo](../plans/_template.md)).
+   - **M (manual):** o que a IA não consegue validar (ver **Ambiente manual** no `project.md`). Vira checklist do dono, que tem de dar para seguir sem abrir o chat, com setup, passos e resultado esperado (formato e exemplo no [modelo](../plans/_template.md)).
 4. **Crítica, em rodadas.** `plan-critic` escreve `critique-r1.md`. Os bloqueantes são resolvidos no plano, que sobe de revisão (`Em crítica (revisão 2)`), e a crítica roda de novo num arquivo novo (`critique-r2.md`...) até o veredito ser `APROVADO` ou `APROVADO COM RESSALVAS`, ou até o limite de rodadas, quando o impasse vai para o dono. Nenhuma crítica é sobrescrita. Perguntas do crítico são respondidas no plano, em *Respostas às perguntas das críticas*.
 5. **Aprovação.** Com você: plano. O dono lê *Decisões para o dono* e *Inferências* e aprova: o `Status` vira `Aprovado (AAAA-MM-DD)` e a linha *Aprovação* guarda a data e o **hash** do plano (`harness approve` ou o botão da página). **A partir daqui os critérios e o card estão congelados**, e o hash prova isso: se o plano mudar fora das *Emendas*, o `harness status`, a página e o `harness check-plan` acusam. Mudança só como *Emenda* no fim do plano, aprovada pelo dono (e, se mudar critério, com a crítica da emenda em `critique-eX-rN.md`). No card, depois da aprovação, só a `coluna` muda.
 6. **Implementação.** Quando houver trilha livre. O status passa a `Em implementação` e, ao terminar, `Implementado`. Passos pequenos; ao fim de cada um: formatação, verificação padrão verde, um commit.
@@ -26,7 +26,7 @@ Parte do [fluxo de trabalho](../workflow.md): o caminho de um card de fatia, da 
 Quando o desenho depende de um comportamento que a documentação não responde (como uma lib, o SO, um hardware ou um serviço externo se comporta de verdade), descubra rodando antes de planejar em cima de um palpite.
 
 - **Pergunta primeiro.** Escreva as perguntas que o spike responde (no ADR ou no rascunho do plano). Sem pergunta, não é spike, é implementação adiantada.
-- **Programa descartável** em `docs/plans/<id>-<slug>/spike/`, fora do build e da **Verificação** do projeto (se a ferramenta de build pegaria a pasta sozinha, exclua-a). Logs e artefatos de build ficam fora do git.
+- **Programa descartável** em `.harness/plans/<id>-<slug>/spike/`, fora do build e da **Verificação** do projeto (se a ferramenta de build pegaria a pasta sozinha, exclua-a). Logs e artefatos de build ficam fora do git.
 - **Resultado em `spike.md`**, na pasta da fatia: data, ambiente, cada pergunta com a resposta e a evidência (trechos de log, números), e o que isso muda no plano ou no ADR.
 - **Spike não vira código da fatia.** O que se aproveitar é reescrito pelos passos do plano, com teste. O plano e o ADR citam o `spike.md`; o crítico o lê como evidência.
 - Spike que precisa rodar no **Ambiente manual** é do dono: vira item em *Para o dono*, com o programa pronto e o que observar.
@@ -37,5 +37,5 @@ Uma **trilha** é um card **implementando**: uma fatia com `Status: Em implement
 
 - **Só cards independentes ocupam trilhas ao mesmo tempo.** Dois cards implementam juntos quando não mexem nos mesmos módulos nem nas mesmas pastas de código. Se uma fatia aprovada conflita com uma que está implementando, ela espera a outra ser mergeada.
 - **Todas saem da integração**, nunca uma da outra, e cada uma no seu worktree.
-- **O plano declara a trilha** (campo **Trilha**): com quais cards pode implementar junto, com quais conflita, quais arquivos tocam em comum (índices, docs compartilhados, arquivos gerados; o `AGENTS.md` lista os de sempre) e o que muda se outro chegar antes à integração. O crítico cobra isso, com a lista de cards abertos que o tech lead passa a ele.
+- **O plano declara a trilha** (campo **Trilha**): com quais cards pode implementar junto, com quais conflita, quais arquivos tocam em comum (índices, docs compartilhados, arquivos gerados; o `project.md` lista os de sempre) e o que muda se outro chegar antes à integração. O crítico cobra isso, com a lista de cards abertos que o tech lead passa a ele.
 - **Quem chega depois se atualiza** (passo 3.3 do [ciclo](cycle.md#cada-volta)): a branch traz a integração por **merge** (nunca rebase), resolve os arquivos comuns, regenera o que for gerado e roda a **Verificação** de novo. Se o merge mexeu em algo que um critério cita, roda uma nova rodada de verificação.

@@ -7,25 +7,25 @@ import { createGit } from './git.js';
 import { readEpics } from './epics.js';
 import { coreDrift } from './install.js';
 import { latestByBranch, listPullRequests, prSummary } from './github.js';
+import { HARNESS_DIR, LEGACY_DIR, layoutOf, projectDir, sliceDirOnDisk } from './layout.js';
 import { readSlice } from './slice.js';
-
-const CARDS_DIR = 'docs/board/cards';
-const PLANS_DIR = 'docs/plans';
 
 // O projeto visto pelo Harness: o checkout principal (a integração, inclusive o que o dono
 // editou sem commitar), os parâmetros do fluxo, os cards, as branches e os worktrees.
 export function openProject(dir) {
-  const git = createGit(dir);
+  const git = createGit(projectDir(dir));
   const root = git.mainWorktree();
+  const layout = layoutOf(root);
   const config = loadConfig(root);
   const { params } = config;
   return {
     git,
     root,
+    layout,
     params,
     config,
-    cards: readCards(root),
-    branches: git.localBranches([params.slicePrefix, params.fixPrefix]),
+    cards: readCards(root, layout),
+    branches: git.localBranches(),
     worktrees: git.worktreesByBranch(),
   };
 }
@@ -35,17 +35,20 @@ export function openProject(dir) {
 export function locateSlice(project, card) {
   const branch = findBranch(card, project.branches, project.params);
   const worktree = branch ? project.worktrees.get(branch) ?? null : null;
+  const dir = branch ? sliceDirOnDisk(project.layout, worktree, card.base) : null;
+  const folder = branch && !dir ? branchFolder(project.git, branch, card.base) : null;
   return {
     branch,
     worktree,
-    source: branch ? sliceSource(project.git, branch, worktree, card.base) : null,
-    pathOf: (file) => locate(file, card.base, branch, worktree),
+    dir,
+    source: branch ? sliceSource(project.git, branch, dir, folder) : null,
+    pathOf: (file) => locate(file, dir, branch, folder ?? `${project.layout.plans}/${card.base}`),
   };
 }
 
 export function findCard(project, id) {
   const card = project.cards.find((candidate) => candidate.id === id);
-  if (!card) throw new Error(`o card #${id} não existe em ${CARDS_DIR}`);
+  if (!card) throw new Error(`o card #${id} não existe em ${project.layout.cards}`);
   return card;
 }
 
@@ -89,7 +92,7 @@ export function loadBoard(dir, { useGitHub = true, pullRequestsFor = listPullReq
     warnings.push(`${drift.length} arquivo(s) do core estão atrás do Harness: peça "atualiza o Harness" no chat ou rode harness update`);
   }
   warnings.push(...brokenDependencies(entries));
-  return { root, params, cards: entries, epics: readEpics(root), capacity: capacity(entries, params), warnings };
+  return { root, layout: project.layout, params, cards: entries, epics: readEpics(root), capacity: capacity(entries, params), warnings };
 }
 
 // Os limites do harness.yml: trilha é card implementando até o merge; plano aberto
@@ -109,8 +112,8 @@ function capacity(entries, params) {
   };
 }
 
-function readCards(root) {
-  const dir = path.join(root, CARDS_DIR);
+function readCards(root, layout) {
+  const dir = path.join(root, layout.cards);
   if (!fs.existsSync(dir)) return [];
   return fs
     .readdirSync(dir)
@@ -129,25 +132,35 @@ function readCards(root) {
         tags: data.tags ?? [],
         cobre: (data.cobre ?? []).map(String),
         prioridade: typeof data.prioridade === 'number' ? data.prioridade : null,
-        cardFile: `${CARDS_DIR}/${name}`,
+        ticket: data.ticket ?? null,
+        branch: typeof data.branch === 'string' && data.branch ? data.branch : null,
+        cardFile: `${layout.cards}/${name}`,
       };
     })
     .sort((a, b) => a.id - b.id);
 }
 
-// A branch é `<prefixo><id>-<slug>`; aceita também um slug diferente, se o id bater.
+// A branch é a do campo `branch` do card (no modo silencioso, no padrão do projeto) ou
+// `<prefixo><id>-<slug>`; aceita também um slug diferente, se o id bater.
 function findBranch(card, branches, params) {
   if (card.tipo === 'release') return null;
+  if (card.branch) return branches.includes(card.branch) ? card.branch : null;
   const prefix = card.tipo === 'correcao' ? params.fixPrefix : params.slicePrefix;
   const exact = `${prefix}${card.base}`;
   if (branches.includes(exact)) return exact;
   return branches.find((branch) => branch.startsWith(`${prefix}${card.id}-`)) ?? null;
 }
 
-function sliceSource(git, branch, worktree, base) {
-  const folder = `${PLANS_DIR}/${base}`;
-  if (worktree) {
-    const dir = path.join(worktree, folder);
+// A pasta da fatia numa branch sem worktree: na `.harness/` ou, numa branch de antes da
+// migração, em `docs/`.
+function branchFolder(git, branch, base) {
+  const current = `${HARNESS_DIR}/plans/${base}`;
+  const legacy = `${LEGACY_DIR}/plans/${base}`;
+  return git.listFiles(branch, current).length === 0 && git.listFiles(branch, legacy).length > 0 ? legacy : current;
+}
+
+function sliceSource(git, branch, dir, folder) {
+  if (dir) {
     return {
       list: () => (fs.existsSync(dir) ? fs.readdirSync(dir) : []),
       read: (name) => readText(path.join(dir, name)),
@@ -174,11 +187,11 @@ function releasePrFor(pullRequests, card, params) {
   return candidates[0] ?? null;
 }
 
-// O caminho que o dono abre: no worktree, se houver; senão, `branch:caminho`.
-function locate(file, base, branch, worktree) {
+// O caminho que o dono abre: no disco, se houver; senão, `branch:caminho`.
+function locate(file, dir, branch, folder) {
   if (!file) return null;
-  const relative = `${PLANS_DIR}/${base}/${file}`;
-  if (worktree) return path.join(worktree, relative);
+  if (dir) return path.join(dir, file);
+  const relative = `${folder}/${file}`;
   return branch ? `${branch}:${relative}` : relative;
 }
 

@@ -2,7 +2,7 @@ import { field, headingLines, linesOutsideFences, topLevelItems } from './markdo
 import { planStatus } from './slice.js';
 import { planChangedSinceApproval } from './edits.js';
 
-// Confere a forma do plan.md pelo `docs/plans/_template.md`, antes de ele ir para a crítica.
+// Confere a forma do plan.md pelo `.harness/plans/_template.md`, antes de ele ir para a crítica.
 // Só a forma: se o conteúdo faz sentido é trabalho do plan-critic.
 //
 // `fileInfo(caminho)` devolve `{ lines }` de um arquivo do projeto, ou null se ele não existe.

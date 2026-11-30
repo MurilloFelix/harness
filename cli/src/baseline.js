@@ -4,7 +4,7 @@ import path from 'node:path';
 import { section } from './markdown.js';
 import { countTests } from './test-count.js';
 
-// O baseline da fatia: os comandos da **Verificação** do AGENTS.md rodados antes de qualquer
+// O baseline da fatia: os comandos da **Verificação** do .harness/project.md rodados antes de qualquer
 // mudança, com o código de saída e a contagem de testes de cada um. No fim, a regressão roda os
 // mesmos comandos e acusa só o que piorou: menos testes passando, mais falhando, ou um comando
 // que passava e agora falha. Teste novo, comando novo e saída diferente não são regressão.

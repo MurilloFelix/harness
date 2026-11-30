@@ -1,2 +1,2 @@
-@AGENTS.md
-@docs/guide.md
+@.harness/project.md
+@.harness/guide.md

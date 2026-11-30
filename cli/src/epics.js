@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseFrontMatter } from './frontmatter.js';
+import { layoutOf } from './layout.js';
 import { headingLines, linesOutsideFences, topLevelItems } from './markdown.js';
 
-export const EPICS_DIR = 'docs/board/epics';
 export const EPIC_STATUSES = ['rascunho', 'refinado', 'quebrado'];
 
 const REQUIRED_SECTIONS = [
@@ -31,7 +31,8 @@ const TEMPLATE_MARKERS = [
 ];
 
 export function readEpics(root) {
-  const dir = path.join(root, EPICS_DIR);
+  const relative = layoutOf(root).epics;
+  const dir = path.join(root, relative);
   if (!fs.existsSync(dir)) return [];
   return fs
     .readdirSync(dir)
@@ -45,6 +46,7 @@ export function readEpics(root) {
         titulo: data.titulo ?? slug,
         status: data.status ?? null,
         file: path.join(dir, name),
+        relativePath: `${relative}/${name}`,
         text,
         requirements: requirementIds(text),
       };
@@ -57,7 +59,7 @@ export function requirementIds(text) {
   return lines.map(({ text: line }) => /^- \*\*(R\d+):\*\*/.exec(line)?.[1]).filter(Boolean);
 }
 
-// Confere a forma do épico pelo `docs/board/_epic.md` e, quebrado, a cobertura dos requisitos
+// Confere a forma do épico pelo `.harness/board/_epic.md` e, quebrado, a cobertura dos requisitos
 // pelos cards (`cobre`). O rascunho só ganha avisos: ele ainda está sendo escrito.
 export function checkEpic(epic, cards) {
   const errors = [];

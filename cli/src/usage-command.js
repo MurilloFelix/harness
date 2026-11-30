@@ -38,19 +38,19 @@ export function usage(args) {
 export function readUsage(project, card) {
   const slice = locateSlice(project, card);
   if (slice.source) return slice.source.read(USAGE_FILE);
-  const file = path.join(project.root, 'docs', 'plans', card.base, USAGE_FILE);
+  const file = path.join(project.root, project.layout.plans, card.base, USAGE_FILE);
   return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
 }
 
 function addRow(project, card, values) {
   const slice = locateSlice(project, card);
   if (!slice.branch) throw new Error(`#${card.id} não tem branch: o consumo é anotado na pasta da fatia, que nasce com ela`);
-  if (!slice.worktree) throw new Error(`a fatia de #${card.id} não tem worktree nesta máquina (${slice.branch})`);
+  if (!slice.dir) throw new Error(`a fatia de #${card.id} não tem worktree nesta máquina (${slice.branch})`);
   const tokens = parseCount(values.tokens);
   if (tokens === null) throw new Error('diga os tokens: --tokens 48210');
   const seconds = values.duration === undefined ? null : parseDuration(values.duration);
   if (values.duration !== undefined && seconds === null) throw new Error(`duração inválida: ${values.duration} (use 190s, 3m10s ou 1h2m)`);
-  const file = path.join(slice.worktree, 'docs', 'plans', card.base, USAGE_FILE);
+  const file = path.join(slice.dir, USAGE_FILE);
   const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
   const next = addUsageRow(current, {
     title: `${card.id} ${card.titulo}`,
@@ -102,7 +102,7 @@ function showAll(project, json) {
     return 0;
   }
   if (slices.length === 0) {
-    console.log(`Nenhuma fatia com consumo anotado ainda. O tech lead anota cada chamada de subagente no ${USAGE_FILE} da fatia (docs/workflow/cycle.md).`);
+    console.log(`Nenhuma fatia com consumo anotado ainda. O tech lead anota cada chamada de subagente no ${USAGE_FILE} da fatia (.harness/workflow/cycle.md).`);
     return 0;
   }
   const lines = ['Consumo por fatia (tokens)', ''];

@@ -47,7 +47,7 @@ Regras para todo critério:
 
 - Tem id (`A1`, `I1`, `M1`) e é **observável**. Se alguém sem contexto perguntaria "o que isso quer dizer?", reescreva.
 - Cobre também o caminho de erro, não só o caminho feliz.
-- Inclui os **Critérios obrigatórios** do `AGENTS.md` que se aplicam a esta fatia.
+- Inclui os **Critérios obrigatórios** do `project.md` que se aplicam a esta fatia.
 - Depois da aprovação, **não se edita**. Mudança só em *Emendas*.
 
 ### A: Automáticos (o verificador executa)
@@ -141,7 +141,7 @@ Escolhas que o plano faz e que o dono aprova junto com ele: alternativas descart
 
 ## Inferências (na aprovação)
 
-Tudo o que o plano assume sem que o dono tenha dito. Não é inferência o que vem do card, do épico, de um ADR, do `AGENTS.md`, de uma resposta do dono no `pendencias.md` ou do `spike.md`: isso tem fonte. O resto é, e fica aqui, mesmo que pareça óbvio: um nome de comando, um valor padrão, o formato de uma mensagem, qual caso de borda fica de fora.
+Tudo o que o plano assume sem que o dono tenha dito. Não é inferência o que vem do card, do épico, de um ADR, do `project.md`, de uma resposta do dono no `pendencias.md` ou do `spike.md`: isso tem fonte. O resto é, e fica aqui, mesmo que pareça óbvio: um nome de comando, um valor padrão, o formato de uma mensagem, qual caso de borda fica de fora.
 
 Só entra aqui o que tem uma leitura claramente dominante e muda pouco se estiver errado. O que mexe em escopo, arquitetura, critério M, dependência nova ou contradiz um ADR **não é inferência**: vai para *Decisões para o dono* ou, se travar o desenho, para *Para o dono* no `pendencias.md`.
 

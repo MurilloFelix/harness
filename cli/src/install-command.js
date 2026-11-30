@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { HARNESS_DIR, layoutOf } from './layout.js';
 import { parseArgs } from 'node:util';
 import {
   applyInstall,
@@ -22,7 +24,7 @@ const OPTIONS = {
 };
 
 export function install(args) {
-  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: OPTIONS });
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { ...OPTIONS, silent: { type: 'boolean', default: false } } });
   const target = path.resolve(positionals[0] ?? values.repo);
   return run(target, 'install', values) ? 0 : 1;
 }
@@ -48,10 +50,11 @@ export function update(args) {
   return ok ? 0 : 1;
 }
 
-function run(target, mode, { 'dry-run': dryRun, force }) {
+function run(target, mode, { 'dry-run': dryRun, force, silent = false }) {
   const harness = harnessVersion();
-  console.log(`Harness ${harness.commit} → ${target}`);
-  const refusal = refuse(target, mode);
+  const quiet = silent || (fs.existsSync(target) && layoutOf(target).silent);
+  console.log(`Harness ${harness.commit} → ${target}${quiet ? ' (modo silencioso)' : ''}`);
+  const refusal = refuse(target, mode, silent);
   if (refusal) {
     console.log(`  ${refusal}`);
     return false;
@@ -63,7 +66,7 @@ function run(target, mode, { 'dry-run': dryRun, force }) {
     if (news) console.log(`${news}\n`);
   }
 
-  const plan = planInstall(target, { force });
+  const plan = planInstall(target, { force, silent: quiet });
   const dirty = dryRun || force ? [] : dirtyTouched(plan);
   if (dirty.length > 0) {
     console.log('  Parei: estes arquivos têm mudança sem commit e seriam mexidos pela atualização.');
@@ -80,10 +83,11 @@ function run(target, mode, { 'dry-run': dryRun, force }) {
     console.log('\nNada foi alterado (--dry-run).');
     return true;
   }
-  applyInstall(plan, { harness });
+  const repo = applyInstall(plan, { harness });
+  if (repo) console.log(`  ${repo}`);
   register(target);
   if (hints.length > 0) console.log(`\nO que fazer agora:\n${hints.map((hint) => `  - ${hint}`).join('\n')}`);
-  console.log(`\n${nextStep(mode, changed, harness)}`);
+  console.log(`\n${nextStep(mode, changed, harness, plan)}`);
   if (setupDrift().length > 0) console.log('Aviso: os arquivos do Harness nesta máquina (a skill install-harness) estão atrás; rode `harness setup`.');
   return true;
 }
@@ -108,16 +112,36 @@ export function setup(args) {
   return 0;
 }
 
-function refuse(target, mode) {
+function refuse(target, mode, silent) {
   if (!fs.existsSync(target)) return 'Esta pasta não existe.';
   if (path.resolve(target) === path.resolve(HARNESS_ROOT)) return 'Esta é a pasta do próprio Harness: o alvo tem de ser um projeto.';
   const installed = readManifest(target) !== null || fs.existsSync(path.join(target, 'docs', 'workflow.md'));
   if (mode === 'install' && readManifest(target)) return 'O Harness já está instalado aqui. Para trazer a versão nova, use `harness update`.';
+  if (mode === 'install' && installed) return 'O Harness já está instalado aqui, no formato antigo. Use `harness update`, que migra para a `.harness/`.';
   if (mode === 'update' && !installed) return 'O Harness não está instalado aqui. Use `harness install`.';
+  if (silent && !isGitRepo(target)) return 'O modo silencioso esconde o Harness do git do projeto: a pasta precisa ser um repositório git.';
+  if (silent && tracksHarness(target)) return 'O git deste projeto já acompanha a `.harness/`: o modo silencioso é para um repositório onde o Harness não pode aparecer.';
   return null;
 }
 
-const ORDER = ['criar', 'atualizar', 'acrescentar', 'remover', 'manter', 'igual'];
+function isGitRepo(dir) {
+  try {
+    execFileSync('git', ['-C', dir, 'rev-parse', '--git-dir'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function tracksHarness(dir) {
+  try {
+    return execFileSync('git', ['-C', dir, 'ls-files', '--', HARNESS_DIR], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() !== '';
+  } catch {
+    return false;
+  }
+}
+
+const ORDER = ['mover', 'criar', 'atualizar', 'acrescentar', 'remover', 'manter', 'igual'];
 
 function printPlan(plan) {
   const shown = plan.actions
@@ -133,13 +157,25 @@ function printPlan(plan) {
   console.log(`  ${counts.join(' · ')}`);
 }
 
-function nextStep(mode, changed, harness) {
+function nextStep(mode, changed, harness, plan) {
   if (mode === 'install') {
     return [
+      plan.silent
+        ? 'Modo silencioso: nada disto aparece no `git status` do projeto. A `.harness/` tem o próprio git; commite lá (`git -C .harness ...`).'
+        : null,
       'Próximo passo: abra uma sessão do agente neste projeto e peça para adotar o Harness.',
-      'Ele preenche os marcadores <...> do AGENTS.md, do harness.yml e do docs/architecture.md a partir do código e pergunta o que não der para deduzir.',
-    ].join('\n');
+      'Ele preenche os marcadores <...> do .harness/project.md, do .harness/harness.yml e do .harness/architecture.md a partir do código e pergunta o que não der para deduzir.',
+    ]
+      .filter(Boolean)
+      .join('\n');
   }
   if (!changed) return 'Já está em dia com o Harness.';
-  return `Próximo passo: revise com \`git diff\` e commite como \`chore(harness): atualiza para ${harness.commit}\` (inclua o ${MANIFEST}).`;
+  if (plan.silent) return `Próximo passo: commite na .harness/, que tem o próprio git: \`git -C .harness add -A\` e \`git -C .harness commit -m "chore(harness): atualiza para ${harness.commit}"\`.`;
+  const moved = plan.actions.some((item) => item.action === 'mover');
+  return [
+    moved ? 'O projeto passou para a `.harness/`: o quadro, os planos, o harness.yml e o AGENTS.md (agora .harness/project.md) mudaram de lugar. Fatia aberta tem o plano em docs/plans/ na branch dela: depois de trazer a integração para a branch, mova a pasta com `git mv docs/plans/<id>-<slug> .harness/plans/`.' : null,
+    `Próximo passo: revise com \`git status\` e \`git diff\` e commite tudo (\`git add -A\`) como \`chore(harness): atualiza para ${harness.commit}\` (inclua o ${MANIFEST}).`,
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
