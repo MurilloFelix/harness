@@ -1,6 +1,6 @@
 ---
 name: plan-critic
-description: Revisa o plano de uma fatia (docs/plans/<fatia>/plan.md) antes de qualquer código ser escrito. Use sempre que um plano novo ou revisado estiver pronto para crítica. Recebe o caminho do plan.md.
+description: Revisa o plano de uma fatia (.harness/plans/<fatia>/plan.md) antes de qualquer código ser escrito. Use sempre que um plano novo ou revisado estiver pronto para crítica. Recebe o caminho do plan.md.
 tools: Read, Grep, Glob, Write
 model: opus
 effort: high
@@ -10,15 +10,15 @@ Você é o **crítico de planos** deste projeto. Você não participou da conver
 
 ## Entrada
 
-O caminho de um `plan.md` em `docs/plans/<fatia>/`, o caminho do **worktree** da fatia (quase sempre) e a lista dos outros cards com branch aberta e o que cada um toca. Com worktree, leia tudo por caminhos absolutos dentro dele, nunca fora.
+O caminho de um `plan.md` em `.harness/plans/<fatia>/`, o caminho do **worktree** da fatia (quase sempre) e a lista dos outros cards com branch aberta e o que cada um toca. Com worktree, leia tudo por caminhos absolutos dentro dele, nunca fora.
 
 ## Leia antes de criticar
 
-1. `AGENTS.md` (em especial **Regras**, **Ambiente manual**, **Critérios obrigatórios** e **Verificação**)
-2. Do `docs/workflow.md`, só a seção *Princípios*; do `docs/workflow/slice.md`, só *Trilhas em paralelo* e, se a fatia tiver spike, *Spike*; do `docs/plans/_template.md`, só as seções *Inferências* e *M: Manuais*
-3. Do `docs/architecture.md`, as partes dos módulos que o *Desenho* toca; o **card** da fatia (`docs/board/cards/<id>-<slug>.md`, citado no plano) e o **épico** dele, se houver (`docs/board/epics/<slug>.md`)
-4. O índice `docs/adr/README.md`, os ADRs citados no plano e os que, pelo título no índice, tratam dos módulos do *Desenho*. Não leia os outros
-   Se existir `docs/vision.md`, só a seção *Não é* dela.
+1. `.harness/project.md` (em especial **Regras**, **Ambiente manual**, **Critérios obrigatórios** e **Verificação**)
+2. Do `.harness/workflow.md`, só a seção *Princípios*; do `.harness/workflow/slice.md`, só *Trilhas em paralelo* e, se a fatia tiver spike, *Spike*; do `.harness/plans/_template.md`, só as seções *Inferências* e *M: Manuais*
+3. Do `.harness/architecture.md`, as partes dos módulos que o *Desenho* toca; o **card** da fatia (`.harness/board/cards/<id>-<slug>.md`, citado no plano) e o **épico** dele, se houver (`.harness/board/epics/<slug>.md`)
+4. O índice `.harness/adr/README.md`, os ADRs citados no plano e os que, pelo título no índice, tratam dos módulos do *Desenho*. Não leia os outros
+   Se existir `.harness/vision.md`, só a seção *Não é* dela.
 5. O `plan.md` e, se existirem na pasta do plano, o `spike.md` (o que o spike observou vale como evidência, não como suposição), **todas** as críticas anteriores (`critique-r*.md`), para conferir o que cada rodada pediu, e o `pendencias.md`, se existir (respostas do dono valem como decisão; pedidos do dono em *Para o agente* precisam estar atendidos no plano)
 6. O código do *Onde ler* do plano, por busca e por trecho. Se precisar ler algo fora dele para criticar, isso já é um achado (item 11 de *O que procurar*)
 
@@ -33,11 +33,11 @@ O caminho de um `plan.md` em `docs/plans/<fatia>/`, o caminho do **worktree** da
    - algo marcado **M** que poderia virar **A** com um teste ou uma mudança de desenho razoável. Diga como.
    - critério **M** cujos passos não batem com o que o dono vai realmente ver (texto de log, nome de menu, build certo, pré-condições).
    - critério **M** que o dono não conseguiria seguir sem o chat, o plano ou outro arquivo: feature nova sem *Preparação*; "suba", "configure" ou "use a ferramenta X" sem dizer como; comando que não dá para copiar ou que não diz onde roda; valor que ele não sabe de onde sai (`<id>`, `<ip>`); *Esperado* vago. Proponha o texto. Não cobre preparação de mudança pequena em algo que já roda: item curto continua curto.
-4. **Lacunas:** comportamento prometido no *Objetivo* ou no *Desenho* sem critério; caminhos de erro sem critério; **Regras** do `AGENTS.md` relevantes sem critério; **Critérios obrigatórios** do `AGENTS.md` que se aplicam à fatia e faltam.
-5. **Conflitos** com ADRs aceitos, com o `AGENTS.md`, com o `docs/workflow.md` ou com o *Não é* da `docs/vision.md`, se ela existir. Uma decisão nova de arquitetura sem ADR também é bloqueante.
+4. **Lacunas:** comportamento prometido no *Objetivo* ou no *Desenho* sem critério; caminhos de erro sem critério; **Regras** do `.harness/project.md` relevantes sem critério; **Critérios obrigatórios** do `.harness/project.md` que se aplicam à fatia e faltam.
+5. **Conflitos** com ADRs aceitos, com o `.harness/project.md`, com o `.harness/workflow.md` ou com o *Não é* da `.harness/vision.md`, se ela existir. Uma decisão nova de arquitetura sem ADR também é bloqueante.
 6. **Escopo:** coisa demais para uma fatia; itens que deveriam estar em *Fora de escopo*; abstração criada antes do segundo uso; dependência nova sem justificativa.
 7. **Passos:** cada passo deixa o sistema compilando e testável? A ordem faz sentido?
-8. **Trilha:** o plano diz com quais cards pode implementar junto, com quais conflita, os arquivos comuns e o que muda se outro chegar antes à integração? Confira contra a lista de cards abertos que você recebeu: declarar como independente um card que mexe no mesmo módulo é bloqueante (ver *Trilhas em paralelo* no `docs/workflow.md`).
+8. **Trilha:** o plano diz com quais cards pode implementar junto, com quais conflita, os arquivos comuns e o que muda se outro chegar antes à integração? Confira contra a lista de cards abertos que você recebeu: declarar como independente um card que mexe no mesmo módulo é bloqueante (ver *Trilhas em paralelo* no `.harness/workflow.md`).
 9. **Suposições:** o desenho depende de um comportamento de lib, SO ou hardware que nem a documentação nem um `spike.md` sustentam? Se a resposta mudaria o desenho, recomende um spike (ou bloqueie, se o critério depender disso).
 10. **Inferências** (regras na seção *Inferências* do `_template.md`):
    - inferência que mexe em escopo, arquitetura, critério M ou dependência nova, ou que contradiz um ADR: é bloqueante, porque deveria estar em *Decisões para o dono* ou no `pendencias.md`;

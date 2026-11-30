@@ -3,7 +3,7 @@ description: Quebra um épico refinado em cards pequenos, verticais e com o mín
 argument-hint: "[slug do épico]"
 ---
 
-Quebre o épico em cards. As regras do card estão em `docs/board/README.md`, seção *Card*, e o modelo em `docs/board/_card.md`.
+Quebre o épico em cards. As regras do card estão em `.harness/board/README.md`, seção *Card*, e o modelo em `.harness/board/_card.md`.
 
 O dono disse: $ARGUMENTS
 
@@ -14,7 +14,7 @@ O dono disse: $ARGUMENTS
 - **Todo requisito coberto.** Cada `R` do épico aparece no `cobre` de pelo menos um card.
 - **Dependência só de verdade.** `depende` só quando um card precisa do outro mergeado para começar. Cards que podem andar juntos não dividem arquivos sem necessidade; isso deixa as trilhas em paralelo.
 - **Não acrescente escopo.** O que não está no épico não vira card. Se a quebra mostrar uma lacuna, pergunte, e a resposta entra no épico antes.
-- **Spike primeiro**, quando um card depende de algo que só se descobre rodando (ver *Spike* no `docs/workflow/slice.md`): ele é o primeiro card, e os outros dependem dele.
+- **Spike primeiro**, quando um card depende de algo que só se descobre rodando (ver *Spike* no `.harness/workflow/slice.md`): ele é o primeiro card, e os outros dependem dele.
 
 ## Passos
 
@@ -28,7 +28,7 @@ O dono disse: $ARGUMENTS
    Abaixo dela: a ordem sugerida e por quê, os arquivos que mais de um card toca e a confirmação de que todo `R` está coberto. Pare e espere o dono.
 3. Ajuste o que o dono pedir, até o sim explícito.
 4. **Criar**, na integração:
-   - um arquivo por card, `docs/board/cards/<id>-<slug>.md`, pelo modelo. `id` a partir do maior que existe + 1 (o primeiro é o `first_card_id` do `harness.yml`); `coluna: backlog`; `epico`, `depende` com os ids reais, `cobre`. O corpo traz *O que entrega* e *Fora*;
+   - um arquivo por card, `.harness/board/cards/<id>-<slug>.md`, pelo modelo. `id` a partir do maior que existe + 1 (o primeiro é o `first_card_id` do `.harness/harness.yml`); `coluna: backlog`; `epico`, `depende` com os ids reais, `cobre`. O corpo traz *O que entrega* e *Fora*;
    - no épico, a seção *Cards* com cada card e o que ele cobre, e `status: quebrado`.
 5. Confira com `harness check-epic <slug>`, que inclui a cobertura, ou sem a CLI pela regra acima.
 6. **Commitar** na integração: `chore(quadro): cards do épico <slug>`, e push.

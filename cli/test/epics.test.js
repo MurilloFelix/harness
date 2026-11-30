@@ -125,7 +125,7 @@ test('quebrado: todo requisito coberto por um card do épico', () => {
 });
 
 test('o _epic.md do template, preenchido, passa: as seções do modelo são as que o check pede', () => {
-  const template = fs.readFileSync(fileURLToPath(new URL('../../template/core/docs/board/_epic.md', import.meta.url)), 'utf8');
+  const template = fs.readFileSync(fileURLToPath(new URL('../../template/core/.harness/board/_epic.md', import.meta.url)), 'utf8');
   const titles = [...template.matchAll(/^## (.+)$/gm)].map((match) => match[1]);
   const valid = [...VALID.matchAll(/^## (.+)$/gm)].map((match) => match[1]);
   // Mudanças é opcional: só ganha linhas quando o épico muda depois de quebrado (/edit-epic).

@@ -27,9 +27,8 @@ export function createGit(dir) {
       }
       return map;
     },
-    localBranches(prefixes) {
-      const patterns = prefixes.map((prefix) => `refs/heads/${prefix}*`);
-      return run(['for-each-ref', '--format=%(refname:short)', ...patterns])
+    localBranches() {
+      return run(['for-each-ref', '--format=%(refname:short)', 'refs/heads/'])
         .split(/\r?\n/)
         .filter(Boolean);
     },

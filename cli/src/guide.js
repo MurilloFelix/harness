@@ -3,12 +3,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { loadBoard } from './board.js';
 import { HARNESS_ROOT, readManifest } from './install.js';
+import { layoutOf, projectDir } from './layout.js';
 
 // O que fazer agora, para quem nunca usou o Harness ou volta depois de um tempo. Para no
 // primeiro estágio que ainda não foi cumprido (repositório, instalação, adoção) e, com o
 // projeto pronto, lê o quadro.
 
-const ADOPTION_FILES = ['AGENTS.md', 'harness.yml', 'docs/architecture.md'];
+// Os arquivos com marcadores <...> do modelo: o caminho no projeto e o do modelo do Harness.
+const ADOPTION_FILES = [
+  [(layout) => layout.project, '.harness/project.md'],
+  [(layout) => layout.config, '.harness/harness.yml'],
+  [(layout) => `${layout.base}/architecture.md`, '.harness/architecture.md'],
+];
 const NOT_MARKERS = new Set(['<id>', '<slug>', '<prefixo>']);
 
 const OWNER_ACTIONS = {
@@ -29,8 +35,8 @@ export function guide(dir, { useGitHub = true, templateRoot = path.join(HARNESS_
       also: [],
     };
   }
-  const root = mainWorktree(dir);
-  if (!readManifest(root) && !fs.existsSync(path.join(root, 'docs', 'workflow.md'))) {
+  const root = mainWorktree(projectDir(dir));
+  if (!readManifest(root) && !fs.existsSync(path.join(root, layoutOf(root).workflow))) {
     return {
       where: 'O Harness não está instalado neste projeto.',
       now: ['Instalar: peça "instala o Harness aqui" (/install-harness). A skill mostra o que vai criar e já emenda na adoção.'],
@@ -108,9 +114,11 @@ export function formatGuide({ where: place, now, also }) {
 // Linhas do modelo com marcador `<...>` que continuam iguais no arquivo do projeto.
 export function pendingAdoption(root, projectTemplate) {
   const pending = [];
-  for (const file of ADOPTION_FILES) {
+  const layout = layoutOf(root);
+  for (const [localPath, templatePath] of ADOPTION_FILES) {
+    const file = localPath(layout);
     const local = readLines(path.join(root, file));
-    const template = readLines(path.join(projectTemplate, file));
+    const template = readLines(path.join(projectTemplate, templatePath));
     if (!local || !template) continue;
     const markers = template.filter((line) => hasMarker(line));
     const remaining = new Set(local.map((line) => line.trim()));

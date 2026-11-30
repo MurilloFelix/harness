@@ -141,7 +141,7 @@ test('o harness.yml ganha da tabela antiga do AGENTS.md', (t) => {
 });
 
 test('o harness.yml do template é lido sem aviso além do dono', () => {
-  const template = fileURLToPath(new URL('../../template/project/harness.yml', import.meta.url));
+  const template = fileURLToPath(new URL('../../template/project/.harness/harness.yml', import.meta.url));
   const { warnings, sources } = fromYaml(fs.readFileSync(template, 'utf8'));
   assert.deepEqual(warnings, ['harness.yml: "owner" ainda com o texto do modelo']);
   assert.ok(Object.entries(sources).every(([name, source]) => name === 'owner' || source === 'harness.yml'));
@@ -162,6 +162,6 @@ test('a CLI recusa comando desconhecido com código 2', () => {
 });
 
 test('modelo: o harness.yml do Harness traz o fix_model, que o update acrescenta nos projetos', () => {
-  const template = fs.readFileSync(new URL('../../template/project/harness.yml', import.meta.url), 'utf8');
+  const template = fs.readFileSync(new URL('../../template/project/.harness/harness.yml', import.meta.url), 'utf8');
   assert.match(template, /^fix_model: haiku {2,}# /m);
 });

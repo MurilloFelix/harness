@@ -7,11 +7,11 @@ O dono quer saber **o que fazer agora**. Ele pode estar voltando depois de seman
 1. Rode `harness next`. Ele já faz o diagnóstico abaixo; use a saída dele.
 2. Sem a CLI (`harness` não encontrado), faça o diagnóstico na ordem. Os itens 1 a 3 param no primeiro que valer; do 4 em diante, junte tudo o que valer:
    1. **Não é um repositório git:** proponha criar um (`git init`) e depois instalar o Harness.
-   2. **O Harness não está instalado** (sem `docs/workflow.md`): proponha instalar: "instala o Harness aqui" (a skill `/install-harness`).
-   3. **Adoção pendente:** o `AGENTS.md`, o `harness.yml` ou o `docs/architecture.md` ainda têm marcadores `<...>` do modelo. Proponha o `/adopt`.
+   2. **O Harness não está instalado** (sem `.harness/workflow.md`): proponha instalar: "instala o Harness aqui" (a skill `/install-harness`).
+   3. **Adoção pendente:** o `.harness/project.md`, o `.harness/harness.yml` ou o `.harness/architecture.md` ainda têm marcadores `<...>` do modelo. Proponha o `/adopt`.
    4. **Épico a caminho:** épico com `status: rascunho` (proponha o `/epic <slug>`, para refinar) ou `refinado` (proponha o `/breakdown <slug>`, para virar cards).
-   5. **Quadro vazio** (`docs/board/cards/` sem cards): proponha o `/epic`. O dono conta o que quer construir, e você transforma isso num épico e depois em cards.
-   6. **Algo com o dono:** calcule as colunas pela seção *Colunas* do `docs/board/README.md` e liste o que está *Com você*.
+   5. **Quadro vazio** (`.harness/board/cards/` sem cards): proponha o `/epic`. O dono conta o que quer construir, e você transforma isso num épico e depois em cards.
+   6. **Algo com o dono:** calcule as colunas pela seção *Colunas* do `.harness/board/README.md` e liste o que está *Com você*.
    7. **Algo com o agente, ou card em Start com trilha livre:** proponha o `/cycle`.
    8. **Só Ideias e Backlog:** diga quais existem e que basta ele dizer "libera o #N".
 3. Responda curto:

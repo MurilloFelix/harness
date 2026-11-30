@@ -8,6 +8,8 @@ depende: []     # ids que precisam estar mergeados antes de começar
 tags: []        # módulos, áreas, assuntos
 cobre: []       # requisitos do épico que este card entrega (R1, R2)
 prioridade:     # opcional; menor sai primeiro do Start
+ticket:         # opcional; o id no board do time (modo silencioso)
+branch:         # opcional; a branch da fatia, quando não segue o slice_prefix (modo silencioso)
 ---
 
 # <id>: <título>

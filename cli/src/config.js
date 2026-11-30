@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseFlatYaml } from './frontmatter.js';
+import { layoutOf } from './layout.js';
 import { normalize, section } from './markdown.js';
 
 export const CONFIG_FILE = 'harness.yml';
@@ -40,9 +41,10 @@ const LEGACY_ROWS = {
 // Lê a configuração do projeto: o harness.yml; sem ele, a tabela antiga do AGENTS.md; sem
 // nada, os padrões. `sources` diz de onde veio cada valor.
 export function loadConfig(root) {
-  const file = path.join(root, CONFIG_FILE);
+  const layout = layoutOf(root);
+  const file = path.join(root, layout.config);
   if (fs.existsSync(file)) return fromYaml(fs.readFileSync(file, 'utf8'));
-  const agents = readText(path.join(root, 'AGENTS.md'));
+  const agents = layout.legacy ? readText(path.join(root, 'AGENTS.md')) : null;
   const legacy = agents ? section(agents, 'Parâmetros do fluxo') : null;
   if (legacy) return fromLegacyTable(legacy);
   return {

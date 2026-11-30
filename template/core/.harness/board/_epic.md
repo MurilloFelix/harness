@@ -40,7 +40,7 @@ O critério de uso real que diz que o épico chegou lá. É um marco, não um fe
 
 ## Inferências
 
-Tudo o que o épico assume sem que o dono tenha dito, com as mesmas regras das *Inferências* do plano (`docs/plans/_template.md`).
+Tudo o que o épico assume sem que o dono tenha dito, com as mesmas regras das *Inferências* do plano (`.harness/plans/_template.md`).
 
 - **INF1:** <o que foi assumido>. Base: <de onde veio>. Se estiver errado: <o que muda>.
 

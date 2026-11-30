@@ -42,16 +42,18 @@ test('recém-instalado: adotar, dizendo o que falta preencher', (t) => {
   applyInstall(planInstall(dir), { harness: { commit: 'teste' } });
   const result = guide(dir, { useGitHub: false });
   assert.match(result.now[0], /\/adopt/);
-  assert.match(result.now[0], /AGENTS\.md \(\d+\)/);
-  assert.match(result.now[0], /harness\.yml \(1\)/);
+  assert.match(result.now[0], /\.harness\/project\.md \(\d+\)/);
+  assert.match(result.now[0], /\.harness\/harness\.yml \(1\)/);
 });
 
 test('adoção: linhas do modelo com <...> que continuam iguais; <id> e <slug> não contam', (t) => {
   const dir = tempDir(t);
-  fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# AGENTS\n\ndocs/board/    cards/<id>-<slug>.md\n<1 parágrafo: o que o projeto faz.>\n');
+  fs.mkdirSync(path.join(dir, '.harness'));
+  fs.writeFileSync(path.join(dir, '.harness/project.md'), '# AGENTS\n\ndocs/board/    cards/<id>-<slug>.md\n<1 parágrafo: o que o projeto faz.>\n');
   const templateDir = tempDir(t);
-  fs.writeFileSync(path.join(templateDir, 'AGENTS.md'), '# AGENTS\n\ndocs/board/    cards/<id>-<slug>.md\n<1 parágrafo: o que o projeto faz.>\n<pasta>  <o que mora nela>\n');
-  assert.deepEqual(pendingAdoption(dir, templateDir), [{ file: 'AGENTS.md', count: 1 }]);
+  fs.mkdirSync(path.join(templateDir, '.harness'));
+  fs.writeFileSync(path.join(templateDir, '.harness/project.md'), '# AGENTS\n\ndocs/board/    cards/<id>-<slug>.md\n<1 parágrafo: o que o projeto faz.>\n<pasta>  <o que mora nela>\n');
+  assert.deepEqual(pendingAdoption(dir, templateDir), [{ file: '.harness/project.md', count: 1 }]);
 });
 
 test('épico em rascunho pede o /epic, e refinado pede o /breakdown, mesmo com o quadro vazio', () => {
@@ -128,14 +130,14 @@ test('a CLI: harness next e o help apontam para o guia', (t) => {
   assert.match(execFileSync('node', [BIN], { encoding: 'utf8' }), /Não sabe por onde começar\? Rode `harness next`/);
 });
 
-test('o update acrescenta o import do guia ao CLAUDE.md que já existe, sem mexer no resto', (t) => {
+test('o update troca o import antigo e acrescenta o do guia ao CLAUDE.md que já existe, sem mexer no resto', (t) => {
   const dir = tempDir(t);
   fs.writeFileSync(path.join(dir, 'CLAUDE.md'), '@AGENTS.md\n\nMinhas notas.\n');
   const plan = planInstall(dir, { templateRoot: TEMPLATE });
   const item = plan.actions.find((action) => action.file === 'CLAUDE.md');
   assert.equal(item.action, 'acrescentar');
   applyInstall(plan, { harness: { commit: 'teste' } });
-  assert.equal(fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8'), '@AGENTS.md\n\nMinhas notas.\n@docs/guide.md\n');
+  assert.equal(fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8'), '@.harness/project.md\n\nMinhas notas.\n@.harness/guide.md\n');
   assert.equal(planInstall(dir, { templateRoot: TEMPLATE }).actions.find((action) => action.file === 'CLAUDE.md').action, 'igual');
 });
 

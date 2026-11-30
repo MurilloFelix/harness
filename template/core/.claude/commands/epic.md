@@ -3,7 +3,7 @@ description: Transforma um pedido do dono num épico refinado (a spec), ou, se e
 argument-hint: "[o que você quer construir (uma ideia ou o projeto inteiro), ou o slug de um épico em rascunho]"
 ---
 
-O dono quer construir algo. Transforme o pedido num **épico refinado**, a spec do trabalho, no formato de `docs/board/_epic.md`. As regras do épico e do `status` estão em `docs/board/README.md`, seção *Épico*.
+O dono quer construir algo. Transforme o pedido num **épico refinado**, a spec do trabalho, no formato de `.harness/board/_epic.md`. As regras do épico e do `status` estão em `.harness/board/README.md`, seção *Épico*.
 
 O dono disse: $ARGUMENTS
 
@@ -18,7 +18,7 @@ O dono disse: $ARGUMENTS
 
 ## Passos
 
-1. **Triagem.** Antes de escrever qualquer coisa, leia o pedido inteiro, a `docs/vision.md` (se existir) e os épicos que já existem, e decida:
+1. **Triagem.** Antes de escrever qualquer coisa, leia o pedido inteiro, a `.harness/vision.md` (se existir) e os épicos que já existem, e decida:
    - **Um marco só** (ou épico citado): siga para o passo 2 com ele.
    - **Mais de um marco** (dá para usar uma parte sem a outra, cada uma com o seu *pronto quando*): pare e proponha a divisão numa tabela, sem criar nada:
 
@@ -27,10 +27,10 @@ O dono disse: $ARGUMENTS
      | 1 | ... | ... | ... |
 
      Abaixo dela, coloque três coisas: qual seguir primeiro e por quê; o que não é marco e vira card em Ideias (ideia pequena ou ainda vaga); e a dúvida técnica que só se responde rodando, que vira spike. Espere o dono aprovar ou pedir mudança. Com o sim, crie cada épico como `rascunho`, só com o que o dono disse sobre ele, crie os cards de Ideias e refine só o primeiro (ou o que ele escolher). Os outros ficam em rascunho até a vez deles: o `/next` os mostra.
-   - **Conflito com a visão:** se a `docs/vision.md` existe e o pedido bate num *Não é* dela, isso é pergunta, citando o trecho.
-   - **Projeto que nasce com o Harness, sem visão** (quadro vazio e nenhum épico): ofereça criar a `docs/vision.md` junto, pelo `/vision`, porque ela dá um norte para os épicos. É só uma oferta: se o dono não quiser, siga sem ela e não volte a pedir.
-2. **Rascunho.** Pedido novo: crie `docs/board/epics/<slug>.md` com `status: rascunho`, preenchendo só o que o dono disse. Épico citado: leia o que já existe.
-3. **Investigar.** Leia o que o pedido envolve: o `AGENTS.md`, o `docs/architecture.md`, o índice de ADRs e os ADRs do assunto, os cards e épicos parecidos, e o código das partes afetadas, por busca e por trecho. Anote o que achou: vai para *Contexto*.
+   - **Conflito com a visão:** se a `.harness/vision.md` existe e o pedido bate num *Não é* dela, isso é pergunta, citando o trecho.
+   - **Projeto que nasce com o Harness, sem visão** (quadro vazio e nenhum épico): ofereça criar a `.harness/vision.md` junto, pelo `/vision`, porque ela dá um norte para os épicos. É só uma oferta: se o dono não quiser, siga sem ela e não volte a pedir.
+2. **Rascunho.** Pedido novo: crie `.harness/board/epics/<slug>.md` com `status: rascunho`, preenchendo só o que o dono disse. Épico citado: leia o que já existe.
+3. **Investigar.** Leia o que o pedido envolve: o `.harness/project.md`, o `.harness/architecture.md`, o índice de ADRs e os ADRs do assunto, os cards e épicos parecidos, e o código das partes afetadas, por busca e por trecho. Anote o que achou: vai para *Contexto*.
 4. **Analisar.** Para cada seção do modelo, veja se o pedido e a investigação bastam. Para cada dúvida, decida:
 
    | Situação | Vira |

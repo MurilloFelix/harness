@@ -1,6 +1,6 @@
 # O que o dono faz
 
-<!-- Arquivo do Harness (genérico). Não edite aqui: mude no Harness e atualize com `harness update`. O que é do projeto fica no AGENTS.md. -->
+<!-- Arquivo do Harness (genérico). Não edite aqui: mude no Harness e atualize com `harness update`. O que é do projeto fica no project.md. -->
 
 Parte do [fluxo de trabalho](../workflow.md): como o dono decide e onde cada decisão fica gravada. O tech lead lê quando o dono decide algo, para registrar no arquivo certo.
 
@@ -23,7 +23,7 @@ Quem prefere editar os arquivos também pode. Cada parada do fluxo é um arquivo
 
 ## pendencias.md
 
-Arquivo opcional na pasta da fatia (`docs/plans/<id>-<slug>/`, também para card `correcao`), o canal entre o tech lead e o dono fora da conversa:
+Arquivo opcional na pasta da fatia (`.harness/plans/<id>-<slug>/`, também para card `correcao`), o canal entre o tech lead e o dono fora da conversa:
 
 ```markdown
 # Pendências: <id> <título>

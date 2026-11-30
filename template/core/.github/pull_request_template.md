@@ -2,9 +2,9 @@
 
 ## Card
 
-- Card: `docs/board/cards/<id>-<slug>.md`
-- Plano: `docs/plans/<id>-<slug>/plan.md` (correção: _sem plano_)
-- Verificação: `docs/plans/<id>-<slug>/verification-rN.md` (a última, resultado: APROVADO; correção: a Verificação do `AGENTS.md` passou)
+- Card: `.harness/board/cards/<id>-<slug>.md`
+- Plano: `.harness/plans/<id>-<slug>/plan.md` (correção: _sem plano_)
+- Verificação: `.harness/plans/<id>-<slug>/verification-rN.md` (a última, resultado: APROVADO; correção: a Verificação do `.harness/project.md` passou)
 
 <!-- Release: em vez das linhas acima, a lista dos cards feitos desde o último release, com link. -->
 

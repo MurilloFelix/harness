@@ -9,7 +9,7 @@ const PLAN_STATUSES = [
   ['aprovado', 'aprovado'],
 ];
 
-// Lê o estado de uma fatia a partir dos arquivos da pasta `docs/plans/<id>-<slug>/`.
+// Lê o estado de uma fatia a partir dos arquivos da pasta `.harness/plans/<id>-<slug>/`.
 // `source` esconde de onde eles vêm: o worktree (com o que não foi commitado) ou a branch.
 export function readSlice(source) {
   const files = source.list();

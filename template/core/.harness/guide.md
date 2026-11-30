@@ -2,7 +2,7 @@
 
 <!-- Arquivo do Harness (genérico), carregado em toda sessão pelo CLAUDE.md. Não edite aqui: mude no Harness e atualize com `harness update`. -->
 
-Este projeto segue o Harness: o trabalho é um quadro de cards (`docs/board/`), e cada card passa por plano, crítica, implementação e verificação, parando no que é do dono. O fluxo está em [`workflow.md`](workflow.md), um índice curto, e em `docs/workflow/`, um arquivo por assunto; leia só o que o passo pede, quando for trabalhar nele.
+Este projeto segue o Harness: o trabalho é um quadro de cards (`.harness/board/`), e cada card passa por plano, crítica, implementação e verificação, parando no que é do dono. O fluxo está em [`workflow.md`](workflow.md), um índice curto, e em `.harness/workflow/`, um arquivo por assunto; leia só o que o passo pede, quando for trabalhar nele.
 
 ## Sempre
 
@@ -27,6 +27,10 @@ O dono pode usar estes comandos ou pedir a mesma coisa com as próprias palavras
 | `/cycle` | o tech lead avança tudo o que está liberado | "segue", "libera o 31 e segue" |
 | `/adopt` | logo depois de instalar o Harness | "adapta o Harness a este projeto" |
 | `/update-harness` | trazer a versão nova do Harness | "atualiza o Harness" |
+
+## Modo silencioso
+
+Se o `harness config` mostrar `Modo: silencioso` (a `.harness/` tem um `.git` próprio), o repositório é do time e o Harness não pode aparecer nele. Antes de qualquer branch, commit ou PR, leia o [`workflow/silent.md`](workflow/silent.md): o quadro e os planos vão para o git da `.harness/`, e o código, as branches e os PRs seguem o padrão do time.
 
 ## Em outro agente (Codex, Cursor...)
 

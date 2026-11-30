@@ -1,12 +1,12 @@
 # Branches e pull requests
 
-<!-- Arquivo do Harness (genérico). Não edite aqui: mude no Harness e atualize com `harness update`. O que é do projeto fica no AGENTS.md. -->
+<!-- Arquivo do Harness (genérico). Não edite aqui: mude no Harness e atualize com `harness update`. O que é do projeto fica no project.md. -->
 
 Parte do [fluxo de trabalho](../workflow.md): as branches, os PRs de fatia, de correção e de release, e o merge.
 
 Nomes padrão abaixo; o `harness.yml` do projeto pode trocá-los.
 
-- **Integração (`dev`):** ninguém commita direto nela, **exceto o quadro** (`docs/board/` e `docs/vision.md`, `chore(quadro): ...`, pelo dono ou pelo tech lead). Todo PR vai para ela. O checkout principal do repositório fica nela; as fatias ficam nos worktrees.
+- **Integração (`dev`):** ninguém commita direto nela, **exceto o quadro** (`.harness/board/` e `.harness/vision.md`, `chore(quadro): ...`, pelo dono ou pelo tech lead). Todo PR vai para ela. O checkout principal do repositório fica nela; as fatias ficam nos worktrees.
 - **Estável (`main`):** só recebe a integração por um card `release`, que o dono põe em Start quando quiser (o tech lead pode criar um em Ideias quando um épico atinge o *pronto quando* ou muitos cards se acumulam). O tech lead abre o PR listando os cards feitos desde o último release e atualiza a lista a cada ciclo enquanto ele estiver aberto:
   `gh pr create --base <estável> --head <integração> --title "release: [<id>] <título>" --body-file <arquivo>`
   O dono faz o merge **com merge commit** (squash aqui faria a estável divergir da integração).

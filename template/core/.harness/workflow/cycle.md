@@ -1,6 +1,6 @@
 # Ciclo do tech lead
 
-<!-- Arquivo do Harness (genérico). Não edite aqui: mude no Harness e atualize com `harness update`. O que é do projeto fica no AGENTS.md. -->
+<!-- Arquivo do Harness (genérico). Não edite aqui: mude no Harness e atualize com `harness update`. O que é do projeto fica no project.md. -->
 
 Parte do [fluxo de trabalho](../workflow.md). É o que o `/cycle` segue. Decisão do dono se registra como manda [O que o dono faz](owner.md); de quem é a vez de cada card sai do `harness status --json` (sem a CLI, da tabela *Colunas* de [`board/README.md`](../board/README.md#colunas)); os limites ficam no `harness.yml`. O fluxo de uma fatia, as trilhas e o spike estão em [`slice.md`](slice.md); branches e PR, em [`branches.md`](branches.md).
 
@@ -17,7 +17,7 @@ O tech lead trabalha em ciclos. Um ciclo começa quando o dono pede (`/cycle`, "
 ## Cada volta
 
 1. **Sincronizar.** `git fetch`; atualizar a integração local e as branches com PR (fast-forward). Calcular a coluna de cada card: `harness status --json`, ou pela tabela de [`board/README.md`](../board/README.md#colunas) sem a CLI.
-2. **Recolher o que o dono fez.** No checkout principal, mudanças do dono em `docs/board/` → `chore(quadro): ...` e push. Em cada worktree sem subagente rodando, as edições do dono (status do plano, emenda aprovada, checklist, `pendencias.md`) → commit e push.
+2. **Recolher o que o dono fez.** No checkout principal, mudanças do dono em `.harness/board/` → `chore(quadro): ...` e push. Em cada worktree sem subagente rodando, as edições do dono (status do plano, emenda aprovada, checklist, `pendencias.md`) → commit e push.
 3. **Fechar o que terminou.**
    1. PR de fatia ou correção mergeado: remover o worktree e apagar a branch (local e remota). `harness prune` faz isso para todos os cards mergeados de uma vez, só depois de o `gh` confirmar o merge, e deixa o worktree com mudanças sem commit (relata). Sem a CLI, pelas regras de git acima. PR de release mergeado: `coluna: feito` no card do release, na integração.
    2. PR fechado sem merge: item em *Para o dono* perguntando se o card é descartado ou se o PR volta.

@@ -99,11 +99,11 @@ const HANDLERS = {
 function newIdea(project, { title, epic, text }, date) {
   const slug = typeof epic === 'string' && epic.trim() ? epic.trim() : null;
   if (slug && !readEpics(project.root).some((candidate) => candidate.slug === slug)) {
-    throw new EditError(`o épico "${slug}" não existe em docs/board/epics`);
+    throw new EditError(`o épico "${slug}" não existe em ${project.layout.epics}`);
   }
   const id = Math.max(0, ...project.cards.map((card) => card.id)) + 1;
   const content = ideaCard({ id, title, epic: slug, text, date });
-  const dir = path.join(project.root, 'docs', 'board', 'cards');
+  const dir = path.join(project.root, project.layout.cards);
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `${id}-${slugify(title)}.md`);
   try {
@@ -117,11 +117,9 @@ function newIdea(project, { title, epic, text }, date) {
 
 // A visão é do projeto, não de um card: fica no checkout principal, na integração, como o
 // quadro. Cada gravação deixa uma linha em *Mudanças* (a que o dono escreveu, ou uma genérica).
-export const VISION_FILE = 'docs/vision.md';
-
 function saveVision(project, { text, change, expect }, date) {
   if (typeof text !== 'string' || !text.trim()) throw new EditError('a visão está vazia');
-  const file = path.join(project.root, VISION_FILE);
+  const file = path.join(project.root, project.layout.vision);
   const exists = fs.existsSync(file);
   if (exists) read(file, expect);
   else if (expect) throw new EditError('a visão foi apagada desde que você abriu: recarregue');
@@ -152,9 +150,8 @@ export function withChange(text, change, date) {
 function sliceFile(project, card, name) {
   const slice = locateSlice(project, card);
   if (!slice.branch) throw new EditError(`#${card.id} ainda não tem branch de fatia`);
-  if (!slice.worktree) throw new EditError(`a fatia de #${card.id} não tem worktree nesta máquina: edite pela branch ${slice.branch}`);
-  const dir = path.join(slice.worktree, 'docs', 'plans', card.base);
-  const file = path.join(dir, name ?? 'plan.md');
+  if (!slice.dir) throw new EditError(`a fatia de #${card.id} não tem worktree nesta máquina: edite pela branch ${slice.branch}`);
+  const file = path.join(slice.dir, name ?? 'plan.md');
   if (name && !fs.existsSync(file)) throw new EditError(`a fatia de #${card.id} não tem ${name}`);
   return { file, state: readSlice(slice.source) };
 }

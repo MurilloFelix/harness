@@ -1,10 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createGit } from '../git.js';
+import { layoutOf } from '../layout.js';
 
-// Avisa quando algo que muda o quadro muda no disco: os documentos (`docs/`, do checkout
-// principal e de cada worktree), o harness.yml e as referências do git (branch nova, merge,
-// worktree criado ou removido). Os avisos que chegam juntos viram um só.
+// Avisa quando algo que muda o quadro muda no disco: os documentos do Harness (`.harness/`, ou
+// `docs/` no formato antigo, do checkout principal e de cada worktree), o harness.yml e as
+// referências do git (branch nova, merge, worktree criado ou removido). Os avisos que chegam
+// juntos viram um só.
 export function watchProject(root, onChange, { debounceMs = 250 } = {}) {
   const watchers = new Map();
   let timer = null;
@@ -18,9 +20,10 @@ export function watchProject(root, onChange, { debounceMs = 250 } = {}) {
   };
 
   function targets() {
-    const list = [path.join(root, 'docs'), path.join(root, 'harness.yml'), path.join(root, '.git', 'refs'), path.join(root, '.git', 'worktrees')];
+    const layout = layoutOf(root);
+    const list = [path.join(root, layout.base), path.join(root, layout.config), path.join(root, '.git', 'refs'), path.join(root, '.git', 'worktrees')];
     try {
-      for (const tree of createGit(root).worktreesByBranch().values()) list.push(path.join(tree, 'docs'));
+      for (const tree of createGit(root).worktreesByBranch().values()) list.push(path.join(tree, layoutOf(tree).base));
     } catch {
       // Sem git (ou git quebrado): fica só com o que está no disco.
     }

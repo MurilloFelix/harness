@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { findCard, locateSlice, openProject } from './board.js';
+import { projectFileFor } from './layout.js';
 import { BASELINE_FILE, compareRuns, findShell, formatBaseline, parseBaseline, runCommand, verificationCommands } from './baseline.js';
 import { today } from './edits.js';
 
@@ -19,10 +20,10 @@ function target(args, usage) {
   const card = findCard(project, Number(positionals[0]));
   const slice = locateSlice(project, card);
   if (!slice.worktree) throw new Error(`#${card.id} não tem worktree de fatia nesta máquina: o baseline roda no worktree, onde a fatia muda o código`);
-  const agents = path.join(slice.worktree, 'AGENTS.md');
+  const agents = projectFileFor(project.layout, slice.worktree);
   const commands = verificationCommands(fs.existsSync(agents) ? fs.readFileSync(agents, 'utf8') : '');
-  if (commands.length === 0) throw new Error('o AGENTS.md não tem comandos na seção Verificação (o bloco de código): preencha antes');
-  const file = path.join(slice.worktree, 'docs', 'plans', card.base, BASELINE_FILE);
+  if (commands.length === 0) throw new Error(`o ${path.basename(agents)} não tem comandos na seção Verificação (o bloco de código): preencha antes`);
+  const file = path.join(slice.dir, BASELINE_FILE);
   const shell = findShell();
   if (!shell) console.error('Aviso: não achei o sh do Git; os comandos rodam no shell padrão do sistema.');
   return { values, card, slice, commands, file, shell };
