@@ -30,7 +30,7 @@ O dono pode usar estes comandos ou pedir a mesma coisa com as próprias palavras
 
 ## Modo silencioso
 
-Se o `harness config` mostrar `Modo: silencioso` (a `.harness/` tem um `.git` próprio), o repositório é do time e o Harness não pode aparecer nele. Antes de qualquer branch, commit ou PR, leia o [`workflow/silent.md`](workflow/silent.md): o quadro e os planos vão para o git da `.harness/`, e o código, as branches e os PRs seguem o padrão do time.
+Se o `harness config` mostrar `Modo: silencioso` ou `Modo: workspace` (a `.harness/` tem um `.git` próprio), o repositório é do time e o Harness não pode aparecer nele. Antes de qualquer branch, commit ou PR, leia o [`workflow/silent.md`](workflow/silent.md): o quadro e os planos vão para o git da `.harness/`, e o código, as branches e os PRs seguem o padrão do time. No workspace, o quadro cuida de vários repositórios, e cada card diz o seu (`repo`).
 
 ## Em outro agente (Codex, Cursor...)
 

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { parseFrontMatter } from './frontmatter.js';
 import { createGit } from './git.js';
+import { layoutOf, projectDir } from './layout.js';
 
 // Os comandos (`.claude/commands`) e os agentes (`.claude/agents`) do Harness são Markdown
 // comum: o que muda de uma ferramenta para outra é só como eles são chamados. Fora do Claude
@@ -38,7 +39,8 @@ export function renderPrompt(text, kind, request) {
 
 export function prompt(args) {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { repo: { type: 'string', default: process.cwd() } } });
-  const root = createGit(values.repo).topLevel();
+  const start = projectDir(values.repo);
+  const root = layoutOf(start).workspace ? start : createGit(start).topLevel();
   const prompts = listPrompts(root);
   const [name, ...rest] = positionals;
   if (!name) {

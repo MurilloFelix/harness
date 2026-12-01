@@ -144,7 +144,8 @@ test('o harness.yml do template é lido sem aviso além do dono', () => {
   const template = fileURLToPath(new URL('../../template/project/.harness/harness.yml', import.meta.url));
   const { warnings, sources } = fromYaml(fs.readFileSync(template, 'utf8'));
   assert.deepEqual(warnings, ['harness.yml: "owner" ainda com o texto do modelo']);
-  assert.ok(Object.entries(sources).every(([name, source]) => name === 'owner' || source === 'harness.yml'));
+  // O repos é só do workspace: o install --workspace escreve, e o modelo não traz.
+  assert.ok(Object.entries(sources).every(([name, source]) => ['owner', 'repos'].includes(name) || source === 'harness.yml'));
 });
 
 test('check-epic: rascunho passa com avisos, quebrado sem card sai com 1, slug desconhecido é erro', (t) => {

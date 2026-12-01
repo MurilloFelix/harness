@@ -33,13 +33,18 @@ const LEGACY_IMPORTS = { '@AGENTS.md': '@.harness/project.md', '@docs/guide.md':
 //   entra no git do projeto. Só instala a `.harness/` e o `.claude/`; os imports vão para o
 //   CLAUDE.local.md, a configuração para o settings.local.json, e o `.git/info/exclude` esconde
 //   tudo. Arquivo que o git do projeto acompanha nunca é mexido.
-export function planInstall(target, { force = false, silent, templateRoot = path.join(HARNESS_ROOT, 'template') } = {}) {
+// - Workspace (`workspace`, ou um projeto com `repos` no harness.yml): a pasta acima dos
+//   repositórios, que não é repositório. A `.harness/` ganha git próprio, e os arquivos da
+//   raiz são os normais, porque o time não os vê; o PR template fica de fora. O harness.yml
+//   nasce com o `repos` (`repos`, ou as subpastas que são repositórios git).
+export function planInstall(target, { force = false, silent, workspace, repos, templateRoot = path.join(HARNESS_ROOT, 'template') } = {}) {
   const manifest = readManifest(target);
   const layout = layoutOf(target);
-  const quiet = silent ?? layout.silent;
+  const shared = workspace ?? layout.workspace;
+  const quiet = !shared && (silent ?? layout.silent);
   const coreDir = path.join(templateRoot, 'core');
   const projectDir = path.join(templateRoot, 'project');
-  const coreFiles = listFiles(coreDir).filter((file) => !quiet || isSilentFile(file));
+  const coreFiles = listFiles(coreDir).filter((file) => !(quiet || shared) || isSilentFile(file));
   const tracked = quiet ? trackedFiles(target) : new Set();
   const actions = [];
   const nextFiles = {};
@@ -94,12 +99,28 @@ export function planInstall(target, { force = false, silent, templateRoot = path
     if (note) action = 'manter';
     actions.push({ layer: 'project', file: dest, source, action, ...(note ? { note } : {}) });
   }
-  actions.push(configAction(target, path.join(projectDir, CONFIG_FILE), view));
+  const config = configAction(target, path.join(projectDir, CONFIG_FILE), view);
+  if (shared && config.action === 'criar') {
+    const list = repos ?? findRepos(target);
+    config.content = `${config.content.replace(/\s*$/, '\n')}\n# Workspace: os repositórios que este quadro gerencia, pastas relativas a esta.\nrepos: [${list.join(', ')}]\n`;
+    config.note = `workspace com ${list.length} repositório(s): ${list.join(', ')}`;
+  }
+  actions.push(config);
   const imports = importsAction(target, path.join(projectDir, CLAUDE_FILE), quiet ? CLAUDE_LOCAL_FILE : CLAUDE_FILE);
   if (imports) actions.push(imports);
-  actions.push(quiet ? excludeAction(target, actions) : gitignoreAction(target));
+  if (quiet) actions.push(excludeAction(target, actions));
+  else if (!shared) actions.push(gitignoreAction(target));
 
-  return { target, manifest, silent: quiet, actions, files: nextFiles };
+  return { target, manifest, silent: quiet, workspace: shared, ownRepo: quiet || shared, actions, files: nextFiles };
+}
+
+// As subpastas que são repositórios git, candidatas ao `repos` do workspace.
+export function findRepos(target) {
+  return fs
+    .readdirSync(target, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.') && fs.existsSync(path.join(target, entry.name, '.git')))
+    .map((entry) => entry.name)
+    .sort();
 }
 
 // No modo silencioso só entram a `.harness/` e os comandos e agentes do `.claude/`: o PR
@@ -131,21 +152,21 @@ export function applyInstall(plan, { harness = harnessVersion() } = {}) {
   const manifest = { harness: harness.commit, updated_at: new Date().toISOString().slice(0, 10), files: sorted(plan.files) };
   fs.mkdirSync(path.join(plan.target, path.dirname(MANIFEST)), { recursive: true });
   fs.writeFileSync(path.join(plan.target, MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
-  if (plan.silent) return initHarnessRepo(plan.target);
+  if (plan.ownRepo) return initHarnessRepo(plan.target, plan.workspace ? 'workspace' : 'modo silencioso');
   return null;
 }
 
 // No modo silencioso a `.harness/` tem o próprio git, privado e sem remote: o histórico serve
 // à aprovação por hash, ao check-epic e à verificação, como no git do projeto. A instalação
 // faz o primeiro commit; as atualizações ficam para o tech lead commitar.
-function initHarnessRepo(target) {
+function initHarnessRepo(target, mode) {
   const dir = path.join(target, HARNESS_DIR);
   if (fs.existsSync(path.join(dir, '.git'))) return null;
   const git = (args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   git(['init', '-q']);
   git(['add', '-A']);
   try {
-    git(['commit', '-q', '-m', 'chore: Harness instalado (modo silencioso)']);
+    git(['commit', '-q', '-m', `chore: Harness instalado (${mode})`]);
     return 'repositório próprio criado em .harness/, com o primeiro commit';
   } catch {
     return 'repositório próprio criado em .harness/, sem commit (configure o user.name e o user.email do git e commite lá)';

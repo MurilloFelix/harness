@@ -80,9 +80,15 @@ export function next(args) {
 export function config(args) {
   const { values } = parseArgs({ args, options: { ...REPO, json: { type: 'boolean', default: false } } });
   const { root, layout, config: loaded } = openProject(values.repo);
-  const mode = layout.legacy ? 'normal, formato antigo (docs/): rode harness update para migrar' : layout.silent ? 'silencioso' : 'normal';
+  const mode = layout.legacy
+    ? 'normal, formato antigo (docs/): rode harness update para migrar'
+    : layout.workspace
+      ? `workspace (${layout.repos.join(', ')}), com as regras do modo silencioso`
+      : layout.silent
+        ? 'silencioso'
+        : 'normal';
   if (values.json) {
-    console.log(JSON.stringify({ ...loaded, mode: layout.silent ? 'silent' : 'normal', legacy: layout.legacy }, null, 2));
+    console.log(JSON.stringify({ ...loaded, mode: layout.workspace ? 'workspace' : layout.silent ? 'silent' : 'normal', legacy: layout.legacy }, null, 2));
     return 0;
   }
   const rows = configKeys().map(({ key, name }) => {
@@ -164,7 +170,7 @@ function planOfCard(repo, id) {
   if (plan === null) throw new Error(`a fatia de #${id} ainda não tem plan.md (${slice.pathOf('plan.md')})`);
   const fileInfo = slice.worktree
     ? fileInfoFromDisk(slice.worktree)
-    : (file) => linesOf(project.git.readFile(slice.branch, file));
+    : (file) => linesOf(slice.repo.git.readFile(slice.branch, file));
   return { plan, label: slice.pathOf('plan.md'), fileInfo };
 }
 

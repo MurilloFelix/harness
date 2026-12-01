@@ -21,7 +21,7 @@ function target(args, usage) {
   const slice = locateSlice(project, card);
   if (!slice.worktree) throw new Error(`#${card.id} não tem worktree de fatia nesta máquina: o baseline roda no worktree, onde a fatia muda o código`);
   const agents = projectFileFor(project.layout, slice.worktree);
-  const commands = verificationCommands(fs.existsSync(agents) ? fs.readFileSync(agents, 'utf8') : '');
+  const commands = verificationCommands(fs.existsSync(agents) ? fs.readFileSync(agents, 'utf8') : '', project.layout.workspace ? slice.repo?.name : null);
   if (commands.length === 0) throw new Error(`o ${path.basename(agents)} não tem comandos na seção Verificação (o bloco de código): preencha antes`);
   const file = path.join(slice.dir, BASELINE_FILE);
   const shell = findShell();

@@ -28,6 +28,9 @@ const OWNER_ACTIONS = {
 };
 
 export function guide(dir, { useGitHub = true, templateRoot = path.join(HARNESS_ROOT, 'template') } = {}) {
+  // O workspace não é um repositório: os repositórios ficam dentro dele.
+  const start = projectDir(dir);
+  if (layoutOf(start).workspace) return projectStage(start, { useGitHub, templateRoot });
   if (!isGitRepo(dir)) {
     return {
       where: 'Esta pasta ainda não é um repositório git.',
@@ -35,7 +38,10 @@ export function guide(dir, { useGitHub = true, templateRoot = path.join(HARNESS_
       also: [],
     };
   }
-  const root = mainWorktree(projectDir(dir));
+  return projectStage(mainWorktree(start), { useGitHub, templateRoot });
+}
+
+function projectStage(root, { useGitHub, templateRoot }) {
   if (!readManifest(root) && !fs.existsSync(path.join(root, layoutOf(root).workflow))) {
     return {
       where: 'O Harness não está instalado neste projeto.',

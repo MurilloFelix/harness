@@ -75,7 +75,22 @@ Para usar o Harness num repositório que é do time, onde ele não pode aparecer
 - **A `.harness/` tem o próprio git**, só nesta máquina e sem remote. O quadro, os planos, as críticas e as verificações são commitados lá. O histórico continua servindo à aprovação por hash e ao `check-epic --edit`.
 - **O quadro é do dono, e o board do time continua sendo o do time.** O card ganha `ticket` (o id no board do time) e `branch` (a branch no padrão do time, por onde o quadro acha a fatia). O plano fica em `.harness/plans/`, no checkout principal; o worktree só tem código. Branches, commits e PRs seguem o padrão do time, que o `/adopt` registra no `.harness/project.md`, sem o id do Harness e sem links para o plano.
 
-As regras do fluxo nesse modo estão no [`workflow/silent.md`](template/core/.harness/workflow/silent.md). O porquê do desenho, e o que ficou para depois (vários repositórios, um hook contra vazamento), está na [nota](notas/2026-11-30-modo-silencioso.md).
+As regras do fluxo nesse modo estão no [`workflow/silent.md`](template/core/.harness/workflow/silent.md). O porquê do desenho, e o que ficou para depois (o card em vários repositórios, um hook contra vazamento), está na [nota](notas/2026-11-30-modo-silencioso.md).
+
+### Workspace: um quadro para vários repositórios
+
+Numa pasta que não é repositório, mas tem os repositórios de uma frente de trabalho dentro: `harness install --workspace` (ou `--repos a,b`, para escolher quais).
+
+```
+CI-CD/                   o workspace
+  .harness/              quadro, épicos, planos, harness.yml com repos: [app-test, ecommerce-remote-pipeline]
+  CLAUDE.md, .claude/    do Harness; a pasta não é repositório, então nada precisa ser escondido
+  .worktrees/<repo>/     os worktrees das fatias, fora dos repositórios
+  app-test/              repositório do time, intocado
+  ecommerce-remote-pipeline/
+```
+
+É o modo silencioso com vários gits: a `.harness/` tem o próprio git, branches e PRs seguem o padrão do time, e o card ganha `repo` (com um repositório só na lista, ele é o padrão). O quadro olha as branches, os worktrees e os PRs de cada repositório, e a CLI acha o workspace mesmo rodando de dentro de um repositório dele. A **Verificação** do `.harness/project.md` tem uma subseção por repositório (`### app-test`). Um card mexe num repositório: trabalho que muda dois vira dois cards.
 
 ## CLI `harness`
 
@@ -97,7 +112,7 @@ O `npm link` põe o comando `harness` no PATH, apontando para esta pasta: mudou 
 |---|---|
 | `harness setup` | Prepara a máquina: grava a skill `install-harness` na pasta do usuário. `--dry-run` mostra o que faria. |
 | `harness next` | Diz onde o projeto está e o que fazer agora, em qualquer estado: pasta sem git, Harness não instalado, adoção pendente (marcadores `<...>` que sobraram), quadro vazio, o que está com você (e o que fazer, em palavras simples), quando rodar o `/cycle`. É o que o `/next` usa. |
-| `harness install [pasta]` | Instala o Harness num projeto (ver [Instalar num projeto](#instalar-num-projeto)). `--dry-run` mostra o que faria. |
+| `harness install [pasta]` | Instala o Harness num projeto (ver [Instalar num projeto](#instalar-num-projeto)). `--dry-run` mostra o que faria. A pasta precisa ser um repositório git; fora de um, só com `--workspace` (ou `--force`, para um caso excepcional). |
 | `harness update [pasta]` | Traz a versão nova do Harness sem tocar no que é do projeto (ver [Atualizar os projetos](#atualizar-os-projetos)). Antes, mostra o que mudou no Harness desde a versão instalada (pelo commit do manifesto, agrupado em novidades, correções e fluxo) e, depois, o que fazer: sessão nova do agente quando os agentes, os comandos ou o guia mudaram, e as chaves novas do `harness.yml`. `--all` para todos os projetos registrados; `--dry-run` e `--force`. |
 | `harness web` | Abre no navegador a página do quadro, só em `127.0.0.1`: uma barra lateral com os cards em andamento e a navegação (Início, Quadro, Épicos, Visão), e uma tela inicial com o que espera você, cada item com o botão que leva direto ao lugar certo. Mostra as colunas calculadas, com um filtro (texto solto e `épico:`, `tag:`, `tipo:`, `prioridade:`, que viram chips) e as Ideias numa gaveta à parte, onde dá para anotar uma ideia nova; a gaveta de cada card (o card, o plano, as pendências, cada crítica e cada verificação, com a checklist do dono) os épicos numa tela própria (a lista com o sumário do épico aberto, o texto com os cards que cobrem cada requisito, e o progresso e os cards por coluna), e a visão do projeto, que dá para criar e editar ali. Atualiza ao vivo: o servidor avisa a página quando um arquivo do projeto muda, sem recarregar nem perder a rolagem. Troca de projeto entre os registrados, e a tela *Todos os projetos* mostra o que espera você em cada um. Avisa quando um card chega para você: na página aberta, com uma mensagem; com a aba em segundo plano, pelo aviso do navegador, se você ligar em "Ligar avisos". Atalhos de teclado (`?` mostra a lista): `g` e uma letra para navegar, `/` para filtrar, `n` para uma ideia nova, `[` e `]` para trocar de aba no card. Também grava o que é seu, com confirmação e só se o arquivo não mudou desde que você abriu: anotar uma ideia, liberar ou mover cards sem branch (com botão ou arrastando entre Ideias, Backlog e Start), aprovar o plano (com o hash) e as emendas, responder as perguntas de *Para o dono*, marcar a checklist e dizer não (o item que falhou, pedir mudança, corrigir uma inferência, recusar uma emenda: tudo vira pedido em *Para o agente*). O card abre no meio da tela, com as críticas e as verificações por rodada e a checklist fixa no topo. Não commita: o tech lead commita no ciclo seguinte. `--port`, `--no-open`, `--no-gh`. |
 | `harness prompt [nome] [texto]` | Fora do Claude Code (Codex, Cursor, uma sessão nova): imprime o texto de um comando (`.claude/commands`) ou de um agente (`.claude/agents`) do projeto, sem o cabeçalho, com o texto no lugar de `$ARGUMENTS` (no agente, no fim, como a entrada dele). Sem nome, lista os comandos e os agentes. O guia explica o caminho para qualquer agente. |

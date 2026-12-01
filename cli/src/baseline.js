@@ -13,10 +13,12 @@ export const BASELINE_FILE = 'baseline.md';
 
 // Os comandos do primeiro bloco de código da seção Verificação. Linha com `\` no fim continua
 // na próxima; comentário, linha vazia e marcador do modelo (`<...>`) ficam de fora.
-export function verificationCommands(agents) {
+// No workspace, a Verificação tem uma subseção por repositório (`### app`); o bloco do
+// repositório da fatia vale, e sem subseção dele, o primeiro bloco da seção.
+export function verificationCommands(agents, repo = null) {
   const body = section(agents ?? '', 'Verificação');
   if (!body) return [];
-  const block = /```[^\n]*\n([\s\S]*?)```/.exec(body);
+  const block = /```[^\n]*\n([\s\S]*?)```/.exec((repo && repoSection(body, repo)) || body);
   if (!block) return [];
   const commands = [];
   let pending = '';
@@ -36,6 +38,15 @@ export function verificationCommands(agents) {
   }
   if (pending) commands.push(pending);
   return commands;
+}
+
+function repoSection(body, repo) {
+  const lines = body.split(/\r?\n/);
+  const name = (line) => line.replace(/^###\s+/, '').replace(/`/g, '').trim();
+  const start = lines.findIndex((line) => /^###\s/.test(line) && name(line) === repo);
+  if (start < 0) return null;
+  const end = lines.findIndex((line, index) => index > start && /^###?\s/.test(line));
+  return lines.slice(start + 1, end < 0 ? undefined : end).join('\n');
 }
 
 // O bloco é `sh`: no Windows, o sh que vem com o Git, para `VAR=x comando` e `&&` valerem igual.

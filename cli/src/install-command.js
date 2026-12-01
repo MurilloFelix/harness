@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 import {
   applyInstall,
   dirtyTouched,
+  findRepos,
   HARNESS_ROOT,
   harnessVersion,
   MANIFEST,
@@ -24,7 +25,11 @@ const OPTIONS = {
 };
 
 export function install(args) {
-  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { ...OPTIONS, silent: { type: 'boolean', default: false } } });
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { ...OPTIONS, silent: { type: 'boolean', default: false }, workspace: { type: 'boolean', default: false }, repos: { type: 'string' } },
+  });
   const target = path.resolve(positionals[0] ?? values.repo);
   return run(target, 'install', values) ? 0 : 1;
 }
@@ -50,11 +55,14 @@ export function update(args) {
   return ok ? 0 : 1;
 }
 
-function run(target, mode, { 'dry-run': dryRun, force, silent = false }) {
+function run(target, mode, { 'dry-run': dryRun, force, silent = false, workspace = false, repos: repoList }) {
   const harness = harnessVersion();
-  const quiet = silent || (fs.existsSync(target) && layoutOf(target).silent);
-  console.log(`Harness ${harness.commit} → ${target}${quiet ? ' (modo silencioso)' : ''}`);
-  const refusal = refuse(target, mode, silent);
+  const layout = fs.existsSync(target) ? layoutOf(target) : null;
+  const shared = workspace || Boolean(layout?.workspace);
+  const quiet = !shared && (silent || Boolean(layout?.silent));
+  const repos = repoList ? repoList.split(',').map((name) => name.trim()).filter(Boolean) : undefined;
+  console.log(`Harness ${harness.commit} → ${target}${shared ? ' (workspace)' : quiet ? ' (modo silencioso)' : ''}`);
+  const refusal = refuse(target, mode, { silent, workspace, force }) ?? (workspace ? refuseWorkspace(target, repos) : null);
   if (refusal) {
     console.log(`  ${refusal}`);
     return false;
@@ -66,7 +74,7 @@ function run(target, mode, { 'dry-run': dryRun, force, silent = false }) {
     if (news) console.log(`${news}\n`);
   }
 
-  const plan = planInstall(target, { force, silent: quiet });
+  const plan = planInstall(target, { force, silent: quiet, workspace: shared, repos });
   const dirty = dryRun || force ? [] : dirtyTouched(plan);
   if (dirty.length > 0) {
     console.log('  Parei: estes arquivos têm mudança sem commit e seriam mexidos pela atualização.');
@@ -112,15 +120,33 @@ export function setup(args) {
   return 0;
 }
 
-function refuse(target, mode, silent) {
+function refuse(target, mode, { silent, workspace, force }) {
   if (!fs.existsSync(target)) return 'Esta pasta não existe.';
   if (path.resolve(target) === path.resolve(HARNESS_ROOT)) return 'Esta é a pasta do próprio Harness: o alvo tem de ser um projeto.';
   const installed = readManifest(target) !== null || fs.existsSync(path.join(target, 'docs', 'workflow.md'));
   if (mode === 'install' && readManifest(target)) return 'O Harness já está instalado aqui. Para trazer a versão nova, use `harness update`.';
   if (mode === 'install' && installed) return 'O Harness já está instalado aqui, no formato antigo. Use `harness update`, que migra para a `.harness/`.';
   if (mode === 'update' && !installed) return 'O Harness não está instalado aqui. Use `harness install`.';
+  if (mode === 'install' && !silent && !workspace && !force && !isGitRepo(target)) return notARepo(target);
   if (silent && !isGitRepo(target)) return 'O modo silencioso esconde o Harness do git do projeto: a pasta precisa ser um repositório git.';
   if (silent && tracksHarness(target)) return 'O git deste projeto já acompanha a `.harness/`: o modo silencioso é para um repositório onde o Harness não pode aparecer.';
+  return null;
+}
+
+// Fora de um repositório, só o workspace instala: o modo normal vive no git do projeto.
+function notARepo(target) {
+  const repos = findRepos(target);
+  if (repos.length > 0) return `Esta pasta não é um repositório git, mas tem repositórios dentro (${repos.join(', ')}). Para um quadro que cuide deles, use --workspace; para um só, rode o install dentro dele. Se é isso mesmo, --force.`;
+  return 'Esta pasta não é um repositório git. Rode `git init` antes, ou instale dentro do repositório do projeto. Se é isso mesmo, --force.';
+}
+
+// O workspace fica acima dos repositórios: ele mesmo não pode ser um, e precisa ter algum.
+function refuseWorkspace(target, repos) {
+  if (isGitRepo(target)) return 'Esta pasta é um repositório git: o workspace é a pasta acima dos repositórios. Para usar num repositório só, use --silent.';
+  const list = repos ?? findRepos(target);
+  if (list.length === 0) return 'Nenhuma subpasta desta pasta é um repositório git: o workspace é a pasta que tem os repositórios dentro (ou diga quais com --repos a,b).';
+  const missing = list.filter((name) => !fs.existsSync(path.join(target, name, '.git')));
+  if (missing.length > 0) return `Não são repositórios git: ${missing.join(', ')}.`;
   return null;
 }
 
@@ -163,6 +189,9 @@ function nextStep(mode, changed, harness, plan) {
       plan.silent
         ? 'Modo silencioso: nada disto aparece no `git status` do projeto. A `.harness/` tem o próprio git; commite lá (`git -C .harness ...`).'
         : null,
+      plan.workspace
+        ? 'Workspace: os repositórios da lista ficam intocados, e os worktrees das fatias ficam em .worktrees/, nesta pasta. A `.harness/` tem o próprio git; commite lá (`git -C .harness ...`). Abra as sessões do agente nesta pasta, não dentro de um repositório.'
+        : null,
       'Próximo passo: abra uma sessão do agente neste projeto e peça para adotar o Harness.',
       'Ele preenche os marcadores <...> do .harness/project.md, do .harness/harness.yml e do .harness/architecture.md a partir do código e pergunta o que não der para deduzir.',
     ]
@@ -170,7 +199,7 @@ function nextStep(mode, changed, harness, plan) {
       .join('\n');
   }
   if (!changed) return 'Já está em dia com o Harness.';
-  if (plan.silent) return `Próximo passo: commite na .harness/, que tem o próprio git: \`git -C .harness add -A\` e \`git -C .harness commit -m "chore(harness): atualiza para ${harness.commit}"\`.`;
+  if (plan.ownRepo) return `Próximo passo: commite na .harness/, que tem o próprio git: \`git -C .harness add -A\` e \`git -C .harness commit -m "chore(harness): atualiza para ${harness.commit}"\`.`;
   const moved = plan.actions.some((item) => item.action === 'mover');
   return [
     moved ? 'O projeto passou para a `.harness/`: o quadro, os planos, o harness.yml e o AGENTS.md (agora .harness/project.md) mudaram de lugar. Fatia aberta tem o plano em docs/plans/ na branch dela: depois de trazer a integração para a branch, mova a pasta com `git mv docs/plans/<id>-<slug> .harness/plans/`.' : null,

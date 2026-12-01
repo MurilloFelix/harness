@@ -11,37 +11,63 @@ import { HARNESS_DIR, LEGACY_DIR, layoutOf, projectDir, sliceDirOnDisk } from '.
 import { readSlice } from './slice.js';
 
 // O projeto visto pelo Harness: o checkout principal (a integração, inclusive o que o dono
-// editou sem commitar), os parâmetros do fluxo, os cards, as branches e os worktrees.
+// editou sem commitar), os parâmetros do fluxo, os cards e os repositórios, cada um com as
+// branches e os worktrees. Fora do workspace há um repositório só, o do projeto.
 export function openProject(dir) {
-  const git = createGit(projectDir(dir));
-  const root = git.mainWorktree();
+  const start = projectDir(dir);
+  const workspace = layoutOf(start).workspace;
+  const root = workspace ? start : createGit(start).mainWorktree();
   const layout = layoutOf(root);
   const config = loadConfig(root);
   const { params } = config;
+  const repos = workspace ? layout.repos.map((name) => openRepo(root, name)) : [openRepo(root, null)];
   return {
-    git,
+    git: repos[0]?.git ?? null,
     root,
     layout,
     params,
     config,
     cards: readCards(root, layout),
-    branches: git.localBranches(),
-    worktrees: git.worktreesByBranch(),
+    repos,
+    branches: repos[0]?.branches ?? [],
+    worktrees: repos[0]?.worktrees ?? new Map(),
   };
+}
+
+// Um repositório do projeto. No workspace, uma pasta que falta ou não é repositório vira aviso,
+// e não erro: o resto do quadro continua.
+function openRepo(root, name) {
+  const dir = name === null ? root : path.join(root, name);
+  try {
+    const git = createGit(dir);
+    return { name, dir, git, branches: git.localBranches(), worktrees: git.worktreesByBranch() };
+  } catch {
+    return { name, dir, git: null, branches: [], worktrees: new Map(), missing: true };
+  }
+}
+
+// O repositório de um card: fora do workspace, o do projeto; no workspace, o do campo `repo`
+// (com um repositório só na lista, ele é o padrão).
+export function repoOf(project, card) {
+  if (!project.layout.workspace) return project.repos[0];
+  if (card.repo) return project.repos.find((repo) => repo.name === card.repo) ?? null;
+  return project.repos.length === 1 ? project.repos[0] : null;
 }
 
 // Onde estão os arquivos da fatia de um card: no worktree, se houver; senão, na branch.
 // Sem branch, `source` é null.
 export function locateSlice(project, card) {
-  const branch = findBranch(card, project.branches, project.params);
-  const worktree = branch ? project.worktrees.get(branch) ?? null : null;
+  const repo = repoOf(project, card);
+  const branch = repo?.git ? findBranch(card, repo.branches, project.params) : null;
+  const worktree = branch ? repo.worktrees.get(branch) ?? null : null;
   const dir = branch ? sliceDirOnDisk(project.layout, worktree, card.base) : null;
-  const folder = branch && !dir ? branchFolder(project.git, branch, card.base) : null;
+  const folder = branch && !dir ? branchFolder(repo.git, branch, card.base) : null;
   return {
+    repo,
     branch,
     worktree,
     dir,
-    source: branch ? sliceSource(project.git, branch, dir, folder) : null,
+    source: branch ? sliceSource(repo.git, branch, dir, folder) : null,
     pathOf: (file) => locate(file, dir, branch, folder ?? `${project.layout.plans}/${card.base}`),
   };
 }
@@ -56,25 +82,27 @@ export function findCard(project, id) {
 // `pullRequestsFor` troca a consulta ao gh (a página do quadro usa uma com cache).
 export function loadBoard(dir, { useGitHub = true, pullRequestsFor = listPullRequests } = {}) {
   const project = openProject(dir);
-  const { root, params, cards, config } = project;
-  const pullRequests = useGitHub ? pullRequestsFor(root) : null;
-  const prByBranch = pullRequests ? latestByBranch(pullRequests) : null;
+  const { root, params, cards, config, layout } = project;
+  // Os PRs de cada repositório: o mesmo nome de branch em dois repositórios são duas fatias.
+  const pullRequests = new Map(project.repos.map((repo) => [repo.dir, useGitHub && repo.git ? pullRequestsFor(repo.dir) : null]));
+  const prsByRepo = new Map([...pullRequests].map(([repoDir, list]) => [repoDir, list ? latestByBranch(list) : null]));
   const doneIds = new Set(cards.filter((card) => card.coluna === 'feito').map((card) => card.id));
 
   const entries = cards.map((card) => {
-    const { branch, worktree, source, pathOf } = locateSlice(project, card);
+    const { repo, branch, worktree, source, pathOf } = locateSlice(project, card);
     const slice = source ? readSlice(source) : null;
-    const pr = prFor(prByBranch, branch);
+    const pr = repo ? prFor(prsByRepo.get(repo.dir), branch) : null;
     const result = computeColumn({
       card,
       branch,
       pr,
       slice,
       openDependencies: card.depende.filter((id) => !doneIds.has(id)),
-      releasePr: card.tipo === 'release' ? releasePrFor(pullRequests, card, params) : undefined,
+      releasePr: card.tipo === 'release' && !layout.workspace ? releasePrFor(pullRequests.get(root), card, params) : undefined,
     });
     return {
       ...card,
+      repo: layout.workspace ? repo?.name ?? card.repo : null,
       branch,
       worktree,
       planStatus: slice?.planStatus ?? null,
@@ -85,14 +113,32 @@ export function loadBoard(dir, { useGitHub = true, pullRequestsFor = listPullReq
   });
 
   const warnings = entries.filter((entry) => entry.warning).map((entry) => `#${entry.id}: ${entry.warning}`);
-  if (pullRequests === null && useGitHub) warnings.unshift('gh indisponível: o estado dos PRs não foi conferido');
-  warnings.unshift(...config.warnings);
+  if (useGitHub && project.repos.some((repo) => repo.git && pullRequests.get(repo.dir) === null)) {
+    warnings.unshift('gh indisponível: o estado dos PRs não foi conferido');
+  }
+  warnings.unshift(...config.warnings, ...workspaceWarnings(project));
   const drift = coreDrift(root);
   if (drift?.length > 0) {
     warnings.push(`${drift.length} arquivo(s) do core estão atrás do Harness: peça "atualiza o Harness" no chat ou rode harness update`);
   }
   warnings.push(...brokenDependencies(entries));
   return { root, layout: project.layout, params, cards: entries, epics: readEpics(root), capacity: capacity(entries, params), warnings };
+}
+
+// No workspace: repositório da lista que não existe, e card que não diz o repositório (ou
+// diz um fora da lista) quando já precisaria de um.
+function workspaceWarnings(project) {
+  if (!project.layout.workspace) return [];
+  const warnings = project.repos.filter((repo) => repo.missing).map((repo) => `repos: "${repo.name}" não é um repositório git em ${repo.dir}`);
+  const names = project.repos.map((repo) => repo.name).join(', ');
+  for (const card of project.cards) {
+    if (card.repo && !project.repos.some((repo) => repo.name === card.repo)) {
+      warnings.push(`#${card.id}: repo "${card.repo}" não está no repos do harness.yml (${names})`);
+    } else if (!card.repo && project.repos.length > 1 && ['start', null].includes(card.coluna) && card.tipo !== 'release') {
+      warnings.push(`#${card.id}: diga em que repositório o card mexe (repo: ${names})`);
+    }
+  }
+  return warnings;
 }
 
 // Os limites do harness.yml: trilha é card implementando até o merge; plano aberto
@@ -133,6 +179,7 @@ function readCards(root, layout) {
         cobre: (data.cobre ?? []).map(String),
         prioridade: typeof data.prioridade === 'number' ? data.prioridade : null,
         ticket: data.ticket ?? null,
+        repo: typeof data.repo === 'string' && data.repo ? data.repo : null,
         branch: typeof data.branch === 'string' && data.branch ? data.branch : null,
         cardFile: `${layout.cards}/${name}`,
       };

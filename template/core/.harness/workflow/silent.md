@@ -48,3 +48,13 @@ O `/adopt` no modo silencioso acrescenta ao `.harness/project.md` a seção **Pa
 - **PR:** pelo padrão do time, com o template dele, se houver. A descrição diz o que mudou e como testar, e leva as *Inferências na implementação* se o dono quiser. Sem links para o card, o plano ou a verificação, que ninguém do time consegue abrir.
 - **Merge:** do jeito do time. O `harness prune` limpa a branch e o worktree depois que o `gh` confirma o merge, como no modo normal.
 - **Release:** não há card de release. A integração com a branch estável é do time.
+
+## Workspace: um quadro para vários repositórios
+
+O `harness config` mostra `Modo: workspace (...)`. A `.harness/` fica numa pasta **acima** dos repositórios do time, e o `repos` do `harness.yml` lista quais o quadro gerencia (pastas relativas ao workspace). Os repositórios não sabem de nada: nem exclude é preciso. Vale tudo o que está acima, com estas diferenças:
+
+- **A sessão do agente abre na pasta do workspace**, não dentro de um repositório. Os comandos de git de uma fatia rodam no repositório dela (`git -C <repo>`) ou no worktree.
+- **O card diz o repositório** no campo `repo` (um nome do `repos`). Com um repositório só na lista, ele é o padrão. O `harness status` avisa do card sem `repo` e do card com um `repo` fora da lista.
+- **Os worktrees ficam no workspace**, em `<worktrees_dir>/<repo>/<nome>`, fora dos repositórios: `git -C <repo> worktree add ../.worktrees/<repo>/<nome> -b <branch>`.
+- **A Verificação tem uma subseção por repositório** no `.harness/project.md` (`### <repo>`, cada uma com o seu bloco de comandos), e os **Padrões do time**, quando forem diferentes entre os repositórios, também. O `harness baseline` e o `harness regression` rodam os comandos do repositório da fatia.
+- **Um card mexe num repositório.** Trabalho que muda dois repositórios vira dois cards, um em cada, com `depende` se um precisa do outro antes.

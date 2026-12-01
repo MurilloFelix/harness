@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { parseFlatYaml } from './frontmatter.js';
 import { createGit } from './git.js';
 
 // Onde moram os arquivos do Harness num projeto.
@@ -9,16 +10,23 @@ import { createGit } from './git.js';
 //   AGENTS.md na raiz. Continua lido até o `harness update` migrar o projeto.
 // - Modo silencioso: a `.harness/` é um repositório git próprio, fora do git do projeto
 //   (o `.git/info/exclude` a esconde). O plano mora nela, e não na branch da fatia.
+// - Workspace: a `.harness/`, com git próprio, numa pasta acima dos repositórios, que o
+//   `repos` do harness.yml lista. Os repositórios não sabem de nada; cada card diz o seu
+//   (`repo`). Para o resto do Harness, é um projeto no modo silencioso com vários gits.
 export const HARNESS_DIR = '.harness';
 export const LEGACY_DIR = 'docs';
 
 export function layoutOf(root) {
   const legacy = isLegacy(root);
   const base = legacy ? LEGACY_DIR : HARNESS_DIR;
+  const silent = !legacy && fs.existsSync(path.join(root, HARNESS_DIR, '.git'));
+  const repos = silent ? workspaceRepos(root) : [];
   return {
     root,
     legacy,
-    silent: !legacy && fs.existsSync(path.join(root, HARNESS_DIR, '.git')),
+    silent,
+    workspace: repos.length > 0,
+    repos,
     base,
     config: legacy ? 'harness.yml' : `${HARNESS_DIR}/harness.yml`,
     project: legacy ? 'AGENTS.md' : `${HARNESS_DIR}/project.md`,
@@ -39,14 +47,28 @@ function isLegacy(root) {
   return has('harness.yml') || has(`${LEGACY_DIR}/workflow.md`) || has(`${LEGACY_DIR}/board`);
 }
 
-// A raiz do projeto a partir de qualquer pasta dele. No modo silencioso a `.harness/` tem o
-// próprio git: rodar de dentro dela acharia o repositório errado, então a raiz é a pasta acima.
+// Os repositórios do workspace: o `repos` do harness.yml, caminhos relativos à raiz.
+function workspaceRepos(root) {
+  try {
+    const { repos } = parseFlatYaml(fs.readFileSync(path.join(root, HARNESS_DIR, 'harness.yml'), 'utf8'));
+    return Array.isArray(repos) ? repos.filter((repo) => typeof repo === 'string' && repo) : [];
+  } catch {
+    return [];
+  }
+}
+
+// A raiz do projeto a partir de qualquer pasta dele: a primeira pasta acima (ou ela mesma) com
+// uma `.harness/` de git próprio, que é a do modo silencioso ou a do workspace (de dentro de um
+// repositório do workspace, o git acharia o repositório, e não o workspace). Sem isso, a pasta
+// dada, e o git acha o checkout principal.
 export function projectDir(dir) {
-  let current = path.resolve(dir);
+  const start = path.resolve(dir);
+  let current = start;
   for (;;) {
     if (path.basename(current) === HARNESS_DIR && fs.existsSync(path.join(current, '.git'))) return path.dirname(current);
+    if (fs.existsSync(path.join(current, HARNESS_DIR, '.git'))) return current;
     const parent = path.dirname(current);
-    if (parent === current) return path.resolve(dir);
+    if (parent === current) return start;
     current = parent;
   }
 }
