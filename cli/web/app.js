@@ -1,5 +1,5 @@
 import { html, render, useEffect, useRef, useState } from './vendor/preact-htm.mjs';
-import { api, copyText, onToast, readRoute, REASONS, sendShortcut, toast, writeRoute } from './lib.js';
+import { api, copyText, Loading, onToast, readRoute, REASONS, sendShortcut, toast, writeRoute } from './lib.js';
 import { arrivals, notificationState, notificationsWanted, setNotificationsWanted } from './notify.js';
 import { ignoresShortcuts, shortcutAction } from './shortcuts.js';
 import { Board } from './views/board.js';
@@ -18,6 +18,7 @@ function App() {
   const [route, setRoute] = useState(readRoute);
   const [projects, setProjects] = useState([]);
   const [data, setData] = useState(null);
+  const [loaded, setLoaded] = useState(null); // o projeto de que o data é
   const [error, setError] = useState(null);
   const [version, setVersion] = useState(0);
   const [live, setLive] = useState(false);
@@ -42,8 +43,8 @@ function App() {
   useEffect(() => {
     let alive = true;
     api(`/api/board?p=${route.project}`)
-      .then((body) => alive && (setData(body), setError(null)))
-      .catch((reason) => alive && setError(reason.message));
+      .then((body) => alive && (setData(body), setLoaded(route.project), setError(null)))
+      .catch((reason) => alive && (setLoaded(route.project), setError(reason.message)));
     return () => (alive = false);
   }, [route.project, version]);
 
@@ -147,6 +148,12 @@ function App() {
   const views = { todos: Overview, inicio: Home, quadro: Board, epicos: Epics, visao: Vision };
   const totalOwner = overview?.reduce((sum, entry) => sum + (entry.owner?.length ?? 0), 0) ?? null;
   const View = views[route.view];
+  // Trocou de projeto e o quadro novo ainda não chegou: nada do anterior fica na tela. Todos os
+  // projetos não dependem do projeto aberto.
+  const switching = loaded !== route.project;
+  const current = switching ? null : data;
+  const shown = route.view === 'todos' ? data : current;
+  const projectName = current?.project.name ?? projects.find((entry) => entry.index === route.project)?.name ?? 'Harness';
 
   return html`
     <div class="shell">
@@ -154,7 +161,8 @@ function App() {
         projects=${projects}
         project=${route.project}
         view=${route.view}
-        data=${data}
+        data=${current}
+        loading=${switching && !error}
         totalOwner=${totalOwner}
         onProject=${(project) => navigate({ project, card: null, file: null, epic: null })}
         onView=${(view) => navigate({ view })}
@@ -163,7 +171,7 @@ function App() {
       <main class="main">
         <header class="topbar">
           <nav class="crumbs" aria-label="Onde você está">
-            ${route.view !== 'todos' && html`<span>${data?.project.name ?? 'Harness'}</span><span class="sep">/</span>`}
+            ${route.view !== 'todos' && html`<span>${projectName}</span><span class="sep">/</span>`}
             <b>${VIEW_LABELS[route.view]}</b>
           </nav>
           <button class=${`top-btn notify-${notify}`} onClick=${toggleNotify} title="Avisar no navegador quando um card chegar para você">
@@ -175,9 +183,9 @@ function App() {
           </span>
         </header>
         ${error && html`<div class="error">Não consegui ler o projeto: ${error}</div>`}
-        ${data
+        ${shown
           ? html`<${View}
-              data=${data}
+              data=${shown}
               overview=${overview}
               project=${route.project}
               epic=${route.epic}
@@ -187,18 +195,18 @@ function App() {
               onOpenEpic=${openEpic}
               onChanged=${refresh}
             />`
-          : !error && html`<p class="muted">Carregando o quadro…</p>`}
+          : !error && html`<${Loading} label=${`Carregando ${projectName}…`} />`}
       </main>
     </div>
     ${route.card &&
     html`<${CardPanel}
       key=${`${route.project}-${route.card}`}
       project=${route.project}
-      projectName=${data?.project.name ?? ''}
+      projectName=${current?.project.name ?? ''}
       id=${route.card}
       file=${route.file}
       version=${version}
-      entry=${data?.board.cards.find((card) => card.id === route.card)}
+      entry=${current?.board.cards.find((card) => card.id === route.card)}
       onFile=${(file) => navigate({ file })}
       onClose=${close}
       onChanged=${refresh}

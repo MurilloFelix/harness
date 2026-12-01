@@ -2,6 +2,11 @@ import { html, useEffect } from './vendor/preact-htm.mjs';
 
 export { html };
 
+// Enquanto algo chega do servidor: o card, o arquivo, o quadro de outro projeto.
+export function Loading({ label = '', small = false }) {
+  return html`<div class=${`loading${small ? ' small' : ''}`} role="status"><span class="spinner"></span>${label}</div>`;
+}
+
 export async function api(path) {
   const response = await fetch(path);
   const body = await response.json();
