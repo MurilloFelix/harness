@@ -186,7 +186,7 @@ function availableActions(project, card, slice, context) {
   const plan = slice.source.read('plan.md');
   if (entry.reason === 'plano') actions.approvePlan = true;
   if (entry.reason === 'emenda' && plan) actions.amendments = pendingAmendmentIds(plan);
-  if (entry.reason === 'decisao') actions.questions = openQuestions(slice.source.read('pendencias.md') ?? '').map(({ index, text }) => ({ index, text }));
+  if (entry.reason === 'decisao') actions.questions = openQuestions(slice.source.read('pendencias.md') ?? '').map(({ index, text, line, last }) => ({ index, text, line, last }));
   if (entry.reason === 'teste' || entry.reason === 'merge') {
     const name = entry.file ? path.basename(entry.file) : null;
     if (name) actions.checklist = { file: name, items: checklistItems(slice.source.read(name) ?? '') };

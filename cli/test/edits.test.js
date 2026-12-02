@@ -120,6 +120,7 @@ test('pendências: lista as abertas e responde no lugar do marcador ou no fim do
     [1, '**3. Cor?** Sem placeholder.'],
   ]);
   assert.doesNotMatch(openQuestions(PENDENCIAS)[0].text, /Resposta/, 'o marcador do modelo não faz parte da pergunta');
+  assert.deepEqual(openQuestions(PENDENCIAS).map(({ line, last }) => [line, last]), [[7, 10], [11, 11]], 'as linhas do item no arquivo, com o marcador');
   const first = answerQuestion(PENDENCIAS, 0, 'B', '2026-11-29');
   assert.match(first, /- \[x\] \*\*2\. Volume\?\*\*\n  - \*\*A\.\*\* fixo\.\n  - \*\*B\.\*\* por som\.\n  Resposta: B \(dita na página do quadro, 2026-11-29\)\n- \[ \] \*\*3/);
   const second = answerQuestion(first, 0, 'azul\ncom borda', '2026-11-29');

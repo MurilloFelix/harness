@@ -169,11 +169,15 @@ export function setChecklistItem(verification, id, checked) {
 
 export function openQuestions(pendencias) {
   const lines = headingLines(linesOutsideFences(pendencias), 2, 'Para o dono') ?? [];
+  const raw = pendencias.split(/\r?\n/);
   return topLevelItems(lines)
     .filter((block) => /^- \[ \]/.test(block.first.text))
     .map((block, index) => ({
       index,
       line: block.first.number,
+      // A última linha do item no arquivo: a página do quadro põe a pergunta, com o lugar da
+      // resposta, no lugar dessas linhas.
+      last: blockEnd(raw, block.first.number - 1, raw.length),
       // Sem o marcador "Resposta: <...>" do modelo: ele é o lugar da resposta, não a pergunta.
       text: block.text
         .replace(/^- \[ \]\s*/, '')
