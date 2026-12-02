@@ -113,6 +113,7 @@ export function loadBoard(dir, { useGitHub = true, pullRequestsFor = listPullReq
   });
 
   const warnings = entries.filter((entry) => entry.warning).map((entry) => `#${entry.id}: ${entry.warning}`);
+  // `undefined` é a primeira consulta ainda a caminho (a página do quadro): não é falta do gh.
   if (useGitHub && project.repos.some((repo) => repo.git && pullRequests.get(repo.dir) === null)) {
     warnings.unshift('gh indisponível: o estado dos PRs não foi conferido');
   }
@@ -226,7 +227,7 @@ function prFor(prByBranch, branch) {
 }
 
 function releasePrFor(pullRequests, card, params) {
-  if (pullRequests === null) return undefined;
+  if (pullRequests == null) return undefined; // sem gh, ou a primeira consulta ainda a caminho
   const candidates = pullRequests
     .filter((pr) => pr.baseRefName === params.stable && pr.headRefName === params.integration)
     .filter((pr) => pr.title.includes(`[${card.id}]`))

@@ -5,7 +5,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
-import { byRound, createServer } from '../src/web/server.js';
+import { byRound, cachedPullRequests, createServer } from '../src/web/server.js';
 import { fileURLToPath } from 'node:url';
 import { highlight } from '../web/highlight.js';
 import { inline, renderMarkdown, splitFrontMatter } from '../web/markdown.js';
@@ -280,5 +280,45 @@ test('servidor: todos os projetos, com o que espera o dono, e o projeto que não
     assert.match(body[1].error, /\S/);
   } finally {
     other.close();
+  }
+});
+
+test('PRs na página do quadro: responde sem esperar o gh, busca em segundo plano e avisa quando mudam', async () => {
+  const calls = [];
+  const answers = [[{ number: 1 }], [{ number: 1 }], [{ number: 1 }, { number: 2 }]];
+  let release;
+  const list = (dir) => {
+    calls.push(dir);
+    const answer = answers.shift();
+    return new Promise((resolve) => (release = () => resolve(answer)));
+  };
+  const changed = [];
+  const now = Date.now;
+  let clock = 1_000_000;
+  Date.now = () => clock;
+  try {
+    const prs = cachedPullRequests((dir) => changed.push(dir), list);
+    assert.equal(prs('a'), undefined, 'a primeira chamada não espera');
+    assert.equal(prs('a'), undefined, 'nem dispara outra busca');
+    assert.equal(calls.length, 1);
+    release();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(prs('a'), [{ number: 1 }]);
+    assert.deepEqual(changed, ['a']);
+
+    clock += 60_000;
+    assert.deepEqual(prs('a'), [{ number: 1 }], 'vencido, devolve o antigo e busca de novo');
+    release();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(changed, ['a'], 'a mesma resposta não avisa');
+
+    clock += 60_000;
+    prs('a');
+    release();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(prs('a'), [{ number: 1 }, { number: 2 }]);
+    assert.deepEqual(changed, ['a', 'a']);
+  } finally {
+    Date.now = now;
   }
 });
