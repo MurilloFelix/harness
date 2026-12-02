@@ -1,6 +1,6 @@
 import { useEffect, useState } from '../vendor/preact-htm.mjs';
 import { inline, renderMarkdown } from '../markdown.js';
-import { act, api, COLUMN_LABELS, copyText, fileLabel, html, REASONS, toast, useEscape } from '../lib.js';
+import { act, api, COLUMN_LABELS, copyText, fileLabel, html, Loading, REASONS, toast, useEscape } from '../lib.js';
 import { AskText } from './ask.js';
 import { CritiqueTopics, docMeta, PlanTopics, VerificationTopics } from './doc-topics.js';
 import { MarkdownDoc } from './markdown-view.js';
@@ -90,7 +90,7 @@ export function CardPanel({ project, projectName, id, file, version, entry, onFi
             html`<${RoundPicker} rounds=${data.rounds.filter((item) => item.kind === tab)} current=${current} onFile=${onFile} />`}
             <div class="modal-body">
               ${error && html`<p class="error">${error}</p>`}
-              ${!error && loaded === null && html`<${Loading} />`}
+              ${!error && loaded === null && html`<${Loading} label="Carregando o card…" />`}
               ${loaded !== null && html`<${Content} key=${current ?? 'card'} tab=${tab} text=${loaded} file=${current} data=${data} saving=${saving} decide=${decide} request=${request} />`}
             </div>
           </section>
@@ -113,10 +113,6 @@ function Content({ tab, text, file, data, saving, decide, request }) {
   if (tab === 'plan') return html`<${PlanTopics} text=${text} actions=${data.actions} saving=${saving} request=${request} />`;
   if (tab === 'critique') return html`<${CritiqueTopics} text=${text} />`;
   return html`<${MarkdownDoc} text=${text} fields=${tab !== 'card'} title=${tab !== 'card'} />`;
-}
-
-function Loading({ small }) {
-  return html`<div class=${`loading${small ? ' small' : ''}`} role="status"><span class="spinner"></span>${small ? '' : 'Carregando o card…'}</div>`;
 }
 
 // --- abas ---

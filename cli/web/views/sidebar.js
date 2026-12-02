@@ -1,4 +1,4 @@
-import { html, progressOf, statusOf } from '../lib.js';
+import { html, Loading, progressOf, statusOf } from '../lib.js';
 
 const NAV = [
   ['todos', 'Todos os projetos'],
@@ -10,7 +10,7 @@ const NAV = [
 
 // A barra lateral: o projeto, a navegação e os cards em andamento (com branch), o que está
 // com o dono primeiro.
-export function Sidebar({ projects, project, view, data, totalOwner, onProject, onView, onOpenCard }) {
+export function Sidebar({ projects, project, view, data, loading, totalOwner, onProject, onView, onOpenCard }) {
   const active = (data?.board.cards ?? [])
     .filter((card) => card.branch && card.column !== 'feito' && card.column !== 'descartado')
     .sort((a, b) => Number(b.column === 'dono') - Number(a.column === 'dono') || a.id - b.id);
@@ -40,7 +40,8 @@ export function Sidebar({ projects, project, view, data, totalOwner, onProject, 
       </nav>
       <div class="side-title">Em andamento</div>
       <div class="active-list">
-        ${active.length === 0 && html`<p class="muted small">Nenhum card com branch agora.</p>`}
+        ${loading && html`<${Loading} small label="Carregando…" />`}
+        ${!loading && active.length === 0 && html`<p class="muted small">Nenhum card com branch agora.</p>`}
         ${active.map(
           (card) => html`
             <button class=${`active-card col-${card.column}`} onClick=${() => onOpenCard(card.id)}>

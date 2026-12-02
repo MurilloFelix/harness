@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { verificationCommands } from '../src/baseline.js';
 import { loadBoard, locateSlice, openProject } from '../src/board.js';
+import { readRegistry } from '../src/install.js';
 import { planPrune } from '../src/prune.js';
 import { layoutOf, projectDir } from '../src/layout.js';
 
@@ -151,4 +152,18 @@ test('Verificação por repositório: a subseção do repositório vale; sem ela
   assert.deepEqual(verificationCommands(text, 'pipeline'), ['make test']);
   assert.deepEqual(verificationCommands(text, 'outro'), ['npm test']);
   assert.deepEqual(verificationCommands(text), ['npm test']);
+});
+
+test('o registro de projetos só lista os que ainda têm o Harness', (t) => {
+  const home = tempDir(t, 'harness-home-');
+  const installed = tempDir(t, 'harness-ws-');
+  write(installed, '.harness/manifest.json', '{"files":{}}');
+  const legacy = tempDir(t, 'harness-ws-');
+  write(legacy, 'docs/workflow.md', '# fluxo\n');
+  const removed = tempDir(t, 'harness-ws-');
+  write(home, 'projects.json', JSON.stringify([installed, removed, legacy, path.join(home, 'apagada')]));
+  const before = process.env.HARNESS_HOME;
+  process.env.HARNESS_HOME = home;
+  t.after(() => (before === undefined ? delete process.env.HARNESS_HOME : (process.env.HARNESS_HOME = before)));
+  assert.deepEqual(readRegistry(), [installed, legacy]);
 });

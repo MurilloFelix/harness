@@ -1,12 +1,13 @@
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 
 const FIELDS = 'number,title,state,headRefName,baseRefName,url,statusCheckRollup';
+const ARGS = ['pr', 'list', '--state', 'all', '--limit', '300', '--json', FIELDS];
 
 // Lista os PRs com o `gh`. Devolve `null` quando o `gh` não existe, não tem login ou o
 // repositório não tem remoto no GitHub: aí o estado dos PRs fica "não conferido".
 export function listPullRequests(dir) {
   try {
-    const output = execFileSync('gh', ['pr', 'list', '--state', 'all', '--limit', '300', '--json', FIELDS], {
+    const output = execFileSync('gh', ARGS, {
       cwd: dir,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -15,6 +16,21 @@ export function listPullRequests(dir) {
   } catch {
     return null;
   }
+}
+
+// O mesmo, sem parar o processo enquanto o `gh` vai à rede: para o servidor do quadro, que
+// continua respondendo enquanto isso.
+export function listPullRequestsAsync(dir) {
+  return new Promise((resolve) => {
+    execFile('gh', ARGS, { cwd: dir, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, windowsHide: true }, (error, output) => {
+      if (error) return resolve(null);
+      try {
+        resolve(JSON.parse(output));
+      } catch {
+        resolve(null);
+      }
+    });
+  });
 }
 
 // O PR mais recente de cada branch: se um foi fechado e outro aberto depois, vale o novo.

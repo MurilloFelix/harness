@@ -226,12 +226,20 @@ export function registryFile() {
   return path.join(process.env.HARNESS_HOME ?? path.join(os.homedir(), '.harness'), 'projects.json');
 }
 
+// Só os projetos que ainda têm o Harness: pasta apagada, ou instalação removida à mão, sai da
+// lista sozinha (e do arquivo, no próximo install ou update).
 export function readRegistry() {
+  let projects;
   try {
-    return JSON.parse(fs.readFileSync(registryFile(), 'utf8'));
+    projects = JSON.parse(fs.readFileSync(registryFile(), 'utf8'));
   } catch {
     return [];
   }
+  return projects.filter(isInstalled);
+}
+
+export function isInstalled(dir) {
+  return readManifest(dir) !== null || fs.existsSync(path.join(dir, LEGACY_DIR, 'workflow.md'));
 }
 
 export function register(target) {

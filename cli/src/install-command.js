@@ -12,6 +12,7 @@ import {
   MANIFEST,
   planInstall,
   readManifest,
+  isInstalled,
   readRegistry,
   register,
 } from './install.js';
@@ -123,7 +124,7 @@ export function setup(args) {
 function refuse(target, mode, { silent, workspace, force }) {
   if (!fs.existsSync(target)) return 'Esta pasta não existe.';
   if (path.resolve(target) === path.resolve(HARNESS_ROOT)) return 'Esta é a pasta do próprio Harness: o alvo tem de ser um projeto.';
-  const installed = readManifest(target) !== null || fs.existsSync(path.join(target, 'docs', 'workflow.md'));
+  const installed = isInstalled(target);
   if (mode === 'install' && readManifest(target)) return 'O Harness já está instalado aqui. Para trazer a versão nova, use `harness update`.';
   if (mode === 'install' && installed) return 'O Harness já está instalado aqui, no formato antigo. Use `harness update`, que migra para a `.harness/`.';
   if (mode === 'update' && !installed) return 'O Harness não está instalado aqui. Use `harness install`.';

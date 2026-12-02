@@ -8,7 +8,7 @@ import { critiqueVerdict, planStatus, verificationState } from '../slice.js';
 import { readEpics } from '../epics.js';
 import { startOrder } from '../format.js';
 import { watchProject } from './watch.js';
-import { listPullRequests } from '../github.js';
+import { listPullRequestsAsync } from '../github.js';
 import { fromBoard } from '../guide.js';
 import { fileVersion, performAction } from '../owner-actions.js';
 import { layoutOf } from '../layout.js';
@@ -29,9 +29,14 @@ const MAX_BODY = 64 * 1024;
 // A página do quadro. Lê os arquivos do projeto e o git; grava só as decisões do dono
 // (POST /api/action), nos mesmos arquivos que ele editaria à mão. Só responde a quem chama
 // por 127.0.0.1 ou localhost (contra DNS rebinding) e só serve arquivos da pasta da fatia.
-export function createServer({ projects, useGitHub = true, pullRequestsFor = cachedPullRequests() }) {
+export function createServer({ projects, useGitHub = true, pullRequestsFor }) {
   const listeners = new Map();
   const boards = new Map();
+  // PRs novos (ou um CI que terminou): os quadros em cache saem, e as páginas abertas buscam de novo.
+  pullRequestsFor ??= cachedPullRequests(() => {
+    boards.clear();
+    for (const entry of listeners.values()) for (const client of entry.clients) client.write('event: change\ndata: {}\n\n');
+  });
   const server = http.createServer((request, response) => {
     try {
       handle(request, response, { projects, useGitHub, pullRequestsFor, listeners, boards, port: server.address()?.port });
@@ -337,13 +342,22 @@ function send(response, status, body) {
   response.end(JSON.stringify(body));
 }
 
-function cachedPullRequests() {
+// Os PRs de cada repositório, sem fazer a página esperar o `gh` (segundos, às vezes dezenas):
+// devolve o que já tem e, vencido o prazo, busca de novo em segundo plano. Até a primeira resposta,
+// `undefined` (o quadro sai sem os PRs). Quando a resposta muda algo, `onChange` avisa.
+export function cachedPullRequests(onChange, list = listPullRequestsAsync) {
   const cache = new Map();
-  return (root) => {
-    const hit = cache.get(root);
-    if (hit && Date.now() - hit.at < PR_CACHE_MS) return hit.value;
-    const value = listPullRequests(root);
-    cache.set(root, { at: Date.now(), value });
-    return value;
+  return (dir) => {
+    let entry = cache.get(dir);
+    if (!entry) cache.set(dir, (entry = { at: 0, value: undefined, pending: false }));
+    if (!entry.pending && Date.now() - entry.at >= PR_CACHE_MS) {
+      entry.pending = true;
+      list(dir).then((value) => {
+        const changed = JSON.stringify(value) !== JSON.stringify(entry.value);
+        Object.assign(entry, { at: Date.now(), value, pending: false });
+        if (changed) onChange(dir);
+      });
+    }
+    return entry.value;
   };
 }
