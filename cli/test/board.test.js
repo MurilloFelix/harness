@@ -166,3 +166,27 @@ test('modelo: o harness.yml do Harness traz o fix_model, que o update acrescenta
   const template = fs.readFileSync(new URL('../../template/project/.harness/harness.yml', import.meta.url), 'utf8');
   assert.match(template, /^fix_model: haiku {2,}# /m);
 });
+
+test('dependência com o PR mergeado libera quem espera, antes de o prune gravar o feito', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-board-'));
+  try {
+    git(root, 'init', '-q', '-b', 'dev');
+    card(root, 1, 'base', { coluna: 'start' });
+    card(root, 2, 'depois', { coluna: 'start', depende: '[1]' });
+    git(root, 'add', '.');
+    git(root, 'commit', '-q', '-m', 'quadro');
+    git(root, 'branch', 'slice/1-base');
+    const pr = (state) => () => [{ number: 7, state, headRefName: 'slice/1-base', baseRefName: 'dev', title: '[1] base', url: 'u' }];
+    const columns = (state) => new Map(loadBoard(root, { pullRequestsFor: pr(state) }).cards.map((entry) => [entry.id, [entry.column, entry.detail ?? null]]));
+
+    const merged = columns('MERGED');
+    assert.equal(merged.get(1)[0], 'feito', 'o PR mergeado põe o #1 em Feito');
+    assert.deepEqual(merged.get(2), ['start', null], 'e o #2 deixa de esperar');
+
+    const open = columns('OPEN');
+    assert.notEqual(open.get(1)[0], 'feito');
+    assert.deepEqual(open.get(2), ['bloqueado', 'espera #1'], 'com o PR aberto, ainda espera');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
