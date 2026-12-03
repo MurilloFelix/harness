@@ -86,13 +86,14 @@ export function loadBoard(dir, { useGitHub = true, pullRequestsFor = listPullReq
   // Os PRs de cada repositório: o mesmo nome de branch em dois repositórios são duas fatias.
   const pullRequests = new Map(project.repos.map((repo) => [repo.dir, useGitHub && repo.git ? pullRequestsFor(repo.dir) : null]));
   const prsByRepo = new Map([...pullRequests].map(([repoDir, list]) => [repoDir, list ? latestByBranch(list) : null]));
-  const doneIds = new Set(cards.filter((card) => card.coluna === 'feito').map((card) => card.id));
-
-  const entries = cards.map((card) => {
+  const located = cards.map((card) => {
     const { repo, branch, worktree, source, pathOf } = locateSlice(project, card);
     const slice = source ? readSlice(source) : null;
     const pr = repo ? prFor(prsByRepo.get(repo.dir), branch) : null;
-    const result = computeColumn({
+    return { card, repo, branch, worktree, slice, pr, pathOf };
+  });
+  const columnOf = ({ card, branch, pr, slice }, doneIds) =>
+    computeColumn({
       card,
       branch,
       pr,
@@ -100,6 +101,19 @@ export function loadBoard(dir, { useGitHub = true, pullRequestsFor = listPullReq
       openDependencies: card.depende.filter((id) => !doneIds.has(id)),
       releasePr: card.tipo === 'release' && !layout.workspace ? releasePrFor(pullRequests.get(root), card, params) : undefined,
     });
+  // Dependência cumprida é a que está em Feito no quadro: `coluna: feito` no card, ou o PR já
+  // mergeado, antes de o `harness prune` gravar o feito. A coluna de um card com branch não
+  // depende das dependências, então ela sai primeiro.
+  const withBranch = new Map(located.filter((item) => item.branch).map((item) => [item.card.id, columnOf(item, new Set())]));
+  const doneIds = new Set(
+    located
+      .filter(({ card }) => card.coluna === 'feito' || withBranch.get(card.id)?.column === 'feito')
+      .map(({ card }) => card.id),
+  );
+
+  const entries = located.map((item) => {
+    const { card, repo, branch, worktree, slice, pr, pathOf } = item;
+    const result = withBranch.get(card.id) ?? columnOf(item, doneIds);
     return {
       ...card,
       repo: layout.workspace ? repo?.name ?? card.repo : null,
