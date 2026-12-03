@@ -4,6 +4,7 @@ import { act, api, COLUMN_LABELS, copyText, fileLabel, html, Loading, REASONS, t
 import { AskText } from './ask.js';
 import { CritiqueTopics, docMeta, PlanTopics, VerificationTopics } from './doc-topics.js';
 import { MarkdownDoc } from './markdown-view.js';
+import { PendenciasView } from './questions.js';
 
 const MOVES = { ideias: 'Ideias', backlog: 'Backlog', start: 'Liberar (Start)', descartado: 'Descartar' };
 const OUTCOMES = {
@@ -112,6 +113,7 @@ function Content({ tab, text, file, data, saving, decide, request }) {
   if (tab === 'verification') return html`<${VerificationTopics} text=${text} file=${file} actions=${data.actions} saving=${saving} decide=${decide} request=${request} />`;
   if (tab === 'plan') return html`<${PlanTopics} text=${text} actions=${data.actions} saving=${saving} request=${request} />`;
   if (tab === 'critique') return html`<${CritiqueTopics} text=${text} />`;
+  if (tab === 'pendencias' && data.actions.questions.length > 0) return html`<${PendenciasView} text=${text} questions=${data.actions.questions} saving=${saving} decide=${decide} />`;
   return html`<${MarkdownDoc} text=${text} fields=${tab !== 'card'} title=${tab !== 'card'} />`;
 }
 
@@ -224,8 +226,15 @@ function Decisions({ data, id, current, saving, decide, request, onFile }) {
       html`<${AskText} placeholder="Por que não serve?" button="Recusar" onCancel=${() => setAsking(null)} onSubmit=${async (value) => (await request(`**${amendment} recusada**: ${value}`)) && setAsking(null)} />`}
     `);
   }
-  for (const question of actions.questions) {
-    parts.push(html`<${Question} question=${question} saving=${saving} decide=${decide} />`);
+  // As perguntas se respondem na aba Pendências, ao lado do texto inteiro: aqui, só o aviso.
+  if (actions.questions.length > 0) {
+    const count = actions.questions.length;
+    const label = count === 1 ? '1 pergunta para você' : `${count} perguntas para você`;
+    parts.push(
+      current === 'pendencias.md'
+        ? html`<p class="side-note"><b>${label}.</b> Escolha a opção no cartão da pergunta, ao lado.</p>`
+        : html`<p class="side-note"><b>${label}.</b></p><button class="btn primary wide" onClick=${() => onFile('pendencias.md')}>Responder</button>`,
+    );
   }
   if (actions.checklist && actions.checklist.file !== current) {
     parts.push(html`<button class="btn primary wide" onClick=${() => onFile(actions.checklist.file)}>Abrir a checklist</button>`);
@@ -255,25 +264,6 @@ function Decisions({ data, id, current, saving, decide, request, onFile }) {
   }
   if (parts.length === 0) return null;
   return html`<section class="decisions">${parts}</section>`;
-}
-
-function Question({ question, saving, decide }) {
-  const [answer, setAnswer] = useState('');
-  return html`
-    <form
-      class="question"
-      onSubmit=${async (event) => {
-        event.preventDefault();
-        const typed = event.currentTarget.querySelector('textarea').value;
-        if (!typed.trim()) return toast('Escreva a resposta antes de enviar.', true);
-        if (await decide({ type: 'answer', index: question.index, answer: typed }, 'pendencias.md')) setAnswer('');
-      }}
-    >
-      <div class="q-text doc" dangerouslySetInnerHTML=${{ __html: renderMarkdown(question.text) }}></div>
-      <textarea rows="2" placeholder="Sua resposta (a letra da opção já basta)" value=${answer} onInput=${(event) => setAnswer(event.target.value)}></textarea>
-      <button class="btn primary" type="submit" disabled=${saving}>Responder</button>
-    </form>
-  `;
 }
 
 function Details({ card, data, onOpenCard, onOpenEpic }) {

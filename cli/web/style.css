@@ -1511,39 +1511,108 @@ kbd {
   font-size: 12px;
 }
 
-.question {
+/* A pergunta aberta para o dono, no lugar dela na aba Pendências: o texto inteiro, as opções
+   para escolher com um clique e o campo da resposta. */
+.qcard {
   display: grid;
-  gap: 6px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 12px 0 18px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--owner) 55%, var(--line));
+  border-radius: var(--radius);
+  background: #1f1d18;
+  overflow-wrap: anywhere;
 }
 
-.question:first-child {
-  padding-top: 0;
-  border-top: 0;
+.qcard-head {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--owner);
 }
 
-.q-text {
-  font-size: 13px;
-}
-
-.q-text > :first-child {
+.qcard .doc > :first-child {
   margin-top: 0;
 }
 
-.question textarea {
+.qcard .doc > :last-child {
+  margin-bottom: 0;
+}
+
+.qoptions {
+  display: grid;
+  gap: 6px;
+}
+
+.qoption {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.qoption:hover {
+  border-color: color-mix(in srgb, var(--owner) 45%, var(--line));
+}
+
+.qoption.chosen {
+  border-color: var(--owner);
+  background: var(--owner-bg);
+}
+
+.qletter {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.qoption.recommended .qletter {
+  border-color: color-mix(in srgb, var(--owner) 55%, var(--line));
+  color: var(--owner);
+}
+
+.qoption.chosen .qletter {
+  border-color: var(--owner);
+  background: var(--owner);
+  color: #1a1a1a;
+}
+
+.qoption-text {
+  min-width: 0;
+}
+
+.qcard textarea {
   width: 100%;
   font: inherit;
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
-  padding: 6px 8px;
+  padding: 8px 10px;
   resize: vertical;
 }
 
-.question .btn {
-  justify-self: start;
+.side-note {
+  margin: 0;
+  font-size: 13px;
 }
 
 /* --- documentos renderizados --- */
