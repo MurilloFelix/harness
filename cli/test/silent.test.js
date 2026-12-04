@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { loadBoard } from '../src/board.js';
-import { applyInstall, planInstall } from '../src/install.js';
+import { applyInstall, coreDrift, planInstall } from '../src/install.js';
 import { layoutOf, projectDir } from '../src/layout.js';
 
 const BIN = fileURLToPath(new URL('../bin/harness.js', import.meta.url));
@@ -92,4 +92,29 @@ test('modo silencioso: o check-epic --edit compara com o último commit da .harn
   write(root, '.harness/board/epics/login.md', epic.replace('- **R1:** entrar.', 'x'));
   const run = () => execFileSync('node', [BIN, 'check-epic', 'login', '--edit', '--repo', root], { encoding: 'utf8', stdio: 'pipe' });
   assert.throws(run, (error) => /R1/.test(error.stdout), 'tirar um requisito coberto por card que começou é erro');
+});
+
+test('modo silencioso: o core atrás não acusa o que o install deixa de fora, e acusa o resto', (t) => {
+  const root = tempDir(t, 'harness-silent-');
+  const git = gitIn(root);
+  git('init', '-q', '-b', 'main');
+  // O time tem o próprio plan-critic: o modo silencioso não mexe nele, e ele não entra no manifesto.
+  write(root, '.claude/agents/plan-critic.md', 'o crítico do time\n');
+  git('add', '.');
+  git('commit', '-q', '-m', 'time');
+  const env = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
+  const previous = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
+  Object.assign(process.env, env);
+  try {
+    applyInstall(planInstall(root, { silent: true }), { harness: { commit: 'teste' } });
+  } finally {
+    for (const [key, value] of Object.entries(previous)) value === undefined ? delete process.env[key] : (process.env[key] = value);
+  }
+  assert.deepEqual(coreDrift(root), [], 'nem o PR template, nem o arquivo do time');
+
+  const manifestFile = path.join(root, '.harness/manifest.json');
+  const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+  manifest.files['.harness/workflow.md'] = 'antigo';
+  fs.writeFileSync(manifestFile, JSON.stringify(manifest));
+  assert.deepEqual(coreDrift(root), ['.harness/workflow.md']);
 });

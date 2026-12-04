@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { verificationCommands } from '../src/baseline.js';
 import { loadBoard, locateSlice, openProject } from '../src/board.js';
-import { readRegistry } from '../src/install.js';
+import { coreDrift, readRegistry } from '../src/install.js';
 import { planPrune } from '../src/prune.js';
 import { layoutOf, projectDir } from '../src/layout.js';
 
@@ -166,4 +166,10 @@ test('o registro de projetos só lista os que ainda têm o Harness', (t) => {
   process.env.HARNESS_HOME = home;
   t.after(() => (before === undefined ? delete process.env.HARNESS_HOME : (process.env.HARNESS_HOME = before)));
   assert.deepEqual(readRegistry(), [installed, legacy]);
+});
+
+test('workspace: o core atrás não acusa o PR template, que o workspace não instala', (t) => {
+  const { root } = workspace(t);
+  assert.deepEqual(coreDrift(root), []);
+  assert.ok(!loadBoard(root, { useGitHub: false }).warnings.some((warning) => /core estão atrás/.test(warning)));
 });
