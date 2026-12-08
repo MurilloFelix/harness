@@ -99,6 +99,8 @@ export function planInstall(target, { force = false, silent, workspace, repos, t
     if (note) action = 'manter';
     actions.push({ layer: 'project', file: dest, source, action, ...(note ? { note } : {}) });
   }
+  const settings = actions.find((item) => item.layer === 'project' && (item.file === SETTINGS_FILE || item.file === SETTINGS_LOCAL_FILE));
+  if (settings) withGuard(settings, target);
   const config = configAction(target, path.join(projectDir, CONFIG_FILE), view);
   if (shared && config.action === 'criar') {
     const list = repos ?? findRepos(target);
@@ -343,6 +345,49 @@ function configAction(target, templateFile, view) {
     content: `${current.replace(/\s*$/, '\n')}${block}`,
     note: `chaves novas: ${missing.map((line) => line.split(':')[0]).join(', ')}`,
   };
+}
+
+// As travas do Harness (`harness guard`, em guard.js) entram como um hook PreToolUse no
+// settings do Claude Code: o settings.json ou, no modo silencioso, o settings.local.json. O
+// arquivo é do projeto, então a trava é acrescentada nele, sem mexer no resto, quando falta.
+export const GUARD_HOOK = { matcher: 'Bash|PowerShell|Edit|Write', hooks: [{ type: 'command', command: 'harness guard', timeout: 30 }] };
+
+function withGuard(item, target) {
+  if (item.note) return; // o git do time acompanha o arquivo: o modo silencioso não mexe nele
+  const creating = item.action === 'criar';
+  const current = item.content ?? fs.readFileSync(creating ? item.source : path.join(target, item.file), 'utf8');
+  const result = addGuardHook(current);
+  if (result === null) {
+    // O modelo com a trava, como o install grava: é o mesmo arquivo, não um alterado.
+    if (item.action === 'manter' && addGuardHook(fs.readFileSync(item.source, 'utf8'))?.content === current) item.action = 'igual';
+    return;
+  }
+  if (result.error) {
+    item.note = `não é um JSON válido: a trava do Harness (o hook harness guard) não foi gravada`;
+    return;
+  }
+  item.content = result.content;
+  if (!creating) {
+    item.action = 'acrescentar';
+    item.note = 'a trava do Harness: o hook harness guard';
+  }
+}
+
+// O settings com o hook da trava, ou null se ele já está lá.
+export function addGuardHook(text) {
+  let settings;
+  try {
+    settings = JSON.parse(text);
+  } catch {
+    return { error: true };
+  }
+  if (settings === null || typeof settings !== 'object' || Array.isArray(settings)) return { error: true };
+  settings.hooks ??= {};
+  settings.hooks.PreToolUse ??= [];
+  const present = settings.hooks.PreToolUse.some((group) => group?.hooks?.some((hook) => /\bharness guard\b/.test(hook?.command ?? '')));
+  if (present) return null;
+  settings.hooks.PreToolUse.push(GUARD_HOOK);
+  return { content: `${JSON.stringify(settings, null, 2)}\n` };
 }
 
 // Troca o valor de uma chave mantendo o comentário na mesma coluna.

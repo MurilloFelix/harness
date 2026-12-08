@@ -34,6 +34,8 @@ Comandos:
   move <card> <coluna>           Muda a coluna de um card sem branch (ideias, backlog, start, descartado).
   prune [--dry-run]              Apaga o worktree e a branch (local e remota) dos cards com PR mergeado, depois de o gh confirmar.
   prompt [nome] [texto]          O texto de um comando ou agente do Harness, para usar fora do Claude Code (Codex, Cursor, sessão nova).
+  guard                          As travas: o hook do Claude Code que recusa o merge do PR, o push forçado, o rebase,
+                                 a mudança no plano aprovado e, no modo silencioso, o Harness no git do time.
   baseline <card>                Roda a Verificação do .harness/project.md no worktree antes da primeira mudança e grava o baseline.md.
   regression <card>              Roda a Verificação de novo e compara com o baseline: acusa só o que piorou.
   issues [search <termos>]       A memória de erros de todos os projetos (~/.harness/issues.md): o índice ou as entradas que batem.
