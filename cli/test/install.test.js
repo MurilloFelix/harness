@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { applyInstall, coreDrift, dirtyTouched, planInstall, readManifest } from '../src/install.js';
 import { loadBoard } from '../src/board.js';
 import { layoutOf } from '../src/layout.js';
+import { withGitIdentity } from './git-identity.js';
 
 const BIN = fileURLToPath(new URL('../bin/harness.js', import.meta.url));
 const HARNESS = { commit: 'teste', dirty: false };
@@ -45,7 +46,7 @@ function fakeTemplate(t) {
 
 const install = (target, templateRoot, options = {}) => {
   const plan = planInstall(target, { templateRoot, ...options });
-  applyInstall(plan, { harness: HARNESS });
+  withGitIdentity(() => applyInstall(plan, { harness: HARNESS }));
   return plan;
 };
 const actionOf = (plan, file) => plan.actions.find((item) => item.file === file)?.action;

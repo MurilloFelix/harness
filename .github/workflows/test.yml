@@ -1,0 +1,40 @@
+# Os testes da CLI em cada PR e em cada push na main, no Windows e no Linux, na versão mínima
+# do Node (a do `engines`) e na atual. O repositório é público: os runners padrão não gastam
+# minutos da conta.
+name: Testes
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.os }} · Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [22, 24]
+    defaults:
+      run:
+        working-directory: cli
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # O install e o update leem o histórico do git do Harness para achar os arquivos
+          # que saíram do core: num clone raso, os testes com o template de verdade veriam outro core.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test

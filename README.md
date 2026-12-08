@@ -128,7 +128,7 @@ O `npm link` põe o comando `harness` no PATH, apontando para esta pasta: mudou 
 | `harness approve <card> [--amendment E1]` | Registra a aprovação do dono: o plano vira `Aprovado (data)`, com a linha *Aprovação* guardando a data e o hash do que ficou congelado; ou a emenda ganha "aprovado por <owner> (data)". Só aprova plano que passou pelo crítico. É o que o tech lead roda quando você diz "aprovo o plano do 31". |
 | `harness move <card> <coluna>` | Muda a coluna de um card sem branch: `ideias`, `backlog`, `start` (liberar) ou `descartado`. É o "libera o 40" do chat. |
 
-Testes: `cd cli && npm test`.
+Testes: `cd cli && npm test`. O GitHub Actions roda os mesmos testes em cada PR e em cada push na `main`, no Windows e no Linux, com o Node 22 e o 24 ([`.github/workflows/test.yml`](.github/workflows/test.yml)).
 
 ## Instalar num projeto
 

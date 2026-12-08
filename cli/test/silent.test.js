@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { loadBoard } from '../src/board.js';
 import { applyInstall, coreDrift, planInstall } from '../src/install.js';
 import { layoutOf, projectDir } from '../src/layout.js';
+import { withGitIdentity } from './git-identity.js';
 
 const BIN = fileURLToPath(new URL('../bin/harness.js', import.meta.url));
 
@@ -39,14 +40,7 @@ function silentProject(t) {
   write(root, 'src/app.js', 'código\n');
   git('add', '.');
   git('commit', '-q', '-m', 'app');
-  const env = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
-  const previous = { ...process.env };
-  Object.assign(process.env, env);
-  try {
-    applyInstall(planInstall(root, { silent: true }), { harness: { commit: 'teste' } });
-  } finally {
-    for (const key of Object.keys(env)) if (previous[key] === undefined) delete process.env[key];
-  }
+  withGitIdentity(() => applyInstall(planInstall(root, { silent: true }), { harness: { commit: 'teste' } }));
   write(root, '.harness/board/cards/1-login.md', card(1, 'login', { coluna: 'start', ticket: 'APP-123', branch: 'feature/APP-123-login' }));
   write(root, '.harness/board/cards/2-ideia.md', card(2, 'ideia', { coluna: 'ideias' }));
   git('worktree', 'add', '-q', '-b', 'feature/APP-123-login', path.join(root, '.worktrees', 'APP-123-login'));
@@ -102,14 +96,7 @@ test('modo silencioso: o core atrás não acusa o que o install deixa de fora, e
   write(root, '.claude/agents/plan-critic.md', 'o crítico do time\n');
   git('add', '.');
   git('commit', '-q', '-m', 'time');
-  const env = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
-  const previous = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
-  Object.assign(process.env, env);
-  try {
-    applyInstall(planInstall(root, { silent: true }), { harness: { commit: 'teste' } });
-  } finally {
-    for (const [key, value] of Object.entries(previous)) value === undefined ? delete process.env[key] : (process.env[key] = value);
-  }
+  withGitIdentity(() => applyInstall(planInstall(root, { silent: true }), { harness: { commit: 'teste' } }));
   assert.deepEqual(coreDrift(root), [], 'nem o PR template, nem o arquivo do time');
 
   const manifestFile = path.join(root, '.harness/manifest.json');
