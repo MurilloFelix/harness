@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -9,12 +8,13 @@ import { applyInstall, coreDrift, dirtyTouched, planInstall, readManifest } from
 import { loadBoard } from '../src/board.js';
 import { layoutOf } from '../src/layout.js';
 import { withGitIdentity } from './git-identity.js';
+import { makeTemp } from './temp.js';
 
 const BIN = fileURLToPath(new URL('../bin/harness.js', import.meta.url));
 const HARNESS = { commit: 'teste', dirty: false };
 
 function tempDir(t, prefix) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  const dir = makeTemp(prefix);
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }

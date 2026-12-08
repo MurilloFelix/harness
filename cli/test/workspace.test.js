@@ -10,12 +10,13 @@ import { loadBoard, locateSlice, openProject } from '../src/board.js';
 import { coreDrift, readRegistry } from '../src/install.js';
 import { planPrune } from '../src/prune.js';
 import { layoutOf, projectDir } from '../src/layout.js';
+import { makeTemp } from './temp.js';
 
 const BIN = fileURLToPath(new URL('../bin/harness.js', import.meta.url));
 const ENV = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
 
 function tempDir(t, prefix) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  const dir = makeTemp(prefix);
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { loadBoard } from '../src/board.js';
 import { fromYaml } from '../src/config.js';
+import { makeTemp } from './temp.js';
 
 const BIN = fileURLToPath(new URL('../bin/harness.js', import.meta.url));
 let repo;
@@ -32,7 +32,7 @@ function card(root, id, slug, fields) {
 }
 
 before(() => {
-  repo = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-board-'));
+  repo = makeTemp('harness-board-');
   git(repo, 'init', '-q', '-b', 'dev');
   write(repo, 'AGENTS.md', '## Parâmetros do fluxo\n\n| Parâmetro | Valor |\n|---|---|\n| Trilhas | 2 |\n');
   card(repo, 1, 'base', { coluna: 'feito' });
@@ -48,7 +48,7 @@ before(() => {
 
   // #6: branch sem worktree, com o plano só commitado na branch.
   git(repo, 'branch', 'slice/6-sem-worktree');
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-scratch-'));
+  const scratch = makeTemp('harness-scratch-');
   git(repo, 'worktree', 'add', '-q', scratch, 'slice/6-sem-worktree');
   write(scratch, 'docs/plans/6-sem-worktree/plan.md', '- **Status:** Em implementação (aprovado em 2026-11-20)\n');
   git(scratch, 'add', '.');
@@ -168,7 +168,7 @@ test('modelo: o harness.yml do Harness traz o fix_model, que o update acrescenta
 });
 
 test('dependência com o PR mergeado libera quem espera, antes de o prune gravar o feito', () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-board-'));
+  const root = makeTemp('harness-board-');
   try {
     git(root, 'init', '-q', '-b', 'dev');
     card(root, 1, 'base', { coluna: 'start' });

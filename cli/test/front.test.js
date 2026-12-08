@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
-import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { createServer } from '../src/web/server.js';
+import { makeTemp } from './temp.js';
 
 let repo;
 let server;
@@ -24,7 +24,7 @@ function get(pathname) {
 }
 
 before(async () => {
-  repo = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-front-'));
+  repo = makeTemp('harness-front-');
   execFileSync('git', ['-C', repo, 'init', '-q', '-b', 'dev']);
   fs.mkdirSync(path.join(repo, 'docs', 'board', 'cards'), { recursive: true });
   server = createServer({ projects: [repo], useGitHub: false });

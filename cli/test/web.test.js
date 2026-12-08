@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
-import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { byRound, cachedPullRequests, createServer } from '../src/web/server.js';
 import { fileURLToPath } from 'node:url';
 import { highlight } from '../web/highlight.js';
 import { inline, renderMarkdown, splitFrontMatter } from '../web/markdown.js';
+import { makeTemp } from './temp.js';
 
 const BIN = fileURLToPath(new URL('../bin/harness.js', import.meta.url));
 
@@ -114,7 +114,7 @@ const json = async (pathname) => {
 };
 
 before(async () => {
-  repo = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-web-'));
+  repo = makeTemp('harness-web-');
   git('init', '-q', '-b', 'dev');
   write('docs/board/cards/2-video.md', '---\nid: 2\ntitulo: Vídeo\ncoluna: ideias  # ideias | backlog | start\n---\n# 2: Vídeo\n');
   write('docs/board/cards/1-som.md', '---\nid: 1\ntitulo: Som\ncoluna: start\nepico: audio\ncobre: [R1]\n---\n# 1: Som\n');
