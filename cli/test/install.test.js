@@ -379,6 +379,50 @@ test('a CLI recusa update onde o Harness não está instalado', (t) => {
   );
 });
 
+const guardOf = (settings) => settings.hooks?.PreToolUse?.filter((group) => group.hooks.some((hook) => hook.command === 'harness guard')) ?? [];
+
+test('a trava: o install grava o hook harness guard no settings, e o update acrescenta sem mexer no resto', (t) => {
+  const template = fakeTemplate(t);
+  const fresh = tempDir(t, 'harness-target-');
+  install(fresh, template);
+  const settings = JSON.parse(read(fresh, '.claude/settings.json'));
+  assert.deepEqual(settings.attribution, { commit: '' }, 'o modelo continua lá');
+  assert.equal(guardOf(settings).length, 1);
+  assert.equal(guardOf(settings)[0].matcher, 'Bash|PowerShell|Edit|Write');
+
+  // Um projeto de antes da trava, com o settings do dono: o update só acrescenta o hook.
+  const old = tempDir(t, 'harness-target-');
+  install(old, template);
+  const own = { permissions: { allow: ['Bash(npm test)'] }, hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'meu-hook' }] }] } };
+  write(old, '.claude/settings.json', `${JSON.stringify(own, null, 2)}\n`);
+  const plan = install(old, template);
+  assert.equal(actionOf(plan, '.claude/settings.json'), 'acrescentar');
+  const updated = JSON.parse(read(old, '.claude/settings.json'));
+  assert.deepEqual(updated.permissions, own.permissions);
+  assert.equal(updated.hooks.PreToolUse[0].hooks[0].command, 'meu-hook', 'o hook do dono fica, e primeiro');
+  assert.equal(guardOf(updated).length, 1);
+  assert.equal(actionOf(planInstall(old, { templateRoot: template }), '.claude/settings.json'), 'manter', 'com a trava, nada a acrescentar');
+
+  write(old, '.claude/settings.json', '{ isto não é json');
+  const broken = planInstall(old, { templateRoot: template }).actions.find((item) => item.file === '.claude/settings.json');
+  assert.equal(broken.action, 'manter');
+  assert.match(broken.note, /não é um JSON válido/);
+});
+
+test('a trava no modo silencioso: vai para o settings.local.json, e o settings do time fica intocado', (t) => {
+  const template = fakeTemplate(t);
+  const target = tempDir(t, 'harness-target-');
+  const git = gitIn(target);
+  git('init', '-q', '-b', 'main');
+  write(target, '.claude/settings.json', '{ "time": true }\n');
+  git('add', '.');
+  git('commit', '-q', '-m', 'time');
+  install(target, template, { silent: true });
+  assert.equal(read(target, '.claude/settings.json'), '{ "time": true }\n');
+  assert.equal(guardOf(JSON.parse(read(target, '.claude/settings.local.json'))).length, 1);
+  assert.equal(git('status', '--porcelain'), '');
+});
+
 function hashOf(text) {
   return execFileSync('node', ['-e', `process.stdout.write(require('crypto').createHash('sha256').update(${JSON.stringify(text)}).digest('hex').slice(0, 16))`], { encoding: 'utf8' });
 }

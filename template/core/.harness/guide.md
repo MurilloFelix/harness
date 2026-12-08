@@ -10,7 +10,8 @@ Este projeto segue o Harness: o trabalho é um quadro de cards (`.harness/board/
 2. **Termine com o próximo passo.** Toda resposta acaba dizendo o que vem agora: o que é do dono (o que fazer, em palavras simples) ou o que você faz em seguida.
 3. **O dono fala pelo chat.** Ele não precisa saber comandos nem abrir arquivos. Quando ele decide algo que é dele ("libera o 31", "aprovo o plano do 31", "na pergunta 2, a B"), registre no arquivo certo, como manda [`workflow/owner.md`](workflow/owner.md). Só com palavras explícitas: na dúvida, pergunte. Para liberar e aprovar, use `harness move` e `harness approve`: a aprovação sai com o hash que congela o plano. Se ele preferir botões, ofereça a página do quadro (`harness web`).
 4. **Erro conhecido primeiro.** Antes de investigar um erro, procure na memória de erros, que é a mesma para todos os projetos desta máquina: `harness issues search <trechos da mensagem>`. Resolveu algo que exigiu investigação? Registre com `harness issues add`.
-5. **A CLI é atalho, não requisito.** Com o `harness` instalado, use-o (`harness next`, `harness status`, `harness check-plan`, `harness round`, `harness prune`). Sem ele, faça o mesmo pelas regras dos documentos. O fluxo nunca para por falta dela.
+5. **Trava não se contorna.** O hook do Harness (`harness guard`) recusa o merge do PR, o push forçado, o rebase, a mudança no plano aprovado fora das *Emendas*, a aprovação escrita à mão e, no modo silencioso, o Harness no git do time. A recusa começa com "Trava do Harness" e diz o caminho certo: siga-o, ou leve ao dono. Não tente o mesmo por outro comando.
+6. **A CLI é atalho, não requisito.** Com o `harness` instalado, use-o (`harness next`, `harness status`, `harness check-plan`, `harness round`, `harness prune`). Sem ele, faça o mesmo pelas regras dos documentos. O fluxo nunca para por falta dela.
 
 ## Comandos
 

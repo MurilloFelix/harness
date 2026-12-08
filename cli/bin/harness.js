@@ -7,8 +7,9 @@ import { issues } from '../src/issues-command.js';
 import { baseline, regression } from '../src/baseline-command.js';
 import { prompt } from '../src/prompt.js';
 import { approve, move } from '../src/owner-command.js';
+import { guardCommand } from '../src/guard.js';
 
-const commands = { setup, install, update, web, approve, move, status, config, 'check-plan': checkPlanCommand, 'check-epic': checkEpicCommand, next, round, usage, prune: pruneCommand, issues, baseline, regression, prompt };
+const commands = { setup, install, update, web, approve, move, status, config, 'check-plan': checkPlanCommand, 'check-epic': checkEpicCommand, next, round, usage, prune: pruneCommand, issues, baseline, regression, prompt, guard: guardCommand };
 
 function main(argv) {
   const [name, ...rest] = argv;
