@@ -200,7 +200,16 @@ export function coreDrift(target, templateRoot = path.join(HARNESS_ROOT, 'templa
   if (!manifest) return null;
   const coreDir = path.join(templateRoot, 'core');
   if (!fs.existsSync(coreDir)) return null;
-  return listFiles(coreDir).filter((file) => manifest.files[file] !== hashFile(path.join(coreDir, file)));
+  // Os mesmos arquivos que o install instala: no silencioso e no workspace, só os da `.harness/`
+  // e da `.claude/` (o PR template fica de fora), e no silencioso, nada que o git do time acompanhe.
+  const layout = layoutOf(target);
+  const quiet = !layout.workspace && layout.silent;
+  const behind = listFiles(coreDir)
+    .filter((file) => !(quiet || layout.workspace) || isSilentFile(file))
+    .filter((file) => manifest.files[file] !== hashFile(path.join(coreDir, file)));
+  if (!quiet || behind.length === 0) return behind;
+  const tracked = trackedFiles(target);
+  return behind.filter((file) => !tracked.has(file));
 }
 
 export function harnessVersion() {
