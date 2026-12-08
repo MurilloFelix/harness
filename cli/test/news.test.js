@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { formatNews, harnessChanges, parseLog, updateHints } from '../src/news.js';
+import { makeTemp } from './temp.js';
 
 test('o que mudou: o tipo e o escopo do Conventional Commits, e o resto em Outros', () => {
   const commits = parseLog(['abc1234\t2026-11-29\tfeat(web): tela nova (#14)', 'def5678\t2026-11-28\tfix: conserto', 'aaa0000\t2026-11-27\tMerge sem tipo', 'bbb1111\t2026-11-26\ttest(cli): mais testes'].join('\n'));
@@ -38,7 +38,7 @@ test('o que fazer depois: sessão nova, chaves novas e o core mantido', () => {
   assert.deepEqual(updateHints([{ layer: 'core', file: 'docs/plans/README.md', action: 'atualizar' }]), [], 'doc que o agente lê quando precisa não pede sessão nova');
 });
 
-const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-news-'));
+const repo = makeTemp('harness-news-');
 after(() => fs.rmSync(repo, { recursive: true, force: true }));
 const git = (...args) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8', stdio: 'pipe' });
 function commit(file, message) {

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { addUsageRow, compareUsage, parseCount, parseDuration, parseUsage, summarizeUsage } from '../src/usage.js';
+import { makeTemp } from './temp.js';
 
 const BIN = fileURLToPath(new URL('../bin/harness.js', import.meta.url));
 
@@ -47,7 +47,7 @@ const write = (file, text) => {
 const harness = (...args) => execFileSync('node', [BIN, ...args, '--repo', repo], { encoding: 'utf8' });
 
 before(() => {
-  repo = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-usage-'));
+  repo = makeTemp('harness-usage-');
   git('init', '-q', '-b', 'dev');
   git('config', 'user.email', 't@t');
   git('config', 'user.name', 't');

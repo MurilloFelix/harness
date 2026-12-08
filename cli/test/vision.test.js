@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
-import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { withChange } from '../src/owner-actions.js';
 import { createServer } from '../src/web/server.js';
+import { makeTemp } from './temp.js';
 
 test('mudança da visão: uma linha no fim da seção Mudanças, com a data', () => {
   const text = '# Visão\n\n## Não é\n\n- jogo\n\n## Mudanças\n\n- 2026-11-01: visão criada.\n';
@@ -42,7 +42,7 @@ function request(pathname, { method = 'GET', body = null } = {}) {
 }
 
 before(async () => {
-  repo = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-vision-'));
+  repo = makeTemp('harness-vision-');
   execFileSync('git', ['-C', repo, 'init', '-q', '-b', 'dev']);
   fs.mkdirSync(path.join(repo, 'docs', 'board', 'cards'), { recursive: true });
   server = createServer({ projects: [repo], useGitHub: false });

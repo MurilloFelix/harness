@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { addIssue, parseIssues, searchIssues } from '../src/issues.js';
+import { makeTemp } from './temp.js';
 
 const BIN = fileURLToPath(new URL('../bin/harness.js', import.meta.url));
 
@@ -49,7 +49,7 @@ test('memória de erros: a assinatura pesa mais, e a linha do erro colada inteir
   assert.deepEqual(searchIssues(entries, ['nada-a-ver']), []);
 });
 
-const home = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-issues-'));
+const home = makeTemp('harness-issues-');
 after(() => fs.rmSync(home, { recursive: true, force: true }));
 const harness = (...args) => execFileSync('node', [BIN, 'issues', ...args], { encoding: 'utf8', env: { ...process.env, HARNESS_HOME: home } });
 

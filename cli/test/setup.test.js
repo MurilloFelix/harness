@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { applySetup, planSetup, setupDrift } from '../src/setup.js';
+import { makeTemp } from './temp.js';
 
 const BIN = fileURLToPath(new URL('../bin/harness.js', import.meta.url));
 const SKILL = '.claude/skills/install-harness/SKILL.md';
 
 function tempDir(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-home-'));
+  const dir = makeTemp('harness-home-');
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }

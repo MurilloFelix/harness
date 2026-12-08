@@ -114,3 +114,7 @@ Os critérios A rodando no CI do PR (no repositório do projeto, não só no do 
 6. Só então mexer na regra da trilha e no `tracks`.
 
 A Parte 1 prepara o terreno: as travas deixam o agente andar mais sozinho com segurança, a crítica mais barata paga a evidência, e o CI é a primeira evidência que não depende do chat.
+
+## Andamento
+
+- **1. CI no repositório do Harness:** o GitHub Actions roda `npm test` em cada PR e em cada push na `main`, no Windows e no Linux, com o Node 22 (o mínimo do `engines`) e o 24. O clone é completo, porque o install lê o histórico do Harness para achar os arquivos que saíram do core. Antes de subir, os testes rodaram como num runner novo: sem identidade do git, sem o `gh` autenticado e com a pasta do usuário vazia. Um teste falhou ali: o do modo silencioso esperava o primeiro commit da `.harness/`, que precisa da identidade do git. O install já trata esse caso (cria o repositório e diz para configurar), então só o teste mudou, e agora usa uma identidade só dele (`test/git-identity.js`). Falta o teste de ponta a ponta com os quatro formatos (normal, silencioso, workspace e antigo).

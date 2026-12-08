@@ -1,18 +1,18 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { formatGuide, fromBoard, guide, pendingAdoption } from '../src/guide.js';
 import { applyInstall, planInstall } from '../src/install.js';
+import { makeTemp } from './temp.js';
 
 const BIN = fileURLToPath(new URL('../bin/harness.js', import.meta.url));
 const TEMPLATE = fileURLToPath(new URL('../../template', import.meta.url));
 
 function tempDir(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-guide-'));
+  const dir = makeTemp('harness-guide-');
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }

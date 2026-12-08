@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { compareRuns, formatBaseline, parseBaseline, verificationCommands } from '../src/baseline.js';
 import { countTests } from '../src/test-count.js';
+import { makeTemp } from './temp.js';
 
 const BIN = fileURLToPath(new URL('../bin/harness.js', import.meta.url));
 
@@ -117,7 +117,7 @@ const RUNNER = [
 ].join('\n');
 
 before(() => {
-  repo = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-baseline-'));
+  repo = makeTemp('harness-baseline-');
   git('init', '-q', '-b', 'dev');
   git('config', 'user.email', 't@t');
   git('config', 'user.name', 't');

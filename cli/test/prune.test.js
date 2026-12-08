@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { formatPrune, prune } from '../src/prune.js';
+import { makeTemp } from './temp.js';
 
 let base;
 let repo;
@@ -18,7 +18,7 @@ const pr = (number, branch, state) => ({ number, headRefName: branch, state, url
 const PRS = [pr(10, 'slice/1-som', 'MERGED'), pr(11, 'slice/2-volume', 'MERGED'), pr(12, 'slice/3-icone', 'CLOSED'), pr(13, 'fix/4-erro', 'OPEN')];
 
 before(() => {
-  base = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-prune-'));
+  base = makeTemp('harness-prune-');
   execFileSync('git', ['init', '-q', '--bare', '-b', 'dev', path.join(base, 'origin.git')]);
   repo = path.join(base, 'repo');
   fs.mkdirSync(repo);

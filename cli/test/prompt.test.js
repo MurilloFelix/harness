@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { renderPrompt } from '../src/prompt.js';
+import { makeTemp } from './temp.js';
 
 const BIN = fileURLToPath(new URL('../bin/harness.js', import.meta.url));
 
@@ -20,7 +20,7 @@ test('prompt: o comando sem o cabeçalho e com o pedido no lugar de $ARGUMENTS',
 
 let repo;
 before(() => {
-  repo = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-prompt-'));
+  repo = makeTemp('harness-prompt-');
   execFileSync('git', ['init', '-q', '-b', 'dev', repo]);
   fs.mkdirSync(path.join(repo, '.claude/commands'), { recursive: true });
   fs.mkdirSync(path.join(repo, '.claude/agents'), { recursive: true });
