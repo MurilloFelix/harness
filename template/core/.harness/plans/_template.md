@@ -127,10 +127,12 @@ Exemplo de mudança pequena, sem preparação:
 
 - <o que pode dar errado e como o plano lida com isso>
 
-## Respostas às perguntas das críticas
+## Respostas às críticas
 
-Uma linha por pergunta do crítico, agrupadas por rodada. Resposta que muda o desenho entra também no *Desenho* e nos critérios; aqui fica só o resumo e onde está.
+Uma linha por bloqueante tratado, recomendação adotada ou deixada de fora, e pergunta do crítico, agrupadas por rodada. Diz onde o plano mudou (seções e ids): é o mapa do crítico da rodada seguinte, que confere o que mudou em vez de reler tudo. Resposta que muda o desenho entra também no *Desenho* e nos critérios; aqui fica só o resumo e onde está.
 
+- **Crítica 1, C1 (<resumo>):** <o que mudou> (<seções / ids>).
+- **Crítica 1, R2 (<resumo>):** adotada (<seções / ids>) | fora: <por quê>.
 - **Crítica 1, <pergunta resumida>:** <resposta> (<seção / id>).
 
 ## Decisões para o dono (na aprovação)

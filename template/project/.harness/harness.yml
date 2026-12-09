@@ -12,7 +12,7 @@ worktrees_dir: .worktrees     # pasta dos worktrees das fatias; ponha no .gitign
 # Limites (o quanto anda ao mesmo tempo)
 tracks: 1                     # fatias implementando ao mesmo tempo, até o merge; mais de 1 só para fatias que não mexem nos mesmos módulos
 open_plans: 2                 # planos abertos: planejando, em crítica ou esperando você
-critique_rounds: 4            # rodadas de crítica antes de chamar você
+critique_rounds: 4            # rodadas de crítica antes de chamar você (trava contra loop: você libera mais)
 verification_rounds: 3        # rodadas de verificação antes de chamar você
 
 # Quadro

@@ -10,7 +10,7 @@ Parte do [fluxo de trabalho](../workflow.md): o caminho de um card de fatia, da 
    - **A (automático):** comando exato + resultado esperado; o verificador executa.
    - **I (inspeção):** onde olhar no código; o verificador lê e cita `arquivo:linha`.
    - **M (manual):** o que a IA não consegue validar (ver **Ambiente manual** no `project.md`). Vira checklist do dono, que tem de dar para seguir sem abrir o chat, com setup, passos e resultado esperado (formato e exemplo no [modelo](../plans/_template.md)).
-4. **Crítica, em rodadas.** `plan-critic` escreve `critique-r1.md`. Os bloqueantes são resolvidos no plano, que sobe de revisão (`Em crítica (revisão 2)`), e a crítica roda de novo num arquivo novo (`critique-r2.md`...) até o veredito ser `APROVADO` ou `APROVADO COM RESSALVAS`, ou até o limite de rodadas, quando o impasse vai para o dono. Nenhuma crítica é sobrescrita. Perguntas do crítico são respondidas no plano, em *Respostas às perguntas das críticas*.
+4. **Crítica, em rodadas.** `plan-critic` escreve `critique-r1.md`. Os bloqueantes são resolvidos no plano, que sobe de revisão (`Em crítica (revisão 2)`), e a crítica roda de novo num arquivo novo (`critique-r2.md`...) até o veredito ser `APROVADO` ou `APROVADO COM RESSALVAS`, ou até o limite de rodadas. O limite é uma trava contra loop, não um teto: ao chegar nele, o impasse vai para o dono, que libera mais rodadas enquanto houver bloqueante de verdade. Nenhuma crítica é sobrescrita. Ver [Revisar o plano](#revisar-o-plano).
 5. **Aprovação.** Com você: plano. O dono lê *Decisões para o dono* e *Inferências* e aprova: o `Status` vira `Aprovado (AAAA-MM-DD)` e a linha *Aprovação* guarda a data e o **hash** do plano (`harness approve` ou o botão da página). **A partir daqui os critérios e o card estão congelados**, e o hash prova isso: se o plano mudar fora das *Emendas*, o `harness status`, a página e o `harness check-plan` acusam. Mudança só como *Emenda* no fim do plano, aprovada pelo dono (e, se mudar critério, com a crítica da emenda em `critique-eX-rN.md`). No card, depois da aprovação, só a `coluna` muda.
 6. **Implementação.** Quando houver trilha livre. O status passa a `Em implementação` e, ao terminar, `Implementado`. Passos pequenos; ao fim de cada um: formatação, verificação padrão verde, um commit.
 7. **Verificação, em rodadas.** `plan-verifier`, em contexto limpo, escreve `verification-r1.md`. Se sair `REPROVADO`: corrige e roda um verificador **novo**, que escreve `verification-r2.md` sem ler as anteriores. Nenhuma verificação é sobrescrita.
@@ -20,6 +20,16 @@ Parte do [fluxo de trabalho](../workflow.md): o caminho de um card de fatia, da 
 **Quando pular plano e crítica:** correção de poucas linhas, docs, ajuste de lint/format. Nesses casos o card é `tipo: correcao` (branch `fix/<id>-<slug>`): o implementador trabalha a partir do card, e basta a verificação padrão. Na dúvida (adiciona funcionalidade pública, toca mais de um módulo, mexe em segurança), é fatia.
 
 **Fora do Claude Code** (Codex etc.): o quadro e o fluxo são só arquivos e git, então qualquer agente faz o papel de tech lead seguindo esta página. Para crítico e verificador, abra uma sessão **nova** e passe como prompt o corpo do arquivo do agente (`.claude/agents/*.md`, sem o cabeçalho), junto com o caminho do plano e do worktree: `harness prompt <agente> "Plano: <caminho>. Worktree: <caminho>"` imprime o texto pronto. Sessão nova = sem contexto, que é o objetivo. Os comandos (`/cycle`, `/next`...) também são arquivos: veja *Em outro agente* no [`guide.md`](../guide.md).
+
+## Revisar o plano
+
+Quase todo bloqueante depois da primeira rodada nasce do conserto da rodada anterior: um conserto que ficou só no *Desenho*, uma regra que mudou num lugar e não nos outros, uma recomendação adotada que quebrou outra parte. Cada rodada custa quase o mesmo que a primeira, então o tech lead revisa para não abrir bloqueante novo:
+
+- **Conserto completo.** Todo bloqueante resolvido aparece no *Desenho* **e** num critério que o confere (o verificador não inventa critério). Se muda o que o dono vê, os passos M mudam junto. Se assume algo novo, ganha uma linha em *Inferências*.
+- **Uma regra, um texto.** Antes de mudar uma regra, busque no plano todos os lugares que a descrevem (*Desenho*, critérios, comentários de código citados, *Inferências*) e mude todos, com as mesmas palavras.
+- **Recomendação não é obrigação.** Adote a pequena e local. A que muda o desenho entra só se valer uma rodada a mais, e com o mesmo cuidado de um bloqueante; senão fica de fora, com o porquê.
+- **Diga o que mudou.** Em *Respostas às críticas*, uma linha por bloqueante, recomendação e pergunta, com as seções e os ids que mudaram. O crítico da rodada seguinte usa isso como mapa.
+- **Confira antes de chamar o crítico.** Releia as partes que mudaram contra os critérios e as *Inferências*: a contradição que você acha agora custa uma rodada a menos.
 
 ## Spike
 
