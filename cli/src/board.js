@@ -257,10 +257,14 @@ function locate(file, dir, branch, folder) {
   return branch ? `${branch}:${relative}` : relative;
 }
 
+const CLOSED = new Set(['feito', 'descartado']);
+
 function brokenDependencies(entries) {
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
   const warnings = [];
   for (const entry of entries) {
+    // Card feito ou descartado não espera mais ninguém: a dependência dele não bloqueia nada.
+    if (CLOSED.has(entry.column)) continue;
     for (const id of entry.depende) {
       const dependency = byId.get(id);
       if (!dependency) warnings.push(`#${entry.id} depende de #${id}, que não existe`);

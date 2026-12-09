@@ -43,6 +43,11 @@ before(() => {
   card(repo, 6, 'sem-worktree', { coluna: 'start' });
   card(repo, 7, 'urgente', { coluna: 'start', prioridade: 1 });
   card(repo, 8, 'orfao', { coluna: 'ideias', depende: '[99]' });
+  // Dependência de um descartado: só avisa se quem depende ainda está aberto.
+  card(repo, 9, 'abandonado', { coluna: 'descartado' });
+  card(repo, 10, 'descartado-junto', { coluna: 'descartado', depende: '[9]' });
+  card(repo, 11, 'feito-antes', { coluna: 'feito', depende: '[9, 99]' });
+  card(repo, 12, 'ainda-espera', { coluna: 'backlog', depende: '[9]' });
   git(repo, 'add', '.');
   git(repo, 'commit', '-q', '-m', 'quadro');
 
@@ -87,10 +92,12 @@ test('funciona chamado de dentro de um worktree', () => {
   assert.equal(byId(board).get(2).column, 'start');
 });
 
-test('conta trilhas e planos abertos e avisa dependência inexistente', () => {
+test('conta trilhas e planos abertos e avisa dependência inexistente ou descartada, só de card aberto', () => {
   const board = loadBoard(repo, { useGitHub: false });
   assert.deepEqual(board.capacity, { tracks: { used: 1, limit: 2 }, openPlans: { used: 1, limit: 2 } });
   assert.ok(board.warnings.some((warning) => warning.includes('#8 depende de #99')));
+  assert.ok(board.warnings.includes('#12 depende de #9, que foi descartado: bloqueia para sempre'));
+  assert.ok(!board.warnings.some((warning) => /^#1[01] depende/.test(warning)), 'card feito ou descartado não avisa dependência');
 });
 
 test('a CLI imprime o quadro e o JSON com a ordem do Start', () => {
