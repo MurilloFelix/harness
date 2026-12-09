@@ -146,3 +146,16 @@ test('guia: épico no formato antigo aparece em Também, apontando o /edit-epic'
   const { also } = fromBoard(board);
   assert.deepEqual(also, ['Épico(s) no formato antigo (soundpad): quando quiser, o /edit-epic reescreve no formato novo, com requisitos, citando os cards já feitos.']);
 });
+
+test('guia: épico no formato antigo e concluído não aparece, porque o que já foi entregue fica como está', () => {
+  const cards = [
+    { id: 1, epico: 'soundpad', column: 'feito' },
+    { id: 2, epico: 'soundpad', column: 'descartado' },
+    { id: 3, epico: 'remap', column: 'feito' },
+    { id: 4, epico: 'remap', column: 'backlog' },
+  ];
+  const epics = [{ slug: 'soundpad', titulo: 'Soundpad', status: null }, { slug: 'remap', titulo: 'Remap', status: null }, { slug: 'vazio', titulo: 'Vazio', status: null }];
+  const board = { cards, epics, capacity: { tracks: { used: 0, limit: 1 }, openPlans: { used: 0, limit: 2 } }, warnings: [] };
+  const legacy = fromBoard(board).also.find((line) => line.startsWith('Épico(s) no formato antigo'));
+  assert.ok(legacy.startsWith('Épico(s) no formato antigo (remap, vazio):'), legacy);
+});

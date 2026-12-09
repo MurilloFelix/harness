@@ -54,6 +54,12 @@ export function readEpics(root) {
     .sort((a, b) => a.slug.localeCompare(b.slug));
 }
 
+// Concluído: tem cards e todos estão feitos (descartados não contam), como na página de épicos.
+export function epicDone(epic, cards) {
+  const own = cards.filter((card) => card.epico === epic.slug && card.column !== 'descartado');
+  return own.length > 0 && own.every((card) => card.column === 'feito');
+}
+
 export function requirementIds(text) {
   const lines = headingLines(linesOutsideFences(text), 2, 'Requisitos') ?? [];
   return lines.map(({ text: line }) => /^- \*\*(R\d+):\*\*/.exec(line)?.[1]).filter(Boolean);
