@@ -142,7 +142,8 @@ function App() {
     document.title = owner > 0 ? `(${owner}) ${name} · Quadro do Harness` : `${name} · Quadro do Harness`;
   }, [data]);
 
-  const openCard = (id, file = null) => navigate({ card: id, file, epic: null });
+  // O card abre por cima da página: o épico que estava aberto continua selecionado atrás dele.
+  const openCard = (id, file = null) => navigate({ card: id, file });
   const openEpic = (slug) => navigate({ view: 'epicos', epic: slug, card: null, file: null });
   const close = () => navigate({ card: null, file: null });
   const views = { todos: Overview, inicio: Home, quadro: Board, epicos: Epics, visao: Vision };
