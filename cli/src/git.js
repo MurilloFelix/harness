@@ -13,24 +13,30 @@ export function createGit(dir) {
   };
 
   return {
-    // O checkout principal é o primeiro da lista de worktrees: é nele que fica a integração.
+    // Os worktrees, o checkout principal primeiro: é nele que fica a integração.
+    worktreeList() {
+      return worktrees(run(['worktree', 'list', '--porcelain']));
+    },
     mainWorktree() {
-      return worktrees(run(['worktree', 'list', '--porcelain']))[0].path;
+      return this.worktreeList()[0].path;
     },
     topLevel() {
       return path.normalize(run(['rev-parse', '--show-toplevel']).trim());
     },
     worktreesByBranch() {
-      const map = new Map();
-      for (const tree of worktrees(run(['worktree', 'list', '--porcelain']))) {
-        if (tree.branch) map.set(tree.branch, tree.path);
-      }
-      return map;
+      return byBranch(this.worktreeList());
     },
     localBranches() {
-      return run(['for-each-ref', '--format=%(refname:short)', 'refs/heads/'])
-        .split(/\r?\n/)
-        .filter(Boolean);
+      return [...this.branchTips().keys()];
+    },
+    // Cada branch local e o commit da ponta dela, numa chamada só.
+    branchTips() {
+      const tips = new Map();
+      for (const line of run(['for-each-ref', '--format=%(objectname) %(refname:short)', 'refs/heads/']).split(/\r?\n/)) {
+        const space = line.indexOf(' ');
+        if (space > 0) tips.set(line.slice(space + 1), line.slice(0, space));
+      }
+      return tips;
     },
     listFiles(branch, folder) {
       const output = tryRun(['ls-tree', '--name-only', `${branch}:${folder}`]);
@@ -40,6 +46,14 @@ export function createGit(dir) {
       return tryRun(['show', `${branch}:${file}`]);
     },
   };
+}
+
+export function byBranch(list) {
+  const map = new Map();
+  for (const tree of list) {
+    if (tree.branch) map.set(tree.branch, tree.path);
+  }
+  return map;
 }
 
 function worktrees(porcelain) {

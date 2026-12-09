@@ -86,7 +86,7 @@ function showCard(project, card, json) {
   }
   lines.push('', `Total: ${summary.calls} chamada(s), ${formatCount(summary.tokens)} tokens, ${formatDuration(summary.seconds)}`);
   for (const [role, entry] of Object.entries(summary.byRole)) {
-    lines.push(`  ${role.padEnd(18)} ${String(entry.calls).padStart(2)}×  ${formatCount(entry.tokens).padStart(10)} tokens`);
+    lines.push(`  ${role.padEnd(26)} ${String(entry.calls).padStart(2)}×  ${formatCount(entry.tokens).padStart(10)} tokens`);
   }
   console.log(lines.join('\n'));
   return 0;
@@ -114,7 +114,9 @@ function showAll(project, json) {
   }
   lines.push('', `Média por fatia: ${formatCount(comparison.averageTokens)} tokens (${comparison.slices} fatia(s))`);
   for (const [role, entry] of Object.entries(comparison.byRole)) {
-    lines.push(`  ${role.padEnd(18)} ${formatCount(entry.averageTokens).padStart(10)} por fatia (${entry.slices})`);
+    lines.push(
+      `  ${role.padEnd(26)} ${formatCount(entry.averageTokens).padStart(10)} por fatia (${entry.slices})  ${String(entry.averageCalls).replace('.', ',').padStart(4)} chamada(s) por fatia  ${formatCount(entry.tokensPerCall).padStart(9)} por chamada`,
+    );
   }
   console.log(lines.join('\n'));
   return 0;

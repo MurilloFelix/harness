@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
+import { createRequire, syncBuiltinESMExports } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { loadBoard } from '../src/board.js';
 import { fromYaml } from '../src/config.js';
@@ -196,4 +197,45 @@ test('dependência com o PR mergeado libera quem espera, antes de o prune gravar
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('card com branch sem worktree: a leitura da branch fica guardada pelo commit, e um commit novo é lido de novo', (t) => {
+  const root = makeTemp('harness-board-cache-');
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  git(root, 'init', '-q', '-b', 'dev');
+  write(root, 'AGENTS.md', '## Parâmetros do fluxo\n\n| Parâmetro | Valor |\n|---|---|\n| Trilhas | 2 |\n');
+  card(root, 1, 'longe', { coluna: 'start' });
+  git(root, 'add', '.');
+  git(root, 'commit', '-q', '-m', 'quadro');
+  const commitPlan = (status) => {
+    const scratch = makeTemp('harness-board-cache-wt-');
+    git(root, 'worktree', 'add', '-q', ...(status.includes('crítica') ? ['-b', 'slice/1-longe'] : []), scratch, ...(status.includes('crítica') ? [] : ['slice/1-longe']));
+    write(scratch, 'docs/plans/1-longe/plan.md', `- **Status:** ${status}\n`);
+    git(scratch, 'add', '.');
+    git(scratch, 'commit', '-q', '-m', status);
+    git(root, 'worktree', 'remove', scratch);
+  };
+  commitPlan('Em crítica (revisão 1)');
+
+  const childProcess = createRequire(import.meta.url)('node:child_process');
+  const original = childProcess.execFileSync;
+  const reads = [];
+  childProcess.execFileSync = function (command, args, ...rest) {
+    if (command === 'git' && ['ls-tree', 'show'].some((name) => args.includes(name))) reads.push(args.join(' '));
+    return original.call(this, command, args, ...rest);
+  };
+  syncBuiltinESMExports();
+  t.after(() => {
+    childProcess.execFileSync = original;
+    syncBuiltinESMExports();
+  });
+
+  assert.equal(loadBoard(root, { useGitHub: false }).cards[0].planStatus, 'em-critica');
+  assert.ok(reads.length > 0, 'a primeira carga lê a branch');
+  reads.length = 0;
+  assert.equal(loadBoard(root, { useGitHub: false }).cards[0].planStatus, 'em-critica');
+  assert.deepEqual(reads, [], 'a segunda carga não roda o git para a branch');
+
+  commitPlan('Em implementação (aprovado em 2026-12-09)');
+  assert.equal(loadBoard(root, { useGitHub: false }).cards[0].planStatus, 'em-implementacao', 'o commit novo é lido');
 });

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { addUsageRow, compareUsage, parseCount, parseDuration, parseUsage, summarizeUsage } from '../src/usage.js';
+import { addUsageRow, compareUsage, normalizeRole, parseCount, parseDuration, parseUsage, summarizeUsage } from '../src/usage.js';
 import { makeTemp } from './temp.js';
 
 const BIN = fileURLToPath(new URL('../bin/harness.js', import.meta.url));
@@ -35,7 +35,40 @@ test('consumo: o arquivo nasce com o cabeçalho, e as linhas se somam por papel'
 test('consumo: a média por fatia ignora as que não têm nada', () => {
   const slice = (byRole) => ({ summary: summarizeUsage(Object.entries(byRole).map(([role, tokens]) => ({ role, tokens, seconds: null }))) });
   const comparison = compareUsage([slice({ 'plan-critic': 100, 'plan-verifier': 50 }), slice({ 'plan-critic': 300 }), slice({})]);
-  assert.deepEqual(comparison, { slices: 2, averageTokens: 225, byRole: { 'plan-critic': { slices: 2, averageTokens: 200 }, 'plan-verifier': { slices: 1, averageTokens: 50 } } });
+  assert.deepEqual(comparison, {
+    slices: 2,
+    averageTokens: 225,
+    byRole: {
+      'plan-critic': { slices: 2, averageTokens: 200, averageCalls: 1, tokensPerCall: 200 },
+      'plan-verifier': { slices: 1, averageTokens: 50, averageCalls: 1, tokensPerCall: 50 },
+    },
+  });
+});
+
+test('consumo: o papel anotado de qualquer jeito soma no papel certo, com o modelo quando ele aparece', () => {
+  const noted = {
+    critic: 'plan-critic',
+    'plan-critic (emenda E1, r2)': 'plan-critic',
+    verifier: 'plan-verifier',
+    implementer: 'slice-implementer',
+    'slice-implementer (haiku)': 'slice-implementer (haiku)',
+    'slice-implementer (E2)': 'slice-implementer',
+    'general-purpose (revisão 3)': 'plano',
+    'tech lead (plano, general-purpose)': 'plano',
+    'revisão (general-purpose)': 'plano',
+    'general-purpose (emenda E1)': 'plano',
+    'orquestrador': 'orquestrador',
+  };
+  assert.deepEqual(Object.fromEntries(Object.keys(noted).map((role) => [role, normalizeRole(role)])), noted);
+
+  const text = addUsageRow(null, { title: 'x', date: 'd', role: 'general-purpose (revisão 2)', tokens: 250000 });
+  assert.match(text, /| d | plano | — | 250000 |/, 'o --add já grava o papel padronizado');
+  const rows = parseUsage(`${text}| d | critic | critique-r1.md | 100 | — | — |
+| d | plan-critic (emenda E1) | critique-e1-r1.md | 300 | — | — |
+`);
+  assert.deepEqual(rows.map((row) => [row.role, row.noted]), [['plano', 'plano'], ['plan-critic', 'critic'], ['plan-critic', 'plan-critic (emenda E1)']]);
+  const comparison = compareUsage([{ summary: summarizeUsage(rows) }]);
+  assert.deepEqual(comparison.byRole['plan-critic'], { slices: 1, averageTokens: 400, averageCalls: 2, tokensPerCall: 200 });
 });
 
 let repo;

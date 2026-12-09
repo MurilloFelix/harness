@@ -275,8 +275,12 @@ function Details({ card, data, onOpenCard, onOpenEpic }) {
     ['Depende de', card.depende?.length > 0 && card.depende.map((dep) => html`<button class="link plain" onClick=${() => onOpenCard(dep)}>#${dep} </button>`)],
     ['Tags', card.tags?.length > 0 && card.tags.join(', ')],
     ['Prioridade', card.prioridade],
+    ['Repositório', card.repo],
     ['Branch', data.slice.branch && html`<code>${data.slice.branch}</code>`],
-    ['PR', card.pr && html`<a href=${card.pr.url} target="_blank" rel="noopener noreferrer">#${card.pr.number}</a> ${prState(card.pr)}`],
+    // Card em mais de um repositório (workspace): um PR por repositório.
+    card.prs
+      ? ['PRs', html`${card.prs.map((pr) => html`<div>${pr.repo}: ${pr.url ? html`<a href=${pr.url} target="_blank" rel="noopener noreferrer">#${pr.number}</a> ${prState(pr)}` : pr.unchecked ? 'não conferido (sem gh)' : 'sem PR'}</div>`)}`]
+      : ['PR', card.pr && html`<a href=${card.pr.url} target="_blank" rel="noopener noreferrer">#${card.pr.number}</a> ${prState(card.pr)}`],
     ['Plano', plan?.status && plan.status.replace('-', ' ')],
     ['Aprovado', plan?.approval && html`${plan.approval.date} · <span class=${plan.changed ? 'bad-text' : 'ok-text'}>${plan.changed ? 'mudou depois' : 'hash confere'}</span>`],
   ].filter(([, value]) => value !== null && value !== undefined && value !== false && value !== '');
