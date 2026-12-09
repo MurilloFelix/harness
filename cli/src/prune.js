@@ -20,12 +20,14 @@ export function planPrune(dir, { pullRequestsFor = listPullRequests } = {}) {
   }
   const merged = [];
   const closed = [];
+  // Card em mais de um repositório: cada um é limpo quando o PR dele é mergeado.
   for (const card of project.cards) {
-    const { repo, branch, worktree } = locateSlice(project, card);
-    if (!branch) continue;
-    const pr = byRepo.get(repo.dir)?.get(branch);
-    if (pr?.state === 'MERGED') merged.push({ id: card.id, titulo: card.titulo, repoDir: repo.dir, branch, worktree, pr: pr.number });
-    else if (pr?.state === 'CLOSED') closed.push({ id: card.id, titulo: card.titulo, branch, pr: pr.number, url: pr.url });
+    for (const { repo, branch, worktree } of locateSlice(project, card).parts) {
+      if (!branch) continue;
+      const pr = byRepo.get(repo.dir)?.get(branch);
+      if (pr?.state === 'MERGED') merged.push({ id: card.id, titulo: card.titulo, repoName: repo.name, repoDir: repo.dir, branch, worktree, pr: pr.number });
+      else if (pr?.state === 'CLOSED') closed.push({ id: card.id, titulo: card.titulo, repoName: repo.name, branch, pr: pr.number, url: pr.url });
+    }
   }
   return { root: project.root, merged, closed };
 }
@@ -87,13 +89,13 @@ export function formatPrune({ dryRun, results, closed }) {
   const lines = [];
   if (results.length === 0) lines.push('Nenhum card mergeado com branch ou worktree sobrando.');
   for (const result of results) {
-    lines.push(`#${result.id} ${result.titulo} (PR ${result.pr} mergeado)`);
+    lines.push(`#${result.id} ${result.titulo} (PR ${result.pr} mergeado${result.repoName ? `, em ${result.repoName}` : ''})`);
     if (result.kept) lines.push(`  ficou: ${result.kept}`);
     else for (const step of result.steps) lines.push(`  ${dryRun ? 'seria: ' : ''}${step}`);
   }
   if (closed.length > 0) {
     lines.push('', 'PR fechado sem merge (não apaguei: o dono decide se o card é descartado ou se o PR volta):');
-    for (const card of closed) lines.push(`  #${card.id} ${card.titulo}: ${card.branch} (${card.url})`);
+    for (const card of closed) lines.push(`  #${card.id} ${card.titulo}: ${card.branch}${card.repoName ? ` em ${card.repoName}` : ''} (${card.url})`);
   }
   if (dryRun && results.length > 0) lines.push('', 'Nada foi apagado (--dry-run). Rode sem a opção para limpar.');
   return lines.join('\n');

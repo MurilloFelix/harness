@@ -174,3 +174,43 @@ test('workspace: o core atrás não acusa o PR template, que o workspace não in
   assert.deepEqual(coreDrift(root), []);
   assert.ok(!loadBoard(root, { useGitHub: false }).warnings.some((warning) => /core estão atrás/.test(warning)));
 });
+
+test('workspace: card em dois repositórios tem uma branch e um PR em cada, e só fica feito com os dois mergeados', (t) => {
+  const { root } = workspace(t);
+  write(root, '.harness/board/cards/5-junto.md', card(5, 'junto', { coluna: 'start', repo: '[app, pipeline]' }));
+  write(root, '.harness/board/cards/6-meio-errado.md', card(6, 'meio-errado', { coluna: 'start', repo: '[app, outro]' }));
+  const worktree = (name) => path.join(root, '.worktrees', name, '5-junto');
+  for (const name of ['app', 'pipeline']) gitIn(path.join(root, name))('worktree', 'add', '-q', '-b', 'slice/5-junto', worktree(name));
+  write(root, '.harness/plans/5-junto/plan.md', '- **Status:** Implementado (aprovado em 2026-12-09)\n');
+  write(root, '.harness/plans/5-junto/verification-r1.md', '- **Resultado:** APROVADO\n');
+
+  const pr = (number, state) => [{ number, state, headRefName: 'slice/5-junto', baseRefName: 'main', title: 'x', url: `u${number}` }];
+  const load = (app, pipeline) => {
+    const prs = { [path.join(root, 'app')]: app, [path.join(root, 'pipeline')]: pipeline };
+    return loadBoard(root, { pullRequestsFor: (dir) => prs[dir] ?? [] }).cards.find((entry) => entry.id === 5);
+  };
+
+  const open = load(pr(1, 'MERGED'), pr(2, 'OPEN'));
+  assert.equal(open.repo, 'app, pipeline');
+  assert.deepEqual(open.prs.map((item) => [item.repo, item.number, item.state]), [['app', 1, 'MERGED'], ['pipeline', 2, 'OPEN']]);
+  assert.equal(open.pr.number, 2, 'o estado do card é o do PR que falta mergear');
+  assert.notEqual(open.column, 'feito');
+  assert.equal(load(pr(1, 'OPEN'), []).pr, null, 'um repositório ainda sem PR: o agente precisa abrir');
+  assert.equal(load(pr(1, 'MERGED'), pr(2, 'MERGED')).column, 'feito');
+  assert.equal(load(pr(1, 'CLOSED'), pr(2, 'OPEN')).pr.state, 'CLOSED', 'fechado sem merge num deles é decisão do dono');
+
+  const board = loadBoard(root, { useGitHub: false });
+  assert.ok(board.warnings.some((warning) => /#6: repo "outro" não está no repos/.test(warning)));
+  assert.ok(!board.warnings.some((warning) => /#6: repo "app"/.test(warning)));
+
+  const prs = { [path.join(root, 'app')]: pr(1, 'MERGED'), [path.join(root, 'pipeline')]: pr(2, 'OPEN') };
+  const pruned = planPrune(root, { pullRequestsFor: (dir) => prs[dir] ?? [] });
+  assert.deepEqual(pruned.merged.map((entry) => [entry.id, entry.repoName]), [[5, 'app']], 'cada repositório é limpo quando o PR dele é mergeado');
+
+  // O baseline roda a Verificação de cada repositório no worktree dele, num arquivo por repositório.
+  write(root, '.harness/project.md', ['## Verificação', '', '### app', '', '```sh', 'echo app-ok', '```', '', '### pipeline', '', '```sh', 'echo pipeline-ok', '```', ''].join('\n'));
+  const report = JSON.parse(cli('baseline', '5', '--json', '--repo', root));
+  assert.deepEqual(report.repos.map((entry) => [entry.repo, entry.results.map((result) => result.command)]), [['app', ['echo app-ok']], ['pipeline', ['echo pipeline-ok']]]);
+  for (const name of ['app', 'pipeline']) assert.ok(fs.existsSync(path.join(root, '.harness', 'plans', '5-junto', `baseline-${name}.md`)));
+  assert.equal(JSON.parse(cli('regression', '5', '--json', '--repo', root)).repos.every((entry) => entry.regression === false), true);
+});

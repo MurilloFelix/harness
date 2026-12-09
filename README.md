@@ -90,7 +90,7 @@ CI-CD/                   o workspace
   ecommerce-remote-pipeline/
 ```
 
-É o modo silencioso com vários gits: a `.harness/` tem o próprio git, branches e PRs seguem o padrão do time, e o card ganha `repo` (com um repositório só na lista, ele é o padrão). O quadro olha as branches, os worktrees e os PRs de cada repositório, e a CLI acha o workspace mesmo rodando de dentro de um repositório dele. A **Verificação** do `.harness/project.md` tem uma subseção por repositório (`### app-test`). Um card mexe num repositório: trabalho que muda dois vira dois cards.
+É o modo silencioso com vários gits: a `.harness/` tem o próprio git, branches e PRs seguem o padrão do time, e o card ganha `repo` (com um repositório só na lista, ele é o padrão). O quadro olha as branches, os worktrees e os PRs de cada repositório, e a CLI acha o workspace mesmo rodando de dentro de um repositório dele. A **Verificação** do `.harness/project.md` tem uma subseção por repositório (`### app-test`). Um card mexe, de preferência, num repositório: trabalho que muda dois em tempos diferentes vira dois cards. Quando os dois lados só funcionam juntos, o card leva a lista (`repo: [app-test, ecommerce-remote-pipeline]`): uma branch, um worktree e um PR em cada, e ele só fica feito com todos mergeados.
 
 ## CLI `harness`
 

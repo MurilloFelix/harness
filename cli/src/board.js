@@ -3,7 +3,7 @@ import path from 'node:path';
 import { computeColumn } from './column.js';
 import { loadConfig } from './config.js';
 import { parseFrontMatter } from './frontmatter.js';
-import { createGit } from './git.js';
+import { byBranch, createGit } from './git.js';
 import { readEpics } from './epics.js';
 import { coreDrift } from './install.js';
 import { latestByBranch, listPullRequests, prSummary } from './github.js';
@@ -16,11 +16,13 @@ import { readSlice } from './slice.js';
 export function openProject(dir) {
   const start = projectDir(dir);
   const workspace = layoutOf(start).workspace;
-  const root = workspace ? start : createGit(start).mainWorktree();
+  // Fora do workspace, a lista de worktrees diz a raiz e serve ao repositório: uma chamada só.
+  const trees = workspace ? null : createGit(start).worktreeList();
+  const root = workspace ? start : trees[0].path;
   const layout = layoutOf(root);
   const config = loadConfig(root);
   const { params } = config;
-  const repos = workspace ? layout.repos.map((name) => openRepo(root, name)) : [openRepo(root, null)];
+  const repos = workspace ? layout.repos.map((name) => openRepo(root, name)) : [openRepo(root, null, trees)];
   return {
     git: repos[0]?.git ?? null,
     root,
@@ -36,37 +38,70 @@ export function openProject(dir) {
 
 // Um repositório do projeto. No workspace, uma pasta que falta ou não é repositório vira aviso,
 // e não erro: o resto do quadro continua.
-function openRepo(root, name) {
+function openRepo(root, name, trees = null) {
   const dir = name === null ? root : path.join(root, name);
   try {
     const git = createGit(dir);
-    return { name, dir, git, branches: git.localBranches(), worktrees: git.worktreesByBranch() };
+    const tips = git.branchTips();
+    return { name, dir, git, branches: [...tips.keys()], tips, worktrees: byBranch(trees ?? git.worktreeList()) };
   } catch {
-    return { name, dir, git: null, branches: [], worktrees: new Map(), missing: true };
+    return { name, dir, git: null, branches: [], tips: new Map(), worktrees: new Map(), missing: true };
   }
 }
 
-// O repositório de um card: fora do workspace, o do projeto; no workspace, o do campo `repo`
-// (com um repositório só na lista, ele é o padrão).
+// O que se lê de uma branch sem worktree (a pasta da fatia e o estado dela) depende só do
+// commit da ponta. Guardado por commit, não fica velho, e a próxima carga do quadro (a página
+// recarrega a cada mudança) não roda o git de novo para esse card: um commit novo é outra chave.
+const branchReads = new Map();
+const BRANCH_READS_LIMIT = 500;
+
+function branchRead(repo, branch) {
+  const tip = repo.tips?.get(branch);
+  if (!tip) return null;
+  const key = `${repo.dir}\0${branch}\0${tip}`;
+  let entry = branchReads.get(key);
+  if (!entry) {
+    if (branchReads.size >= BRANCH_READS_LIMIT) branchReads.delete(branchReads.keys().next().value);
+    entry = {};
+    branchReads.set(key, entry);
+  }
+  return entry;
+}
+
+// O repositório de um card: fora do workspace, o do projeto; no workspace, o primeiro do campo
+// `repo` (com um repositório só na lista, ele é o padrão).
 export function repoOf(project, card) {
-  if (!project.layout.workspace) return project.repos[0];
-  if (card.repo) return project.repos.find((repo) => repo.name === card.repo) ?? null;
-  return project.repos.length === 1 ? project.repos[0] : null;
+  return reposOf(project, card)[0] ?? null;
+}
+
+// Os repositórios de um card. No workspace, um card pode mexer em mais de um
+// (`repo: [app, pipeline]`): a mesma branch em cada um, um worktree e um PR por repositório.
+export function reposOf(project, card) {
+  if (!project.layout.workspace) return [project.repos[0]];
+  if (card.repos.length > 0) return card.repos.map((name) => project.repos.find((repo) => repo.name === name)).filter(Boolean);
+  return project.repos.length === 1 ? [project.repos[0]] : [];
 }
 
 // Onde estão os arquivos da fatia de um card: no worktree, se houver; senão, na branch.
-// Sem branch, `source` é null.
+// Sem branch, `source` é null. `parts` é cada repositório do card com a branch e o worktree
+// dele; o principal é o primeiro que já tem a branch.
 export function locateSlice(project, card) {
-  const repo = repoOf(project, card);
-  const branch = repo?.git ? findBranch(card, repo.branches, project.params) : null;
-  const worktree = branch ? repo.worktrees.get(branch) ?? null : null;
+  const parts = reposOf(project, card).map((repo) => {
+    const branch = repo.git ? findBranch(card, repo.branches, project.params) : null;
+    return { repo, branch, worktree: branch ? repo.worktrees.get(branch) ?? null : null };
+  });
+  const main = parts.find((part) => part.branch) ?? parts[0] ?? { repo: null, branch: null, worktree: null };
+  const { repo, branch, worktree } = main;
   const dir = branch ? sliceDirOnDisk(project.layout, worktree, card.base) : null;
-  const folder = branch && !dir ? branchFolder(repo.git, branch, card.base) : null;
+  const cache = branch && !dir ? branchRead(repo, branch) : null;
+  const folder = branch && !dir ? (cache ? (cache.folder ??= branchFolder(repo.git, branch, card.base)) : branchFolder(repo.git, branch, card.base)) : null;
   return {
     repo,
     branch,
     worktree,
+    parts,
     dir,
+    cache,
     source: branch ? sliceSource(repo.git, branch, dir, folder) : null,
     pathOf: (file) => locate(file, dir, branch, folder ?? `${project.layout.plans}/${card.base}`),
   };
@@ -87,10 +122,11 @@ export function loadBoard(dir, { useGitHub = true, pullRequestsFor = listPullReq
   const pullRequests = new Map(project.repos.map((repo) => [repo.dir, useGitHub && repo.git ? pullRequestsFor(repo.dir) : null]));
   const prsByRepo = new Map([...pullRequests].map(([repoDir, list]) => [repoDir, list ? latestByBranch(list) : null]));
   const located = cards.map((card) => {
-    const { repo, branch, worktree, source, pathOf } = locateSlice(project, card);
-    const slice = source ? readSlice(source) : null;
-    const pr = repo ? prFor(prsByRepo.get(repo.dir), branch) : null;
-    return { card, repo, branch, worktree, slice, pr, pathOf };
+    const { repo, branch, worktree, parts, source, cache, pathOf } = locateSlice(project, card);
+    const slice = !source ? null : cache ? (cache.slice ??= readSlice(source)) : readSlice(source);
+    const prs = parts.filter((part) => part.branch).map((part) => ({ repo: part.repo.name, pr: prFor(prsByRepo.get(part.repo.dir), part.branch) }));
+    const pr = prs.length > 1 ? combinedPr(prs.map((item) => item.pr)) : prs[0]?.pr ?? null;
+    return { card, repo, branch, worktree, slice, pr, prs, pathOf };
   });
   const columnOf = ({ card, branch, pr, slice }, doneIds) =>
     computeColumn({
@@ -112,15 +148,17 @@ export function loadBoard(dir, { useGitHub = true, pullRequestsFor = listPullReq
   );
 
   const entries = located.map((item) => {
-    const { card, repo, branch, worktree, slice, pr, pathOf } = item;
+    const { card, repo, branch, worktree, slice, pr, prs, pathOf } = item;
     const result = withBranch.get(card.id) ?? columnOf(item, doneIds);
     return {
       ...card,
-      repo: layout.workspace ? repo?.name ?? card.repo : null,
+      repo: !layout.workspace ? null : card.repos.length > 1 ? card.repos.join(', ') : repo?.name ?? card.repo,
       branch,
       worktree,
       planStatus: slice?.planStatus ?? null,
       pr: prSummary(pr),
+      // Card em mais de um repositório: o PR de cada um (o `pr` acima é o estado somado).
+      prs: prs.length > 1 ? prs.map((item) => ({ repo: item.repo, ...(item.pr === undefined ? { unchecked: true } : prSummary(item.pr)) })) : undefined,
       ...result,
       file: pathOf(result.file),
     };
@@ -147,8 +185,9 @@ function workspaceWarnings(project) {
   const warnings = project.repos.filter((repo) => repo.missing).map((repo) => `repos: "${repo.name}" não é um repositório git em ${repo.dir}`);
   const names = project.repos.map((repo) => repo.name).join(', ');
   for (const card of project.cards) {
-    if (card.repo && !project.repos.some((repo) => repo.name === card.repo)) {
-      warnings.push(`#${card.id}: repo "${card.repo}" não está no repos do harness.yml (${names})`);
+    const unknown = card.repos.filter((name) => !project.repos.some((repo) => repo.name === name));
+    if (unknown.length > 0) {
+      for (const name of unknown) warnings.push(`#${card.id}: repo "${name}" não está no repos do harness.yml (${names})`);
     } else if (!card.repo && project.repos.length > 1 && ['start', null].includes(card.coluna) && card.tipo !== 'release') {
       warnings.push(`#${card.id}: diga em que repositório o card mexe (repo: ${names})`);
     }
@@ -173,6 +212,12 @@ function capacity(entries, params) {
   };
 }
 
+// `repo: app` ou `repo: [app, pipeline]`: a lista dos nomes, sem repetir.
+function repoNames(value) {
+  const list = Array.isArray(value) ? value : [value];
+  return [...new Set(list.filter((name) => typeof name === 'string' && name))];
+}
+
 function readCards(root, layout) {
   const dir = path.join(root, layout.cards);
   if (!fs.existsSync(dir)) return [];
@@ -194,7 +239,8 @@ function readCards(root, layout) {
         cobre: (data.cobre ?? []).map(String),
         prioridade: typeof data.prioridade === 'number' ? data.prioridade : null,
         ticket: data.ticket ?? null,
-        repo: typeof data.repo === 'string' && data.repo ? data.repo : null,
+        repo: repoNames(data.repo)[0] ?? null,
+        repos: repoNames(data.repo),
         branch: typeof data.branch === 'string' && data.branch ? data.branch : null,
         cardFile: `${layout.cards}/${name}`,
       };
@@ -232,6 +278,18 @@ function sliceSource(git, branch, dir, folder) {
     list: () => git.listFiles(branch, folder),
     read: (name) => git.readFile(branch, `${folder}/${name}`),
   };
+}
+
+// O estado de um card com um PR por repositório, para a coluna: feito só com todos mergeados;
+// um fechado sem merge é decisão do dono; um repositório ainda sem PR é trabalho do agente;
+// senão, o primeiro aberto (o dono revisa e faz o merge de cada um). Sem o gh em algum, não se sabe.
+export function combinedPr(prs) {
+  if (prs.some((pr) => pr === undefined)) return undefined;
+  if (prs.every((pr) => pr?.state === 'MERGED')) return prs[0];
+  const closed = prs.find((pr) => pr?.state === 'CLOSED');
+  if (closed) return closed;
+  if (prs.some((pr) => pr === null)) return null;
+  return prs.find((pr) => pr.state === 'OPEN') ?? prs[0];
 }
 
 function prFor(prByBranch, branch) {

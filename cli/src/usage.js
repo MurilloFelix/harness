@@ -3,7 +3,30 @@
 // a duração). Serve para ver se a leitura enxuta funciona e comparar uma fatia com outra.
 
 export const USAGE_FILE = 'usage.md';
-export const ROLES = ['plan-critic', 'slice-implementer', 'plan-verifier'];
+// Os papéis que o tech lead anota. `plano` é ele escrevendo ou revisando o plano (ou uma emenda)
+// por um subagente: costuma ser a chamada mais cara da fatia.
+export const ROLES = ['plano', 'plan-critic', 'slice-implementer', 'plan-verifier'];
+const MODELS = ['haiku', 'sonnet', 'opus', 'fable'];
+
+// O papel anotado à mão vem de muitos jeitos ("critic", "general-purpose (revisão 3)",
+// "tech lead (plano, general-purpose)"). Para somar, vira um dos ROLES, com o modelo entre
+// parênteses quando a linha diz um (`slice-implementer (haiku)`). O que não se reconhece fica como está.
+export function normalizeRole(text) {
+  const raw = String(text ?? '').trim();
+  const lower = raw.toLowerCase();
+  const base = /crit|crít/.test(lower)
+    ? 'plan-critic'
+    : /verif/.test(lower)
+      ? 'plan-verifier'
+      : /implement/.test(lower)
+        ? 'slice-implementer'
+        : /general-purpose|tech lead|plano|autor|revis|emenda/.test(lower)
+          ? 'plano'
+          : null;
+  if (!base) return raw;
+  const model = MODELS.find((name) => new RegExp(`\\b${name}\\b`).test(lower));
+  return model ? `${base} (${model})` : base;
+}
 
 const HEADER = ['| Data | Papel | Arquivo | Tokens | Ferramentas | Duração |', '|---|---|---|---|---|---|'];
 
@@ -49,7 +72,8 @@ export function parseUsage(text) {
     const [date, role, file, tokens, tools, duration] = cells;
     const row = {
       date,
-      role,
+      role: normalizeRole(role),
+      noted: role,
       file: file && file !== '—' && file !== '-' ? file : null,
       tokens: parseCount(tokens),
       tools: parseCount(tools),
@@ -62,9 +86,9 @@ export function parseUsage(text) {
 
 // Acrescenta uma linha; sem arquivo, cria com o título e o cabeçalho.
 export function addUsageRow(current, { title, date, role, file = null, tokens, tools = null, seconds = null }) {
-  if (!role || !String(role).trim()) throw new Error('diga o papel do subagente (plan-critic, slice-implementer ou plan-verifier)');
+  if (!role || !String(role).trim()) throw new Error(`diga o papel do subagente (${ROLES.join(', ')})`);
   if (!Number.isInteger(tokens) || tokens <= 0) throw new Error('os tokens precisam ser um número inteiro positivo');
-  const row = `| ${date} | ${role.trim()} | ${file ?? '—'} | ${tokens} | ${tools ?? '—'} | ${formatDuration(seconds)} |`;
+  const row = `| ${date} | ${normalizeRole(role)} | ${file ?? '—'} | ${tokens} | ${tools ?? '—'} | ${formatDuration(seconds)} |`;
   if (current === null || current === undefined || !current.trim()) {
     return [`# Consumo: ${title}`, '', 'Uma linha por chamada de subagente, anotada pelo tech lead quando ele volta. Veja `harness usage`.', '', ...HEADER, row, ''].join('\n');
   }
@@ -96,14 +120,23 @@ export function compareUsage(slices) {
   const byRole = {};
   for (const slice of measured) {
     for (const [role, entry] of Object.entries(slice.summary.byRole)) {
-      const total = (byRole[role] ??= { slices: 0, tokens: 0 });
+      const total = (byRole[role] ??= { slices: 0, calls: 0, tokens: 0 });
       total.slices += 1;
+      total.calls += entry.calls;
       total.tokens += entry.tokens;
     }
   }
   return {
     slices: measured.length,
     averageTokens: Math.round(measured.reduce((sum, slice) => sum + slice.summary.tokens, 0) / measured.length),
-    byRole: Object.fromEntries(Object.entries(byRole).map(([role, entry]) => [role, { slices: entry.slices, averageTokens: Math.round(entry.tokens / entry.slices) }])),
+    byRole: Object.fromEntries(Object.entries(byRole).map(([role, entry]) => [
+        role,
+        {
+          slices: entry.slices,
+          averageTokens: Math.round(entry.tokens / entry.slices),
+          averageCalls: Math.round((entry.calls / entry.slices) * 10) / 10,
+          tokensPerCall: Math.round(entry.tokens / entry.calls),
+        },
+      ])),
   };
 }
