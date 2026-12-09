@@ -78,13 +78,13 @@ function checkCriteria(lines, errors, warnings) {
   let kind = null;
   const items = [];
   for (const line of lines) {
-    const heading = /^### ([AIM])\b/.exec(line.text);
+    const heading = /^### ([AIEM])\b/.exec(line.text);
     if (heading) kind = heading[1];
-    const item = /^- \*\*([AIM])(\d+):\*\*/.exec(line.text);
+    const item = /^- \*\*([AIEM])(\d+):\*\*/.exec(line.text);
     if (item) items.push({ id: `${item[1]}${item[2]}`, letter: item[1], kind, line });
   }
   const blocks = new Map(topLevelItems(lines).map((block) => [block.first.number, block.text]));
-  if (items.length === 0) errors.push('"Critérios de aceite" sem nenhum critério com id (A1, I1, M1)');
+  if (items.length === 0) errors.push('"Critérios de aceite" sem nenhum critério com id (A1, I1, E1, M1)');
 
   for (const { id, letter, kind: under, line } of items) {
     const block = blocks.get(line.number) ?? line.text;
@@ -97,6 +97,9 @@ function checkCriteria(lines, errors, warnings) {
     }
     if (letter === 'A' && !/Esperado:\s*\S/.test(block)) errors.push(`${id}: falta "Esperado:"`);
     if (letter === 'I' && !/Onde:\s*\S/.test(block)) errors.push(`${id}: falta "Onde:"`);
+    if (letter === 'E' && !/Passos:\s*\S/.test(block)) errors.push(`${id}: falta "Passos:", o que o verificador faz no Ambiente da IA`);
+    if (letter === 'E' && !/Esperado:\s*\S/.test(block)) errors.push(`${id}: falta "Esperado:", o que a evidência tem de mostrar`);
+    if (letter === 'E' && !/Evidência:\s*\S/.test(block)) errors.push(`${id}: falta "Evidência:" (print, log ou gif)`);
     if (letter === 'M' && !/Esperado:\s*\S/.test(block)) errors.push(`${id}: falta "Esperado:", o que o dono vê quando deu certo`);
   }
 }

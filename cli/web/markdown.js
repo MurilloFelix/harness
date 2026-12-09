@@ -168,8 +168,12 @@ export function inline(text) {
     return `\u0000${codes.length - 1}\u0000`;
   });
   html = html
+    // A evidência de um critério E, servida pelo quadro: a imagem aparece, e abre inteira no clique.
+    .replace(/!\[([^\]]*)\]\((\/api\/evidence\?[^)\s]+)\)/g, (_, alt, src) => `<a href="${src}" target="_blank" rel="noopener"><img class="evidence" src="${src}" alt="${alt}"></a>`)
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href) =>
-      /^https?:\/\//.test(href) ? `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>` : `<span class="ref" title="${href}">${label}</span>`,
+      /^https?:\/\//.test(href) || /^\/api\/evidence\?/.test(href)
+        ? `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`
+        : `<span class="ref" title="${href}">${label}</span>`,
     )
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\*)/g, '$1<em>$2</em>')

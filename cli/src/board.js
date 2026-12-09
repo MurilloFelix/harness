@@ -272,11 +272,13 @@ function sliceSource(git, branch, dir, folder) {
     return {
       list: () => (fs.existsSync(dir) ? fs.readdirSync(dir) : []),
       read: (name) => readText(path.join(dir, name)),
+      bytes: (file) => (fs.existsSync(path.join(dir, file)) ? fs.readFileSync(path.join(dir, file)) : null),
     };
   }
   return {
     list: () => git.listFiles(branch, folder),
     read: (name) => git.readFile(branch, `${folder}/${name}`),
+    bytes: (file) => git.readBytes(branch, `${folder}/${file}`),
   };
 }
 

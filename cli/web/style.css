@@ -2423,3 +2423,13 @@ kbd {
     border-top: 1px solid var(--line);
   }
 }
+
+/* A evidência de um critério E (o print que o verificador gravou): cabe na coluna, abre inteira no clique. */
+.doc img.evidence {
+  display: block;
+  max-width: min(100%, 360px);
+  max-height: 520px;
+  margin: 6px 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}

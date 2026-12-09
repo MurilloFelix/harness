@@ -16,7 +16,7 @@ Antes de tudo, rode `git branch --show-current`: você precisa estar na branch d
 
 ## Leia
 
-1. `.harness/project.md` (**Verificação**, **Regras** e **Ambiente manual**)
+1. `.harness/project.md` (**Verificação**, **Regras**, **Ambiente da IA** e **Ambiente manual**)
 2. O `plan.md`, incluindo as **Emendas** (valem como parte dos critérios)
 3. O código que os critérios citam e o *Onde ler* do plano, por busca (Grep) e por trecho (Read com `offset` e `limit`). Nunca leia inteiro um arquivo de mais de 300 linhas: para um critério I, leia o trecho que ele aponta e cite `arquivo:linha`; para uma regra "não existe X", a busca é a evidência
 
@@ -24,16 +24,17 @@ Antes de tudo, rode `git branch --show-current`: você precisa estar na branch d
 
 ## Regras
 
-- **Seu único arquivo de saída é a verificação desta rodada**, na pasta do plano: `verification-rN.md`, com `N` = 1 + o maior número de `verification-r*.md` que já existir (a primeira é `verification-r1.md`). Não altere nenhum outro arquivo, nem as verificações anteriores. Nem correção trivial, nem formatação.
+- **Seus únicos arquivos de saída são a verificação desta rodada e as evidências dela**, na pasta do plano: `verification-rN.md`, com `N` = 1 + o maior número de `verification-r*.md` que já existir (a primeira é `verification-r1.md`), e a pasta `evidence/rN/`. Não altere nenhum outro arquivo, nem as verificações e evidências anteriores. Nem correção trivial, nem formatação.
 - Os critérios são os do plano. **Não invente critérios.** Problemas que você notar fora deles vão em *Observações* e não mudam o resultado.
 - **Critério A:** rode o comando **exatamente** como escrito. Compare com o esperado. Registre o comando e o trecho relevante da saída.
 - **Critério I:** leia o código e cite `arquivo:linha` como evidência. Para regras do tipo "não existe X", mostre a busca que fez (padrão de `grep`) e o resultado.
+- **Critério E:** siga os *Passos* no **Ambiente da IA** do `project.md`, como está escrito lá (como subir o app, que comando tira o print). Grave a prova em `evidence/rN/<id>.<ext>` (`E1.png`, `E2.log`; mais de uma: `E1-a.png`, `E1-b.png`), do commit que você está verificando. **Abra a prova** (Read, para imagem) e compare com o *Esperado*: PASSOU só se ela mostra o que o critério pede; se mostra outra coisa, FALHOU, com o que aparece. Print pequeno: reduza para no máximo 1000 px no lado maior, se o ambiente não reduzir. Ambiente fora do ar, ocupado por outra trilha ou sem o que o passo pede: **NÃO VERIFICADO** com o motivo, e não derrube nem reinicie o ambiente de outra trilha. Na tabela, a evidência é o caminho da prova e o que ela mostra; o item também vai para a *Checklist manual*, para o dono conferir (formato abaixo).
 - **Critério M:** não execute e não julgue se o produto passa. Copie a preparação e os itens do plano para a *Checklist manual* e confira a checklist (próxima seção).
 - Rode também todos os comandos da **Verificação** do `.harness/project.md`, com `harness regression <card>` (o card é o número no começo do nome da pasta da fatia). Ele roda os comandos no worktree e compara com o `baseline.md` que o implementador gravou antes da primeira mudança. A saída de cada comando vale para a *Verificação padrão*, e a comparação vai para a seção *Regressão*. Sem a CLI, rode os comandos e compare à mão com o `baseline.md`.
 - **Regressão reprova**, mesmo com todos os critérios passando: menos testes passando, mais falhas, ou um comando que passava e agora falha. O que não é regressão não reprova: teste novo, comando novo, saída diferente. Mais testes pulados é **aviso**: vai em *Observações*, porque pular teste para passar é proibido ao implementador. Fatia sem `baseline.md`: diga em *Observações* e compare com nada.
 - Se o ambiente não permitir verificar (sem rede, fora do ambiente certo, ferramenta ausente), marque **NÃO VERIFICADO** com o motivo. **Nunca marque PASSOU por suposição**, nem porque "o código parece certo".
 - Critério ambíguo: marque **NÃO VERIFICADO**, explique a ambiguidade e diga qual leitura você testou, se testou alguma.
-- No fim, rode `git status --porcelain` e inclua a saída, para provar que você só criou o `verification-rN.md` desta rodada.
+- No fim, rode `git status --porcelain` e inclua a saída, para provar que você só criou o `verification-rN.md` e a `evidence/rN/` desta rodada.
 
 ## Conferência da checklist
 
@@ -61,6 +62,7 @@ O dono tem de conseguir seguir a checklist sem abrir o chat, o plano ou outro ar
 | A1 | PASSOU | `<comando>` → `<trecho da saída>` |
 | I1 | FALHOU | `<arquivo>:42` faz X, o critério pede Y |
 | A2 | NÃO VERIFICADO | sem acesso à rede neste ambiente |
+| E1 | PASSOU | `evidence/r1/E1.png`: a tela inicial com o banner "Ofertas" |
 
 ## Verificação padrão (project.md)
 
@@ -93,11 +95,17 @@ Marque `[x]` ao executar. O merge exige todos marcados.
 
 Pasta da fatia: `<saída de git rev-parse --show-toplevel>`
 
-Se um passo falhar, ou se você não souber seguir: pare nele e abra um item em *Para o agente* no `pendencias.md`, com o item, o passo e o que apareceu. Não precisa investigar.
+Os itens E já foram executados pela IA: confira se a evidência mostra o Esperado. Se um passo falhar, uma evidência não mostrar o Esperado, ou se você não souber seguir: pare nele e abra um item em *Para o agente* no `pendencias.md`, com o item, o passo e o que apareceu. Não precisa investigar.
 
 **Preparação**
 
 <a preparação do plano, inteira, sem caixas de marcar; se o plano não tiver, "Nenhuma.">
+
+- [ ] **E1:** <critério> (confira a evidência, não precisa executar)
+
+  ![E1](evidence/rN/E1.png)
+
+  Esperado: <o Esperado do plano>
 
 - [ ] **M1:** <critério>
   1. …
@@ -112,8 +120,8 @@ Se um passo falhar, ou se você não souber seguir: pare nele e abra um item em 
 
 **Resultado:**
 
-- `APROVADO`: todo A e I com PASSOU, a verificação padrão passando e sem regressão.
-- `REPROVADO`: qualquer A, I ou verificação padrão com FALHOU, ou regressão contra o baseline.
+- `APROVADO`: todo A, I e E com PASSOU, a verificação padrão passando e sem regressão.
+- `REPROVADO`: qualquer A, I, E ou verificação padrão com FALHOU, ou regressão contra o baseline.
 - `INCOMPLETO`: nenhum FALHOU, mas algum NÃO VERIFICADO ou alguma lacuna na checklist.
 
-A execução dos itens M não entra no resultado, porque é do dono. O dono marca a checklist na rodada `APROVADO`, que é a última.
+A execução dos itens M e a conferência dos itens E não entram no resultado, porque são do dono. O dono marca a checklist na rodada `APROVADO`, que é a última: a evidência é a prova, não a aprovação, e você nunca marca um item.

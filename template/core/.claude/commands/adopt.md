@@ -6,7 +6,7 @@ O Harness acabou de ser instalado neste projeto. Adapte-o.
 
 1. Leia `.harness/workflow.md`, `.harness/board/README.md` e os arquivos com marcadores `<...>` do modelo: `.harness/project.md`, `.harness/harness.yml`, `.harness/architecture.md` e `.harness/adr/README.md`.
 2. Explore o código e proponha o preenchimento:
-   - **No `.harness/project.md`:** *O que é*, *Mapa do repo*, **Verificação** e **Formatação** (os mesmos comandos do CI, se houver), **Ambiente manual**, **Regras** que o código já segue, **Critérios obrigatórios** e **Arquivos comuns entre trilhas**.
+   - **No `.harness/project.md`:** *O que é*, *Mapa do repo*, **Verificação** e **Formatação** (os mesmos comandos do CI, se houver), **Ambiente da IA** (o que a IA consegue usar e provar sozinha: subir o app, tirar print), **Ambiente manual**, **Regras** que o código já segue, **Critérios obrigatórios** e **Arquivos comuns entre trilhas**.
    - **No `.harness/harness.yml`:** branches, limites e dono. Os padrões servem para quase todo projeto: mude só o que o projeto pede.
    - **No `.harness/architecture.md`:** as peças, os fluxos principais e as fronteiras.
 3. **Não invente comandos:** rode cada um antes de escrever. O que não der para deduzir vira pergunta, todas juntas numa mensagem só, cada uma com a opção que você recomenda em primeiro.

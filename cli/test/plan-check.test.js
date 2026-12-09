@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { test } from 'node:test';
 import { checkPlan } from '../src/plan-check.js';
 import { nextRound } from '../src/rounds.js';
@@ -122,7 +123,7 @@ test('critério I sem onde, M sem esperado, id repetido e id na subseção errad
 
 test('sem nenhum critério é erro', () => {
   const plan = VALID.replace(/- \*\*([AIM])1:\*\*/g, '- **x:**');
-  assert.ok(check(plan).errors.includes('"Critérios de aceite" sem nenhum critério com id (A1, I1, M1)'));
+  assert.ok(check(plan).errors.includes('"Critérios de aceite" sem nenhum critério com id (A1, I1, E1, M1)'));
 });
 
 test('inferência sem base ou sem "se estiver errado" é erro', () => {
@@ -162,4 +163,31 @@ test('próxima rodada: tipo ou emenda inválidos', () => {
   assert.throws(() => nextRound([], 'review'), /tipo de rodada desconhecido/);
   assert.throws(() => nextRound([], 'critique', 'X1'), /emenda inválida/);
   assert.throws(() => nextRound([], 'verification', 'E1'), /verificação não tem rodada por emenda/);
+});
+
+const WITH_E = VALID.replace(
+  '### M: Manuais',
+  `### E: Evidência (o verificador executa no Ambiente da IA e grava a prova; o dono confere)
+
+- **E1:** O app abre na tela inicial.
+  Passos: \`mac build\` e \`mac sim shot inicio\`.
+  Esperado: a tela inicial com o banner.
+  Evidência: print
+
+### M: Manuais`,
+);
+
+test('critério E: passa completo; sem passos, esperado ou evidência é erro; fora da subseção E também', () => {
+  assert.deepEqual(check(WITH_E), { errors: [], warnings: [] });
+  assert.deepEqual(check(WITH_E.replace('  Passos: `mac build` e `mac sim shot inicio`.\n', '')).errors, ['E1: falta "Passos:", o que o verificador faz no Ambiente da IA']);
+  assert.deepEqual(check(WITH_E.replace('  Esperado: a tela inicial com o banner.\n', '')).errors, ['E1: falta "Esperado:", o que a evidência tem de mostrar']);
+  assert.deepEqual(check(WITH_E.replace('  Evidência: print\n', '')).errors, ['E1: falta "Evidência:" (print, log ou gif)']);
+  assert.ok(check(WITH_E.replace('- **M1:**', '- **E2:**')).errors.includes('E2: está na subseção M, mas o id é de E'));
+});
+
+test('o modelo do plano tem a subseção E entre a I e a M', () => {
+  const template = fs.readFileSync(new URL('../../template/core/.harness/plans/_template.md', import.meta.url), 'utf8');
+  const order = ['### A:', '### I:', '### E:', '### M:'].map((heading) => template.indexOf(heading));
+  assert.ok(order.every((index) => index > 0));
+  assert.deepEqual([...order].sort((a, b) => a - b), order);
 });

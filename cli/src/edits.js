@@ -148,13 +148,14 @@ export function approveAmendment(plan, id, owner, date) {
 export function checklistItems(verification) {
   const lines = headingLines(linesOutsideFences(verification), 2, 'Checklist manual') ?? [];
   return lines
-    .map(({ text }) => /^- \[( |x|X)\] \*\*(M\d+):\*\*/.exec(text))
+    .map(({ text }) => /^- \[( |x|X)\] \*\*([EM]\d+):\*\*/.exec(text))
     .filter(Boolean)
     .map((match) => ({ id: match[2], checked: match[1] !== ' ' }));
 }
 
 export function setChecklistItem(verification, id, checked) {
   const lines = verification.split(/\r?\n/);
+  if (!/^[EM]\d+$/.test(String(id))) throw new EditError(`item de checklist inválido: ${id}`);
   const section = sectionRange(lines, 'Checklist manual');
   if (!section) throw new EditError('a verificação não tem a seção "Checklist manual"');
   const pattern = new RegExp(`^- \\[( |x|X)\\] \\*\\*${id}:\\*\\*`);
