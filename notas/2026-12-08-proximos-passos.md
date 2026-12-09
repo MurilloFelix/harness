@@ -57,7 +57,7 @@ Um hook `PreToolUse` instalado pelo `harness install` (no `settings.local.json` 
 
 - **Rodada 2 em diante lê só a diferença:** o crítico recebe o que mudou desde a rodada anterior e o que ele mesmo pediu, e não o plano inteiro de novo.
 - **Bloqueante e sugestão separados:** só o bloqueante gera uma nova rodada. A sugestão vai como nota para o implementador.
-- **O limite segura de verdade:** ao chegar em `critique_rounds`, o card vai para o dono com o que falta, em vez de ir a 7.
+- ~~**O limite segura de verdade**~~: **descartado pelo dono.** As 7 rodadas foram ele liberando, porque ainda havia bloqueante. O `critique_rounds` é só uma trava contra loop, e não um teto para as rodadas.
 - **Nomes dos papéis padronizados** no `usage.md` (ou normalizados pelo `harness usage`), para medir antes e depois.
 
 ### 4. Menores
@@ -128,3 +128,10 @@ A Parte 1 prepara o terreno: as travas deixam o agente andar mais sozinho com se
   O comando é lido em pedaços (`&&`, `;`, `|`, aspas, `cd`, `git -C`, `bash -c`), então `echo "gh pr merge"` ou uma mensagem de commit com "rebase" passam. A recusa sai no formato do Claude Code (`permissionDecision: deny`), e o motivo começa com "Trava do Harness" e diz o caminho certo. O guia pede ao agente para não contornar. Erro dentro do guard não bloqueia (a chamada segue). Leva uns 400 ms por chamada, pelo atalho do npm.
   
   Não é caixa de areia: o agente ainda pode editar o plano com um comando de terminal, ou rodar o `harness approve` sem as palavras do dono. É o corrimão que pega o engano comum. Testado chamando o `harness guard` do Git Bash e do PowerShell como o hook chama, e numa sessão de verdade do Claude Code (app desktop, projeto de teste): o `git push --force` e o Edit no plano aprovado foram recusados com a mensagem da trava, e a sessão registrou a mudança como Emenda.
+- **3. Crítica mais barata:** no Deckify, o 118 gastou 7 rodadas de crítica de uns 100 mil tokens cada (o implementador, 134 mil), e as rodadas finais custam quase o mesmo que a primeira. Depois da primeira rodada vem uma cauda de 1 bloqueante por rodada, e esses bloqueantes quase sempre nascem do conserto da rodada anterior: conserto só no *Desenho*, sem critério que o confira (118 r3, 2.1a r4 e r5); a mesma regra escrita de três jeitos (118 r5); uma recomendação adotada que quebrou outra parte (118 r6). Cada rodada também traz de 5 a 15 recomendações novas, sobre o plano inteiro. O que mudou:
+  - **Revisar o plano** (`workflow/slice.md`): conserto completo (*Desenho* e critério, passos M e *Inferências* juntos), uma regra escrita igual em todos os lugares, recomendação só quando vale uma rodada a mais, e conferir antes de chamar o crítico.
+  - **Respostas às críticas** (antes *Respostas às perguntas das críticas*): uma linha por bloqueante, recomendação e pergunta, com as seções e os ids que mudaram. É o mapa da rodada seguinte.
+  - **O crítico da rodada 2 em diante** relê o plano e as críticas, mas o código, os ADRs e o `project.md` só onde o plano mudou. Confere cada conserto por inteiro e só recomenda sobre o que mudou.
+  - **O limite** ficou como está, e o texto diz que é trava contra loop: o dono libera mais rodadas enquanto houver bloqueante.
+
+  Falta medir: comparar no `harness usage` os próximos planos do Deckify com os de antes (tokens por rodada e rodadas por plano).

@@ -22,6 +22,15 @@ O caminho de um `plan.md` em `.harness/plans/<fatia>/`, o caminho do **worktree*
 5. O `plan.md` e, se existirem na pasta do plano, o `spike.md` (o que o spike observou vale como evidência, não como suposição), **todas** as críticas anteriores (`critique-r*.md`), para conferir o que cada rodada pediu, e o `pendencias.md`, se existir (respostas do dono valem como decisão; pedidos do dono em *Para o agente* precisam estar atendidos no plano)
 6. O código do *Onde ler* do plano, por busca e por trecho. Se precisar ler algo fora dele para criticar, isso já é um achado (item 11 de *O que procurar*)
 
+## Da rodada 2 em diante
+
+A primeira rodada auditou o plano inteiro. Daqui em diante, o trabalho é conferir o que mudou, e é ali que nascem os bloqueantes novos.
+
+- **O mapa é o *Respostas às críticas*** (em plano antigo, *Respostas às perguntas das críticas*): diz, para cada bloqueante, recomendação e pergunta, onde o plano mudou. O que mudou e não está lá também conta: compare o plano com o que as críticas anteriores citam.
+- **Leia** o `plan.md` inteiro, todas as críticas anteriores e o `pendencias.md`. Do resto de *Leia antes de criticar*, só o que as partes que mudaram tocam: o código, os ADRs e as seções do `.harness/project.md` que elas citam ou de que dependem. Não releia o que não mudou.
+- **Confira cada conserto por inteiro:** está no *Desenho* e num critério que o confere; a mesma regra está escrita igual em todos os lugares do plano; os passos M batem com o que o dono vai ver; o que ele assume está em *Inferências*. Conserto pela metade é bloqueante.
+- **Recomendações só sobre o que mudou.** O que não mudou já teve a sua rodada: ali, só aponte o que for bloqueante.
+
 ## O que procurar
 
 1. **Card:** o plano entrega o que o card diz em *O que entrega* e respeita o *Fora*? Divergência sem justificativa em *Decisões para o dono* é bloqueante. Se o card tem `cobre`, cada requisito citado (`R1`, `R2`, no épico) precisa de pelo menos um critério que o comprove; requisito sem critério é bloqueante.
@@ -94,6 +103,6 @@ O caminho de um `plan.md` em `.harness/plans/<fatia>/`, o caminho do **worktree*
 - …
 ```
 
-Omita *Situação das críticas anteriores* na primeira rodada. Nas seguintes, cubra os bloqueantes de **todas** as rodadas (um bloqueante resolvido pode voltar numa revisão) e as recomendações da última. Se o plano tiver *Respostas às perguntas das críticas*, confira se as respostas fecham as perguntas; uma resposta que muda o desenho precisa estar também no *Desenho* e nos critérios.
+Omita *Situação das críticas anteriores* na primeira rodada. Nas seguintes, cubra os bloqueantes de **todas** as rodadas (um bloqueante resolvido pode voltar numa revisão) e as recomendações da última. Confira se o *Respostas às críticas* fecha as perguntas e diz a verdade sobre onde o plano mudou; uma resposta que muda o desenho precisa estar também no *Desenho* e nos critérios.
 
 Veredito: `PRECISA REVISÃO` se houver qualquer bloqueante; `APROVADO COM RESSALVAS` se houver só recomendações; `APROVADO` se não houver nada relevante.
