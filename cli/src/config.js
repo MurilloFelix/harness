@@ -15,6 +15,7 @@ const KEYS = {
   worktrees_dir: { name: 'worktreesDir', fallback: '.worktrees', kind: 'text' },
   tracks: { name: 'tracks', fallback: 1, kind: 'count' },
   open_plans: { name: 'openPlans', fallback: 2, kind: 'count' },
+  owner_queue: { name: 'ownerQueue', fallback: 3, kind: 'count' },
   critique_rounds: { name: 'critiqueRounds', fallback: 4, kind: 'count' },
   verification_rounds: { name: 'verificationRounds', fallback: 3, kind: 'count' },
   first_card_id: { name: 'firstCardId', fallback: 1, kind: 'count' },

@@ -69,21 +69,28 @@ export function fromBoard(board) {
   const blocked = by('bloqueado');
   const waiting = [...by('backlog'), ...by('ideias')];
   const { tracks, openPlans } = board.capacity;
+  const queue = board.capacity.ownerQueue ?? { used: 0, limit: Infinity };
+  // Implementar precisa de trilha livre e da fila do dono abaixo do limite: com ela cheia,
+  // começar mais uma só aumenta o que espera você testar.
+  const canImplement = tracks.used < tracks.limit && queue.used < queue.limit;
   const now = [];
   const also = [];
 
   for (const card of owner) now.push(`#${card.id} ${card.titulo}: ${OWNER_ACTIONS[card.reason](card)}.${where(card)}`);
 
   const pullable = start.filter((card) =>
-    card.tipo === 'fatia' ? openPlans.used < openPlans.limit : card.tipo === 'correcao' ? tracks.used < tracks.limit : true,
+    card.tipo === 'fatia' ? openPlans.used < openPlans.limit : card.tipo === 'correcao' ? canImplement : true,
   );
-  const moving = agent.filter((card) => card.detail !== 'esperando trilha' || tracks.used < tracks.limit);
+  const moving = agent.filter((card) => card.detail !== 'esperando trilha' || canImplement);
   if (moving.length > 0 || pullable.length > 0) {
     const ids = [...moving, ...pullable].map((card) => `#${card.id}`).join(', ');
     now.push(`Rodar o /cycle (ou dizer "segue"): o tech lead avança ${ids} e para no que for seu.`);
   }
   const parked = agent.filter((card) => !moving.includes(card));
-  if (parked.length > 0) also.push(`${parked.map((card) => `#${card.id}`).join(', ')}: plano aprovado, esperando uma trilha livre (${tracks.used}/${tracks.limit} ocupadas).`);
+  if (parked.length > 0) {
+    const why = tracks.used < tracks.limit ? `a fila do que espera você testar ou mergear está cheia (${queue.used}/${queue.limit})` : `esperando uma trilha livre (${tracks.used}/${tracks.limit} ocupadas)`;
+    also.push(`${parked.map((card) => `#${card.id}`).join(', ')}: plano aprovado, ${why}.`);
+  }
   for (const card of blocked) also.push(`#${card.id} ${card.titulo}: ${card.detail}.`);
   if (start.length > pullable.length) also.push(`No Start, esperando vaga de plano ou trilha: ${start.filter((card) => !pullable.includes(card)).map((card) => `#${card.id}`).join(', ')}.`);
 

@@ -57,6 +57,7 @@ test('consumo: o papel anotado de qualquer jeito soma no papel certo, com o mode
     'tech lead (plano, general-purpose)': 'plano',
     'revisão (general-purpose)': 'plano',
     'general-purpose (emenda E1)': 'plano',
+    'plan-author': 'plano',
     'orquestrador': 'orquestrador',
   };
   assert.deepEqual(Object.fromEntries(Object.keys(noted).map((role) => [role, normalizeRole(role)])), noted);

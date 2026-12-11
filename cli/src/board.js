@@ -195,15 +195,21 @@ function workspaceWarnings(project) {
   return warnings;
 }
 
-// Os limites do harness.yml: trilha é card implementando até o merge; plano aberto
-// é fatia com branch e plano ainda não aprovado.
+// Os limites do harness.yml: trilha é card com o agente implementando ou corrigindo; o que
+// passou na verificação e espera o teste ou o merge do dono sai da trilha e entra na fila
+// do dono. Plano aberto é fatia com branch e plano ainda não aprovado.
 function capacity(entries, params) {
   const active = entries.filter((entry) => entry.branch && entry.column !== 'feito');
   const implementing = ['em-implementacao', 'implementado'];
+  const waitingOwner = (entry) => entry.column === 'dono' && (entry.reason === 'teste' || entry.reason === 'merge');
   return {
     tracks: {
-      used: active.filter((entry) => entry.tipo === 'correcao' || implementing.includes(entry.planStatus)).length,
+      used: active.filter((entry) => !waitingOwner(entry) && (entry.tipo === 'correcao' || implementing.includes(entry.planStatus))).length,
       limit: params.tracks,
+    },
+    ownerQueue: {
+      used: active.filter(waitingOwner).length,
+      limit: params.ownerQueue,
     },
     openPlans: {
       used: active.filter((entry) => entry.tipo === 'fatia' && !['aprovado', ...implementing].includes(entry.planStatus)).length,

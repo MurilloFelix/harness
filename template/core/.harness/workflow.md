@@ -39,12 +39,13 @@ Este arquivo tem o essencial: os princípios, os papéis, o quadro em resumo e o
 | Papel | Quem | Escreve | Não pode |
 |---|---|---|---|
 | Dono | humano | cards e épicos (com o tech lead), a `coluna` dos cards, aprovação do plano e das emendas, respostas em `pendencias.md`, checklist manual, merge | — |
-| Tech lead | a sessão principal, que conversa com o dono | cards e épicos quando o dono pede, card em Ideias para trabalho descoberto; `plan.md` (inclusive o `Status` depois da aprovação e as *Emendas*); `pendencias.md`; os commits das saídas dos subagentes e das edições do dono; push; PR; o que o dono decidiu **na conversa**, registrado no arquivo dele ([O que o dono faz](workflow/owner.md)) | aprovar plano ou emenda, mover card para Start ou responder por conta própria (só registra o que o dono disse); fazer merge, rebase ou push forçado |
+| Tech lead | a sessão principal, que conversa com o dono | cards e épicos quando o dono pede, card em Ideias para trabalho descoberto; no `plan.md`, o `Status` depois da aprovação e as *Emendas*; `pendencias.md`; os commits das saídas dos subagentes e das edições do dono; push; PR; o que o dono decidiu **na conversa**, registrado no arquivo dele ([O que o dono faz](workflow/owner.md)) | aprovar plano ou emenda, mover card para Start ou responder por conta própria (só registra o que o dono disse); fazer merge, rebase ou push forçado |
+| `plan-author` | subagente, contexto enxuto (o mesmo nas revisões, quando dá) | `plan.md` até a aprovação | escrever código, crítica, `pendencias.md` ou quadro; commitar |
 | `plan-critic` | subagente, contexto limpo | `critique-rN.md` (um por rodada) | reescrever o plano, escrever código, mexer em críticas anteriores |
 | `slice-implementer` | subagente | código, testes, commits de código | editar critérios, plano, quadro ou `pendencias.md`, enfraquecer teste, push |
 | `plan-verifier` | subagente, contexto limpo, **nunca quem implementou** | `verification-rN.md` (um por rodada) | alterar qualquer outro arquivo, inventar critério |
 
-O tech lead coordena e escreve planos; quem escreve código é o `slice-implementer`. Assim o contexto do tech lead fica limpo para acompanhar o quadro inteiro.
+O tech lead coordena; quem escreve o plano é o `plan-author`, e o código, o `slice-implementer`. Assim o contexto do tech lead fica limpo para acompanhar o quadro inteiro.
 
 ## Quadro
 

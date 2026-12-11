@@ -21,8 +21,8 @@ export function formatBoard(board) {
   section(lines, 'Bloqueado', by('bloqueado'), (card) => `${title(card)}: ${card.detail}`);
   section(lines, 'Start (na ordem em que sai)', startOrder(by('start')), title);
 
-  const { tracks, openPlans } = board.capacity;
-  lines.push(`Trilhas: ${tracks.used}/${tracks.limit} · Planos abertos: ${openPlans.used}/${openPlans.limit}`);
+  const { tracks, openPlans, ownerQueue } = board.capacity;
+  lines.push(`Trilhas: ${tracks.used}/${tracks.limit} · Planos abertos: ${openPlans.used}/${openPlans.limit} · Esperando você: ${ownerQueue.used}/${ownerQueue.limit}`);
   lines.push(
     ['backlog', 'ideias', 'feito', 'descartado']
       .map((column) => `${label(column)}: ${by(column).length}`)

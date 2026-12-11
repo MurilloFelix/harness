@@ -108,6 +108,14 @@ test('plano aprovado sem trilha livre não manda rodar o ciclo', () => {
   assert.ok(result.also.some((item) => item.includes('#50: plano aprovado, esperando uma trilha livre (1/1 ocupadas)')));
 });
 
+test('trilha livre com a fila do dono cheia: o plano aprovado espera, e diz por quê', () => {
+  const result = fromBoard(
+    board([card(51, 'agente', { detail: 'esperando trilha' })], { tracks: { used: 0, limit: 1 }, ownerQueue: { used: 3, limit: 3 } }),
+  );
+  assert.ok(!result.now.some((item) => item.includes('/cycle')));
+  assert.ok(result.also.some((item) => item.includes('#51: plano aprovado, a fila do que espera você testar ou mergear está cheia (3/3)')));
+});
+
 test('só Ideias e Backlog: dizer "libera o #N"', () => {
   const result = fromBoard(board([card(60, 'backlog'), card(61, 'ideias')]));
   assert.match(result.now[0], /"libera o #N".*#60 Card 60; #61 Card 61/);

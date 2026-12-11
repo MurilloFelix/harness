@@ -27,7 +27,7 @@ home/                o que vai para a pasta do usuário (harness setup): a skill
 cli/                 a CLI `harness` (Node, sem dependências): instala e atualiza o Harness nos projetos e calcula o que é regra fixa
 template/
   core/              GENÉRICO: igual em todo projeto. Atualizado com `harness update`.
-    .claude/agents/  plan-critic, slice-implementer, plan-verifier
+    .claude/agents/  plan-author, plan-critic, slice-implementer, plan-verifier
     .claude/commands/ /next (o que fazer agora), /epic, /breakdown, /edit-epic, /vision, /board, /cycle, /adopt e /update-harness
     .github/         template de PR (fora do modo silencioso)
     .harness/guide.md     carregado em toda sessão pelo CLAUDE.md: orientar o dono, próximo passo sempre, tudo pelo chat
@@ -39,7 +39,7 @@ template/
     .harness/_vision.md   modelo da visão do projeto (opcional, para projeto que nasce com o Harness)
   project/           DO PROJETO: criado uma vez, depois é seu. Nunca sobrescrito.
     .harness/project.md   regras, verificação, ambiente manual, critérios obrigatórios (antes, o AGENTS.md)
-    .harness/harness.yml  branches e limites do fluxo (trilhas, planos abertos, rodadas, dono) e o modelo das correções; `harness config` mostra os valores
+    .harness/harness.yml  branches e limites do fluxo (trilhas, planos abertos, fila do dono, rodadas, dono) e o modelo das correções; `harness config` mostra os valores
     .harness/architecture.md
     .harness/adr/README.md     índice de ADRs
     .harness/board/cards/      os cards do projeto (um .md por card)
@@ -61,7 +61,7 @@ template/
 | **Regras** | todos | "sem `unwrap` fora de teste", "`unsafe` só em `deckify-win`" |
 | **Arquivos comuns entre trilhas** | autor do plano, crítico | arquitetura, índice de ADRs, o explorer da API |
 
-As branches e os limites do fluxo (branch de integração e estável, prefixos, pasta dos worktrees, trilhas, planos abertos, rodadas de crítica e de verificação, dono) ficam no `.harness/harness.yml`, um arquivo de configuração com comentários que a CLI e os agentes leem. Projeto antigo, sem ele, continua com a tabela *Parâmetros do fluxo* do `AGENTS.md`, e a CLI avisa.
+As branches e os limites do fluxo (branch de integração e estável, prefixos, pasta dos worktrees, trilhas, planos abertos, fila do dono, rodadas de crítica e de verificação, dono) ficam no `.harness/harness.yml`, um arquivo de configuração com comentários que a CLI e os agentes leem. Projeto antigo, sem ele, continua com a tabela *Parâmetros do fluxo* do `AGENTS.md`, e a CLI avisa.
 
 ### Projetos no formato antigo
 
@@ -95,7 +95,7 @@ CI-CD/                   o workspace
 
 ## CLI `harness`
 
-Duas funções: instalar e atualizar o Harness nos projetos, e calcular o que é regra fixa (a coluna de cada card, os limites de trilhas e planos abertos, a forma do plano), para o agente não fazer isso lendo prosa.
+Duas funções: instalar e atualizar o Harness nos projetos, e calcular o que é regra fixa (a coluna de cada card, os limites de trilhas, planos abertos e fila do dono, a forma do plano), para o agente não fazer isso lendo prosa.
 
 **O fluxo do dia a dia não depende dela.** Você conversa com o chat; o agente roda a CLI por você quando ela está instalada e, sem ela (outra máquina, outro agente), faz o mesmo cálculo pelas regras de `docs/board/README.md` e do `_template.md`. Ninguém precisa decorar os comandos abaixo.
 
