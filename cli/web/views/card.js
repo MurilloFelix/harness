@@ -111,8 +111,19 @@ export function CardPanel({ project, projectName, id, file, version, entry, onFi
 
 // A evidência citada como `evidence/...` (relativa à pasta da fatia) vem do quadro, que a lê
 // do worktree ou da branch.
+// O caminho só entre crases (`evidence/r2/E2.log`) também vira link, fora dos blocos de código.
 export function evidenceLinks(text, project, id) {
-  return text.replace(/\]\((evidence\/[^)\s]+)\)/g, (_, file) => `](/api/evidence?p=${project}&id=${id}&path=${encodeURIComponent(file)})`);
+  let fence = null;
+  const lines = text.split('\n').map((line) => {
+    const marker = /^\s*(`{3,})/.exec(line)?.[1];
+    if (marker && (!fence || marker.length >= fence.length)) {
+      fence = fence ? null : marker;
+      return line;
+    }
+    if (fence) return line;
+    return line.replace(/`(evidence\/[^`\s]+)`/g, (_, file) => `[${file.split('/').pop()}](${file})`);
+  });
+  return lines.join('\n').replace(/\]\((evidence\/[^)\s]+)\)/g, (_, file) => `](/api/evidence?p=${project}&id=${id}&path=${encodeURIComponent(file)})`);
 }
 
 function Content({ tab, text, file, data, saving, decide, request }) {

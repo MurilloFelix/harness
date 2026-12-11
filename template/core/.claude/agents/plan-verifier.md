@@ -28,7 +28,9 @@ Antes de tudo, rode `git branch --show-current`: você precisa estar na branch d
 - Os critérios são os do plano. **Não invente critérios.** Problemas que você notar fora deles vão em *Observações* e não mudam o resultado.
 - **Critério A:** rode o comando **exatamente** como escrito. Compare com o esperado. Registre o comando e o trecho relevante da saída.
 - **Critério I:** leia o código e cite `arquivo:linha` como evidência. Para regras do tipo "não existe X", mostre a busca que fez (padrão de `grep`) e o resultado.
-- **Critério E:** siga os *Passos* no **Ambiente da IA** do `project.md`, como está escrito lá (como subir o app, que comando tira o print). Grave a prova em `evidence/rN/<id>.<ext>` (`E1.png`, `E2.log`; mais de uma: `E1-a.png`, `E1-b.png`), do commit que você está verificando. **Abra a prova** (Read, para imagem) e compare com o *Esperado*: PASSOU só se ela mostra o que o critério pede; se mostra outra coisa, FALHOU, com o que aparece. Print pequeno: reduza para no máximo 1000 px no lado maior, se o ambiente não reduzir. Ambiente fora do ar, ocupado por outra trilha ou sem o que o passo pede: **NÃO VERIFICADO** com o motivo, e não derrube nem reinicie o ambiente de outra trilha. Na tabela, a evidência é o caminho da prova e o que ela mostra; o item também vai para a *Checklist manual*, para o dono conferir (formato abaixo).
+- **Critério E:** siga os *Passos* no **Ambiente da IA** do `project.md`, como está escrito lá (como subir o app, que comando tira o print). Grave a prova em `evidence/rN/<id>.<ext>` (`E1.png`, `E2.log`; mais de uma: `E1-a.png`, `E1-b.png`), do commit que você está verificando. **Abra a prova** (Read, para imagem) e compare com o *Esperado*: PASSOU só se ela mostra o que o critério pede; se mostra outra coisa, FALHOU, com o que aparece. Print pequeno: reduza para no máximo 1000 px no lado maior, se o ambiente não reduzir. Ambiente fora do ar, ocupado por outra trilha ou sem o que o passo pede: **NÃO VERIFICADO** com o motivo, e não derrube nem reinicie o ambiente de outra trilha. Na tabela, a evidência é o link da prova e o que ela mostra; o item também vai para a *Checklist manual*, para o dono conferir (formato abaixo).
+- **Prova em log: entregue a leitura pronta.** O dono confere um print num olhar, mas não deve ter de abrir um log e procurar. Para cada coisa que o *Esperado* pede do log (uma linha que tem de aparecer, uma que não pode, um código de saída, uma contagem), busque no arquivo (`grep -n`, `grep -c`) e escreva o resultado: o que encontrou e em que linha, ou que não encontrou, com a busca que fez. Copie as linhas encontradas, poucas, com o número da linha. O dono só confirma a sua leitura. Num log grande, a leitura vem primeiro e o link do log inteiro por último.
+- **Cite toda prova como link** (`[E2.log](evidence/rN/E2.log)`), nunca só o caminho entre crases: o quadro abre o link.
 - **Critério M:** não execute e não julgue se o produto passa. Copie a preparação e os itens do plano para a *Checklist manual* e confira a checklist (próxima seção).
 - Rode também todos os comandos da **Verificação** do `.harness/project.md`, com `harness regression <card>` (o card é o número no começo do nome da pasta da fatia). Ele roda os comandos no worktree e compara com o `baseline.md` que o implementador gravou antes da primeira mudança. A saída de cada comando vale para a *Verificação padrão*, e a comparação vai para a seção *Regressão*. Sem a CLI, rode os comandos e compare à mão com o `baseline.md`.
 - **Regressão reprova**, mesmo com todos os critérios passando: menos testes passando, mais falhas, ou um comando que passava e agora falha. O que não é regressão não reprova: teste novo, comando novo, saída diferente. Mais testes pulados é **aviso**: vai em *Observações*, porque pular teste para passar é proibido ao implementador. Fatia sem `baseline.md`: diga em *Observações* e compare com nada.
@@ -95,7 +97,7 @@ Marque `[x]` ao executar. O merge exige todos marcados.
 
 Pasta da fatia: `<saída de git rev-parse --show-toplevel>`
 
-Os itens E já foram executados pela IA: confira se a evidência mostra o Esperado. Se um passo falhar, uma evidência não mostrar o Esperado, ou se você não souber seguir: pare nele e abra um item em *Para o agente* no `pendencias.md`, com o item, o passo e o que apareceu. Não precisa investigar.
+Os itens E já foram executados pela IA: confira se o print mostra o Esperado e, num log, confirme a leitura que a IA já fez. Se um passo falhar, uma evidência não mostrar o Esperado, ou se você não souber seguir: pare nele e abra um item em *Para o agente* no `pendencias.md`, com o item, o passo e o que apareceu. Não precisa investigar.
 
 **Preparação**
 
@@ -106,6 +108,16 @@ Os itens E já foram executados pela IA: confira se a evidência mostra o Espera
   ![E1](evidence/rN/E1.png)
 
   Esperado: <o Esperado do plano>
+
+- [ ] **E2:** <critério> (confirme a leitura do log, não precisa executar)
+
+  Leitura de [E2.log](evidence/rN/E2.log):
+  - ✔ tem `<linha esperada>` (linha 8412)
+  - ✔ não tem `<texto proibido>` (`grep -c '<texto proibido>'` → 0)
+
+  ```
+  8412: <a linha esperada, copiada do log>
+  ```
 
 - [ ] **M1:** <critério>
   1. …

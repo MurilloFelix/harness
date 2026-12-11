@@ -376,3 +376,14 @@ test('evidência: a imagem e o link da evidência viram HTML; outra imagem não'
   assert.doesNotMatch(inline('![x](https://exemplo.com/a.png)'), /<img/);
   assert.doesNotMatch(inline('![x](evidence/r1/E1.png)'), /<img/);
 });
+
+test('evidência: o caminho só entre crases vira link, mas não dentro de um bloco de código', () => {
+  const fence = '`'.repeat(3);
+  const text = ['Evidência: `evidence/r2/e1-sync.log`, `evidence/r2/e1-estado.log` e `outro/arquivo.log`', fence, 'cat `evidence/r2/e1-sync.log`', fence].join('\n');
+  const [line, open, inside, close] = evidenceLinks(text, 0, 13).split('\n');
+  assert.equal(
+    line,
+    'Evidência: [e1-sync.log](/api/evidence?p=0&id=13&path=evidence%2Fr2%2Fe1-sync.log), [e1-estado.log](/api/evidence?p=0&id=13&path=evidence%2Fr2%2Fe1-estado.log) e `outro/arquivo.log`',
+  );
+  assert.deepEqual([open, inside, close], [fence, 'cat `evidence/r2/e1-sync.log`', fence]);
+});

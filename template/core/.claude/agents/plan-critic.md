@@ -40,7 +40,7 @@ A primeira rodada auditou o plano inteiro. Daqui em diante, o trabalho é confer
    - critério **I** sem dizer onde olhar;
    - algo marcado A/I que na prática só o dono verificaria no **Ambiente manual** (deveria ser M);
    - algo marcado **M** que a IA alcança pelo **Ambiente da IA** do `.harness/project.md` (deveria ser **E**): diga os passos. Sem a seção *Ambiente da IA*, ou com ela sem preencher, não há E: aí o M fica M;
-   - critério **E** que pede o que o *Ambiente da IA* diz que a IA não alcança, ou sem a seção preenchida (deveria ser M); *Passos* que o verificador não consegue seguir sem adivinhar (comando, URL, deep link ou o que clicar); *Esperado* que um print não mostra;
+   - critério **E** que pede o que o *Ambiente da IA* diz que a IA não alcança, ou sem a seção preenchida (deveria ser M); *Passos* que o verificador não consegue seguir sem adivinhar (comando, URL, deep link ou o que clicar); *Esperado* que um print não mostra; *Esperado* de log sem o texto exato do que tem de aparecer e do que não pode (o verificador busca cada um, e "sem erro" não é busca);
    - algo marcado **M** que poderia virar **A** com um teste ou uma mudança de desenho razoável. Diga como.
    - critério **M** cujos passos não batem com o que o dono vai realmente ver (texto de log, nome de menu, build certo, pré-condições).
    - critério **M** que o dono não conseguiria seguir sem o chat, o plano ou outro arquivo: feature nova sem *Preparação*; "suba", "configure" ou "use a ferramenta X" sem dizer como; comando que não dá para copiar ou que não diz onde roda; valor que ele não sabe de onde sai (`<id>`, `<ip>`); *Esperado* vago. Proponha o texto. Não cobre preparação de mudança pequena em algo que já roda: item curto continua curto.
