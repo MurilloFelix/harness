@@ -66,7 +66,7 @@ Regras para todo critério:
 Um uso real que a IA consegue fazer sozinha, como o dono faria: abrir o app, clicar, ver a tela. Só vale com o **Ambiente da IA** do `project.md` preenchido, e só com o que ele diz que a IA alcança; o resto é M. O verificador segue os passos, grava a prova em `evidence/` na pasta da fatia e põe o item na checklist do dono, que **confere** a prova em vez de executar.
 
 - **Passos:** comandos e ações prontos para rodar no Ambiente da IA, na ordem. Sem "teste a tela": diga o comando, o deep link, a URL, o que clicar.
-- **Esperado:** o que a prova tem de mostrar, concreto o bastante para o dono conferir num olhar (o texto na tela, a linha do log).
+- **Esperado:** o que a prova tem de mostrar, concreto o bastante para o dono conferir num olhar. Num print, o que aparece na tela. Num log, o texto exato de cada linha que tem de aparecer e de cada uma que não pode (ou o código de saída, a contagem): o verificador busca cada uma e entrega a leitura pronta, e o dono só a confirma.
 - **Evidência:** `print`, `log` ou `gif`. Um print por estado que o dono precisa ver.
 
 - **E1:** <critério>.
