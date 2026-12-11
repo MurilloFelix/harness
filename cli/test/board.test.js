@@ -239,3 +239,22 @@ test('card com branch sem worktree: a leitura da branch fica guardada pelo commi
   commitPlan('Em implementação (aprovado em 2026-12-09)');
   assert.equal(loadBoard(root, { useGitHub: false }).cards[0].planStatus, 'em-implementacao', 'o commit novo é lido');
 });
+
+test('sem gh, o card de um repositório só com a verificação aprovada vai para o dono com aviso, não volta para o agente', () => {
+  const root = makeTemp('harness-sem-gh-');
+  try {
+    git(root, 'init', '-q', '-b', 'dev');
+    card(root, 1, 'pronto', { coluna: 'start' });
+    git(root, 'add', '.');
+    git(root, 'commit', '-q', '-m', 'quadro');
+    const worktree = path.join(root, '.worktrees', '1-pronto');
+    git(root, 'worktree', 'add', '-q', '-b', 'slice/1-pronto', worktree);
+    write(worktree, 'docs/plans/1-pronto/plan.md', '- **Status:** Implementado (aprovado em 2026-12-01)\n');
+    write(worktree, 'docs/plans/1-pronto/verification-r1.md', '- **Resultado:** APROVADO\n\n## Checklist manual\n\n- [ ] **M1:** Abrir.\n');
+    const entry = loadBoard(root, { useGitHub: false }).cards[0];
+    assert.deepEqual([entry.column, entry.reason], ['dono', 'teste']);
+    assert.match(entry.warning ?? '', /não conferido \(sem gh\)/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
