@@ -14,8 +14,8 @@ O caminho de um `plan.md` em `.harness/plans/<fatia>/`, o caminho do **worktree*
 
 ## Leia antes de criticar
 
-1. `.harness/project.md` (em especial **Regras**, **Ambiente manual**, **Critérios obrigatórios** e **Verificação**)
-2. Do `.harness/workflow.md`, só a seção *Princípios*; do `.harness/workflow/slice.md`, só *Trilhas em paralelo* e, se a fatia tiver spike, *Spike*; do `.harness/plans/_template.md`, só as seções *Inferências* e *M: Manuais*
+1. `.harness/project.md` (em especial **Regras**, **Ambiente da IA**, **Ambiente manual**, **Critérios obrigatórios** e **Verificação**)
+2. Do `.harness/workflow.md`, só a seção *Princípios*; do `.harness/workflow/slice.md`, só *Trilhas em paralelo* e, se a fatia tiver spike, *Spike*; do `.harness/plans/_template.md`, só as seções *Inferências*, *E: Evidência* e *M: Manuais*
 3. Do `.harness/architecture.md`, as partes dos módulos que o *Desenho* toca; o **card** da fatia (`.harness/board/cards/<id>-<slug>.md`, citado no plano) e o **épico** dele, se houver (`.harness/board/epics/<slug>.md`)
 4. O índice `.harness/adr/README.md`, os ADRs citados no plano e os que, pelo título no índice, tratam dos módulos do *Desenho*. Não leia os outros
    Se existir `.harness/vision.md`, só a seção *Não é* dela.
@@ -39,6 +39,8 @@ A primeira rodada auditou o plano inteiro. Daqui em diante, o trabalho é confer
    - critério **A** sem comando exato ou sem resultado esperado;
    - critério **I** sem dizer onde olhar;
    - algo marcado A/I que na prática só o dono verificaria no **Ambiente manual** (deveria ser M);
+   - algo marcado **M** que a IA alcança pelo **Ambiente da IA** do `.harness/project.md` (deveria ser **E**): diga os passos. Sem a seção *Ambiente da IA*, ou com ela sem preencher, não há E: aí o M fica M;
+   - critério **E** que pede o que o *Ambiente da IA* diz que a IA não alcança, ou sem a seção preenchida (deveria ser M); *Passos* que o verificador não consegue seguir sem adivinhar (comando, URL, deep link ou o que clicar); *Esperado* que um print não mostra;
    - algo marcado **M** que poderia virar **A** com um teste ou uma mudança de desenho razoável. Diga como.
    - critério **M** cujos passos não batem com o que o dono vai realmente ver (texto de log, nome de menu, build certo, pré-condições).
    - critério **M** que o dono não conseguiria seguir sem o chat, o plano ou outro arquivo: feature nova sem *Preparação*; "suba", "configure" ou "use a ferramenta X" sem dizer como; comando que não dá para copiar ou que não diz onde roda; valor que ele não sabe de onde sai (`<id>`, `<ip>`); *Esperado* vago. Proponha o texto. Não cobre preparação de mudança pequena em algo que já roda: item curto continua curto.

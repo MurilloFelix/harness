@@ -50,6 +50,15 @@ Corrige a formatação antes de cada commit:
 <comando de formatação que escreve>
 ```
 
+## Ambiente da IA
+
+Onde e como o verificador executa os critérios **E**: o que a IA usa como o dono usaria e prova com um print, um log ou um GIF. Sem esta seção preenchida não há critério E, e o que o dono vê é M.
+
+- <Como subir o app num worktree: comando, porta, dados de teste. Ex.: "`npm run dev -- --port 5180` na pasta da fatia".>
+- <Como gerar cada tipo de prova. Ex.: "print com `npx playwright screenshot http://localhost:5180 evidence/r1/E1.png`".>
+- <O que a IA não alcança aqui (fica M). Ex.: "o hardware X", "a conta real da empresa".>
+- <Se duas trilhas podem usar o ambiente ao mesmo tempo. Ex.: "um simulador só: um verificador por vez".>
+
 ## Ambiente manual
 
 Onde e como o dono executa os critérios **M** (o que a IA não consegue ver):

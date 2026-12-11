@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { verificationState } from '../src/slice.js';
+import { parseChecklist } from '../web/views/doc-topics.js';
 import {
   answerQuestion,
   approveAmendment,
@@ -127,4 +129,20 @@ test('pendências: lista as abertas e responde no lugar do marcador ou no fim do
   assert.match(second, /- \[x\] \*\*3\. Cor\?\*\* Sem placeholder\.\n  Resposta: azul com borda \(dita na página do quadro, 2026-11-29\)\n\n## Para o agente/);
   assert.throws(() => answerQuestion(second, 0, 'x', '2026-11-29'), /não está mais em aberto/);
   assert.throws(() => answerQuestion(PENDENCIAS, 0, '  ', '2026-11-29'), /vazia/);
+});
+
+test('checklist: item E (conferir a evidência) junto com os M; id que não é E nem M é recusado', () => {
+  const verification = VERIFICATION.replace('- [ ] **M1:** Abrir.', '- [ ] **E1:** A tela abre.\n\n  ![E1](evidence/r1/E1.png)\n\n- [ ] **M1:** Abrir.');
+  assert.deepEqual(checklistItems(verification).map((item) => item.id), ['E1', 'M1', 'M2']);
+  assert.match(setChecklistItem(verification, 'E1', true), /- \[x\] \*\*E1:\*\* A tela abre\./);
+  assert.throws(() => setChecklistItem(verification, 'M.*', true), /item de checklist inválido/);
+  assert.throws(() => setChecklistItem(verification, 'A1', true), /item de checklist inválido/);
+});
+
+test('checklist com item E: o quadro conta o E como aberto, e a página o mostra com a evidência', () => {
+  const verification = '- **Resultado:** APROVADO\n\n## Checklist manual (dono)\n\n- [ ] **E1:** A tela abre.\n\n  ![E1](evidence/r1/E1.png)\n\n- [x] **M1:** Abrir.\n';
+  assert.deepEqual(verificationState(verification), { result: 'aprovado', checklistOpen: 1, checklistDone: 1 });
+  const { items } = parseChecklist(verification.split('## Checklist manual (dono)\n')[1]);
+  assert.deepEqual(items.map((item) => [item.id, item.checked]), [['E1', false], ['M1', true]]);
+  assert.equal(items[0].details, '![E1](evidence/r1/E1.png)');
 });

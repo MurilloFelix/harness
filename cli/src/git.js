@@ -45,6 +45,14 @@ export function createGit(dir) {
     readFile(branch, file) {
       return tryRun(['show', `${branch}:${file}`]);
     },
+    // Os bytes do arquivo na branch (a evidência pode ser uma imagem), ou null se não existir.
+    readBytes(branch, file) {
+      try {
+        return execFileSync('git', ['-C', dir, 'show', `${branch}:${file}`], { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
+      } catch {
+        return null;
+      }
+    },
   };
 }
 

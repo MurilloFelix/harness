@@ -40,7 +40,7 @@ export function CardPanel({ project, projectName, id, file, version, entry, onFi
     if (!current) return setText({ file: null, value: data.body });
     let alive = true;
     api(`/api/file?p=${project}&id=${id}&name=${encodeURIComponent(current)}`)
-      .then((body) => alive && setText({ file: current, value: body.text }))
+      .then((body) => alive && setText({ file: current, value: evidenceLinks(body.text, project, id) }))
       .catch((reason) => alive && setError(reason.message));
     return () => (alive = false);
   }, [data, current]);
@@ -107,6 +107,12 @@ export function CardPanel({ project, projectName, id, file, version, entry, onFi
       </div>
     </div>
   `;
+}
+
+// A evidência citada como `evidence/...` (relativa à pasta da fatia) vem do quadro, que a lê
+// do worktree ou da branch.
+export function evidenceLinks(text, project, id) {
+  return text.replace(/\]\((evidence\/[^)\s]+)\)/g, (_, file) => `](/api/evidence?p=${project}&id=${id}&path=${encodeURIComponent(file)})`);
 }
 
 function Content({ tab, text, file, data, saving, decide, request }) {

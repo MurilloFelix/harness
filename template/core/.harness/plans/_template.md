@@ -45,7 +45,7 @@ Arquivo pequeno (até 300 linhas) pode ir sem o símbolo. Teste existente que se
 
 Regras para todo critério:
 
-- Tem id (`A1`, `I1`, `M1`) e é **observável**. Se alguém sem contexto perguntaria "o que isso quer dizer?", reescreva.
+- Tem id (`A1`, `I1`, `E1`, `M1`) e é **observável**. Se alguém sem contexto perguntaria "o que isso quer dizer?", reescreva.
 - Cobre também o caminho de erro, não só o caminho feliz.
 - Inclui os **Critérios obrigatórios** do `project.md` que se aplicam a esta fatia.
 - Depois da aprovação, **não se edita**. Mudança só em *Emendas*.
@@ -61,7 +61,22 @@ Regras para todo critério:
 - **I1:** <critério>.
   Onde: `<arquivo ou padrão de busca>`
 
+### E: Evidência (o verificador executa no Ambiente da IA e grava a prova; o dono confere)
+
+Um uso real que a IA consegue fazer sozinha, como o dono faria: abrir o app, clicar, ver a tela. Só vale com o **Ambiente da IA** do `project.md` preenchido, e só com o que ele diz que a IA alcança; o resto é M. O verificador segue os passos, grava a prova em `evidence/` na pasta da fatia e põe o item na checklist do dono, que **confere** a prova em vez de executar.
+
+- **Passos:** comandos e ações prontos para rodar no Ambiente da IA, na ordem. Sem "teste a tela": diga o comando, o deep link, a URL, o que clicar.
+- **Esperado:** o que a prova tem de mostrar, concreto o bastante para o dono conferir num olhar (o texto na tela, a linha do log).
+- **Evidência:** `print`, `log` ou `gif`. Um print por estado que o dono precisa ver.
+
+- **E1:** <critério>.
+  Passos: <o que fazer no Ambiente da IA>
+  Esperado: <o que a evidência mostra>
+  Evidência: print
+
 ### M: Manuais (o dono executa no ambiente manual, vira checklist)
+
+Só o que a IA não alcança: o que o **Ambiente da IA** do `project.md` diz que ela não consegue fazer (hardware físico, sensação de uso, conta ou ambiente real). O que ela alcança é E.
 
 O dono tem de conseguir seguir os M sem abrir o chat, o plano ou outro arquivo. Escreva já no formato final: eles viram a checklist e, depois da aprovação, ficam congelados.
 

@@ -63,6 +63,7 @@ function handle(request, response, context) {
   if (request.method === 'POST' && url.pathname === '/api/action') return actionRoute(request, response, context);
   if (request.method !== 'GET') return send(response, 405, { error: 'método não permitido' });
   if (url.pathname === '/api/events') return eventsRoute(url.searchParams, request, response, context);
+  if (url.pathname === '/api/evidence') return evidenceRoute(url.searchParams, response, context);
   if (!url.pathname.startsWith('/api/')) return sendStatic(response, url.pathname);
 
   const routes = {
@@ -228,6 +229,40 @@ function fileRoute(params, context) {
     return new HttpError(404, 'arquivo fora da pasta da fatia');
   }
   return { name, path: slice.pathOf(name), text: slice.source.read(name) };
+}
+
+// A evidência de um critério E: o print, o log ou o GIF que o verificador gravou em
+// `evidence/` na pasta da fatia. Só esses tipos, e nada fora dessa pasta.
+const EVIDENCE_TYPES = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.txt': 'text/plain; charset=utf-8',
+  '.log': 'text/plain; charset=utf-8',
+};
+
+export function evidencePath(value) {
+  const file = String(value ?? '');
+  if (!/^evidence\/([\w.-]+\/)*[\w.-]+$/.test(file)) return null;
+  if (file.split('/').some((part) => part === '..' || part === '.')) return null;
+  return EVIDENCE_TYPES[path.extname(file).toLowerCase()] ? file : null;
+}
+
+function evidenceRoute(params, response, context) {
+  const file = evidencePath(params.get('path'));
+  if (!file) return send(response, 404, { error: 'evidência fora da pasta evidence/ da fatia' });
+  const project = openProject(projectOf(params, context));
+  const card = findCard(project, Number(params.get('id')));
+  const bytes = locateSlice(project, card).source?.bytes(file) ?? null;
+  if (!bytes) return send(response, 404, { error: 'evidência não encontrada' });
+  response.writeHead(200, {
+    'content-type': EVIDENCE_TYPES[path.extname(file).toLowerCase()],
+    'cache-control': 'no-store',
+    'x-content-type-options': 'nosniff',
+  });
+  response.end(bytes);
 }
 
 function epicRoute(params, context) {

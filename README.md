@@ -55,6 +55,7 @@ template/
 |---|---|---|
 | **Verificação** | implementador, verificador, CI | `cargo fmt --check`, `clippy -D warnings`, `cargo test`, `node --test ...` |
 | **Formatação** | implementador (antes de cada commit) | `cargo fmt --all` |
+| **Ambiente da IA** | plano (critérios E), crítico, verificador | "o app sobe no Simulador do Mac pela skill `ios-mac`; print com `mac sim shot`" |
 | **Ambiente manual** | plano (critérios M), crítico, verificador | "no Windows 11, com o agente rodando elevado" |
 | **Critérios obrigatórios** | autor do plano, crítico | "fatia que muda a API atualiza o explorer" |
 | **Regras** | todos | "sem `unwrap` fora de teste", "`unsafe` só em `deckify-win`" |
@@ -163,7 +164,7 @@ Você não precisa decorar nada. Em qualquer projeto com o Harness, o agente car
 
 ### Prompt de adoção
 
-> Instalei o Harness neste projeto. Leia `.harness/workflow.md`, `.harness/board/README.md` e os arquivos que têm marcadores `<...>`: `.harness/project.md`, `.harness/harness.yml`, `.harness/architecture.md` e `.harness/adr/README.md`. Explore o código e me proponha o preenchimento: mapa do repo, comandos de **Verificação** e **Formatação** (os mesmos do CI, se houver), **Ambiente manual**, **Regras** que o código já segue, **Critérios obrigatórios**, **Arquivos comuns entre trilhas** e os valores do `harness.yml` (branches, limites, dono). Pergunte o que não der para deduzir. Não invente comandos: rode cada um antes de escrever. Se o projeto já tem um `AGENTS.md`/`CLAUDE.md`, mescle sem perder nada. Se ele tem um roadmap, proponha os épicos e os cards a partir dele (o que já foi feito fica como histórico, sem virar card).
+> Instalei o Harness neste projeto. Leia `.harness/workflow.md`, `.harness/board/README.md` e os arquivos que têm marcadores `<...>`: `.harness/project.md`, `.harness/harness.yml`, `.harness/architecture.md` e `.harness/adr/README.md`. Explore o código e me proponha o preenchimento: mapa do repo, comandos de **Verificação** e **Formatação** (os mesmos do CI, se houver), **Ambiente da IA**, **Ambiente manual**, **Regras** que o código já segue, **Critérios obrigatórios**, **Arquivos comuns entre trilhas** e os valores do `harness.yml` (branches, limites, dono). Pergunte o que não der para deduzir. Não invente comandos: rode cada um antes de escrever. Se o projeto já tem um `AGENTS.md`/`CLAUDE.md`, mescle sem perder nada. Se ele tem um roadmap, proponha os épicos e os cards a partir dele (o que já foi feito fica como histórico, sem virar card).
 
 ## Atualizar os projetos
 

@@ -266,7 +266,7 @@ export function parseChecklist(block) {
   const preparation = [];
   let current = null;
   for (const line of lines) {
-    const item = /^- \[( |x|X)\] \*\*(M\d+):\*\*\s*(.*)$/.exec(line);
+    const item = /^- \[( |x|X)\] \*\*([EM]\d+):\*\*\s*(.*)$/.exec(line);
     if (item) {
       current = { id: item[2], checked: item[1] !== ' ', title: item[3], details: [] };
       items.push(current);

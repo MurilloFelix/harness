@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { highlight } from '../web/highlight.js';
 import { inline, renderMarkdown, splitFrontMatter } from '../web/markdown.js';
 import { makeTemp } from './temp.js';
+import { createGit } from '../src/git.js';
+import { evidenceLinks } from '../web/views/card.js';
 
 const BIN = fileURLToPath(new URL('../bin/harness.js', import.meta.url));
 
@@ -321,4 +323,56 @@ test('PRs na página do quadro: responde sem esperar o gh, busca em segundo plan
   } finally {
     Date.now = now;
   }
+});
+
+const bytes = (pathname) =>
+  new Promise((resolve, reject) => {
+    http
+      .get({ host: '127.0.0.1', port, path: pathname, headers: { host: `127.0.0.1:${port}` } }, (response) => {
+        const chunks = [];
+        response.on('data', (chunk) => chunks.push(chunk));
+        response.on('end', () => resolve({ status: response.statusCode, type: response.headers['content-type'], body: Buffer.concat(chunks) }));
+      })
+      .on('error', reject);
+  });
+
+test('evidência: o quadro serve o print da pasta evidence/ da fatia, e nada fora dela', async () => {
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff]);
+  const slice = path.join(repo, '.worktrees', '1-som', 'docs/plans/1-som');
+  fs.mkdirSync(path.join(slice, 'evidence', 'r1'), { recursive: true });
+  fs.writeFileSync(path.join(slice, 'evidence', 'r1', 'E1.png'), png);
+  fs.writeFileSync(path.join(slice, 'evidence', 'r1', 'E2.log'), 'abriu\n');
+  fs.writeFileSync(path.join(slice, 'evidence', 'r1', 'E3.html'), '<script>');
+  fs.writeFileSync(path.join(slice, 'fora.png'), png);
+
+  const image = await bytes(`/api/evidence?p=0&id=1&path=${encodeURIComponent('evidence/r1/E1.png')}`);
+  assert.equal(image.status, 200);
+  assert.equal(image.type, 'image/png');
+  assert.deepEqual(image.body, png);
+  assert.equal((await bytes('/api/evidence?p=0&id=1&path=evidence/r1/E2.log')).type, 'text/plain; charset=utf-8');
+
+  for (const outside of ['evidence/../fora.png', 'evidence/r1/../../fora.png', 'evidence/r1/E3.html', 'evidence/../plan.md', 'evidence/r1/../../plan.md', 'plan.md', '../../AGENTS.md', 'evidence/r1/nada.png']) {
+    assert.equal((await bytes(`/api/evidence?p=0&id=1&path=${encodeURIComponent(outside)}`)).status, 404, outside);
+  }
+});
+
+test('evidência: lida também da branch, sem worktree', () => {
+  const tree = path.join(repo, '.worktrees', '1-som');
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff, 0x10]);
+  fs.mkdirSync(path.join(tree, 'docs/plans/1-som/evidence/r2'), { recursive: true });
+  fs.writeFileSync(path.join(tree, 'docs/plans/1-som/evidence/r2/E1.png'), png);
+  execFileSync('git', ['-C', tree, '-c', 'user.name=t', '-c', 'user.email=t@t', 'add', 'docs/plans/1-som/evidence/r2/E1.png']);
+  execFileSync('git', ['-C', tree, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'evidência']);
+  const git = createGit(repo);
+  assert.deepEqual(git.readBytes('slice/1-som', 'docs/plans/1-som/evidence/r2/E1.png'), png);
+  assert.equal(git.readBytes('slice/1-som', 'docs/plans/1-som/evidence/r2/nada.png'), null);
+});
+
+test('evidência: a imagem e o link da evidência viram HTML; outra imagem não', () => {
+  const link = '/api/evidence?p=0&id=1&path=evidence%2Fr1%2FE1.png';
+  assert.equal(evidenceLinks('![E1](evidence/r1/E1.png) e [log](evidence/r1/E2.log)', 0, 1), `![E1](${link}) e [log](/api/evidence?p=0&id=1&path=evidence%2Fr1%2FE2.log)`);
+  assert.match(inline(`![E1](${link})`), /<img class="evidence" src="\/api\/evidence\?p=0&amp;id=1&amp;path=evidence%2Fr1%2FE1\.png" alt="E1">/);
+  assert.match(inline(`[log](${link})`), /<a href="\/api\/evidence\?[^"]+" target="_blank"/);
+  assert.doesNotMatch(inline('![x](https://exemplo.com/a.png)'), /<img/);
+  assert.doesNotMatch(inline('![x](evidence/r1/E1.png)'), /<img/);
 });
