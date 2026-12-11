@@ -38,3 +38,23 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm test
+
+  # O app da área de trabalho (desktop/): compila e roda os testes de unidade. Só no Windows,
+  # que é onde ele roda (WebView2, bandeja, avisos do Windows).
+  desktop:
+    name: desktop · Windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            desktop/target
+          key: desktop-${{ hashFiles('desktop/Cargo.lock') }}
+      - run: cargo test --locked

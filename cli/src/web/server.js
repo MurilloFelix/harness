@@ -57,6 +57,13 @@ export function projectList(current) {
   return [...new Set(all)].filter((dir) => fs.existsSync(dir));
 }
 
+// Só os registrados, na ordem do registro (o app da área de trabalho: a ordem não depende
+// da pasta de onde ele foi aberto, e o link de um card continua valendo). Sem nenhum, o atual.
+export function registeredProjects(current) {
+  const all = [...new Set(readRegistry().map((dir) => path.resolve(dir)))].filter((dir) => fs.existsSync(dir));
+  return all.length > 0 ? all : projectList(current);
+}
+
 function handle(request, response, context) {
   if (!allowedHost(request.headers.host, context.port)) return send(response, 403, { error: 'host não permitido' });
   const url = new URL(request.url, 'http://localhost');
