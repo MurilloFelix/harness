@@ -22,7 +22,7 @@ export function Home({ data, onOpenCard, onOpenEpic }) {
   const start = (board.startOrder ?? []).map((id) => byId.get(id)).filter(Boolean);
   const blocked = cards.filter((card) => card.column === 'bloqueado');
   const epics = (board.epics ?? []).filter((epic) => epic.status === 'rascunho' || epic.status === 'refinado');
-  const { tracks, openPlans } = board.capacity;
+  const { tracks, openPlans, ownerQueue } = board.capacity;
   const agentHints = data.guide.now.filter((item) => /\/cycle|\/epic|\/breakdown|vazio|libera o/.test(item));
 
   return html`
@@ -37,6 +37,7 @@ export function Home({ data, onOpenCard, onOpenEpic }) {
         <${Metric} label="Com o agente" value=${agent.length} />
         <${Metric} label="Trilhas" value=${`${tracks.used}/${tracks.limit}`} />
         <${Metric} label="Planos abertos" value=${`${openPlans.used}/${openPlans.limit}`} />
+        ${ownerQueue && html`<${Metric} label="Teste e merge" value=${`${ownerQueue.used}/${ownerQueue.limit}`} tone=${ownerQueue.used >= ownerQueue.limit ? 'owner' : ''} />`}
       </div>
 
       ${owner.length > 0 &&

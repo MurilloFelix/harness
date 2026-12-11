@@ -20,7 +20,7 @@ export function normalizeRole(text) {
       ? 'plan-verifier'
       : /implement/.test(lower)
         ? 'slice-implementer'
-        : /general-purpose|tech lead|plano|autor|revis|emenda/.test(lower)
+        : /general-purpose|tech lead|plano|autor|author|revis|emenda/.test(lower)
           ? 'plano'
           : null;
   if (!base) return raw;

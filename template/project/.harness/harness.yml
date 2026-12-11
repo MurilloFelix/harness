@@ -10,8 +10,9 @@ fix_prefix: fix/              # branch de correção: <prefixo><id>-<slug>
 worktrees_dir: .worktrees     # pasta dos worktrees das fatias; ponha no .gitignore
 
 # Limites (o quanto anda ao mesmo tempo)
-tracks: 1                     # fatias implementando ao mesmo tempo, até o merge; mais de 1 só para fatias que não mexem nos mesmos módulos
+tracks: 1                     # cards com o agente implementando ao mesmo tempo; mais de 1 só para fatias que não mexem nos mesmos módulos
 open_plans: 2                 # planos abertos: planejando, em crítica ou esperando você
+owner_queue: 3                # cards esperando o seu teste ou merge; cheio, o agente não começa outra implementação
 critique_rounds: 4            # rodadas de crítica antes de chamar você (trava contra loop: você libera mais)
 verification_rounds: 3        # rodadas de verificação antes de chamar você
 

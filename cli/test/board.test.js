@@ -95,7 +95,7 @@ test('funciona chamado de dentro de um worktree', () => {
 
 test('conta trilhas e planos abertos e avisa dependência inexistente ou descartada, só de card aberto', () => {
   const board = loadBoard(repo, { useGitHub: false });
-  assert.deepEqual(board.capacity, { tracks: { used: 1, limit: 2 }, openPlans: { used: 1, limit: 2 } });
+  assert.deepEqual(board.capacity, { tracks: { used: 1, limit: 2 }, openPlans: { used: 1, limit: 2 }, ownerQueue: { used: 0, limit: 3 } });
   assert.ok(board.warnings.some((warning) => warning.includes('#8 depende de #99')));
   assert.ok(board.warnings.includes('#12 depende de #9, que foi descartado: bloqueia para sempre'));
   assert.ok(!board.warnings.some((warning) => /^#1[01] depende/.test(warning)), 'card feito ou descartado não avisa dependência');
@@ -143,7 +143,7 @@ test('o harness.yml ganha da tabela antiga do AGENTS.md', (t) => {
   fs.writeFileSync(file, 'tracks: 3\nopen_plans: 1\n');
   t.after(() => fs.rmSync(file));
   const board = loadBoard(repo, { useGitHub: false });
-  assert.deepEqual(board.capacity, { tracks: { used: 1, limit: 3 }, openPlans: { used: 1, limit: 1 } });
+  assert.deepEqual(board.capacity, { tracks: { used: 1, limit: 3 }, openPlans: { used: 1, limit: 1 }, ownerQueue: { used: 0, limit: 3 } });
   assert.ok(!board.warnings.some((warning) => warning.includes('formato antigo')));
   assert.match(cli('config'), /tracks\s+3\s+harness\.yml/);
 });
@@ -254,6 +254,33 @@ test('sem gh, o card de um repositório só com a verificação aprovada vai par
     const entry = loadBoard(root, { useGitHub: false }).cards[0];
     assert.deepEqual([entry.column, entry.reason], ['dono', 'teste']);
     assert.match(entry.warning ?? '', /não conferido \(sem gh\)/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('o card que espera o teste ou o merge do dono sai da trilha e entra na fila do dono', () => {
+  const root = makeTemp('harness-fila-dono-');
+  try {
+    git(root, 'init', '-q', '-b', 'dev');
+    card(root, 1, 'testando', { coluna: 'start' });
+    card(root, 2, 'implementando', { coluna: 'start' });
+    write(root, 'harness.yml', 'tracks: 1\nowner_queue: 2\n');
+    git(root, 'add', '.');
+    git(root, 'commit', '-q', '-m', 'quadro');
+    const slice = (id, slug, files) => {
+      const worktree = path.join(root, '.worktrees', `${id}-${slug}`);
+      git(root, 'worktree', 'add', '-q', '-b', `slice/${id}-${slug}`, worktree);
+      for (const [name, text] of Object.entries(files)) write(worktree, `docs/plans/${id}-${slug}/${name}`, text);
+    };
+    slice(1, 'testando', {
+      'plan.md': '- **Status:** Implementado (aprovado em 2026-12-01)\n',
+      'verification-r1.md': '- **Resultado:** APROVADO\n\n## Checklist manual\n\n- [ ] **M1:** Abrir.\n',
+    });
+    slice(2, 'implementando', { 'plan.md': '- **Status:** Em implementação (aprovado em 2026-12-01)\n' });
+    const board = loadBoard(root, { useGitHub: false });
+    assert.deepEqual(board.capacity.tracks, { used: 1, limit: 1 });
+    assert.deepEqual(board.capacity.ownerQueue, { used: 1, limit: 2 });
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
