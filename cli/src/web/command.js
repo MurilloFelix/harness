@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { parseArgs } from 'node:util';
-import { createServer, projectList } from './server.js';
+import { createServer, projectList, registeredProjects } from './server.js';
 
 const DEFAULT_PORT = 4317;
 const TRIES = 10;
@@ -13,9 +13,10 @@ export function web(args) {
       port: { type: 'string' },
       'no-open': { type: 'boolean', default: false },
       'no-gh': { type: 'boolean', default: false },
+      all: { type: 'boolean', default: false },
     },
   });
-  const projects = projectList(values.repo);
+  const projects = values.all ? registeredProjects(values.repo) : projectList(values.repo);
   const server = createServer({ projects, useGitHub: !values['no-gh'] });
   const first = values.port ? Number(values.port) : DEFAULT_PORT;
   listen(server, first, values.port ? 1 : TRIES, (port) => {

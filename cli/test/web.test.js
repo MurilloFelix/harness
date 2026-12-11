@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
-import { byRound, cachedPullRequests, createServer } from '../src/web/server.js';
+import { byRound, cachedPullRequests, createServer, registeredProjects } from '../src/web/server.js';
 import { fileURLToPath } from 'node:url';
 import { highlight } from '../web/highlight.js';
 import { inline, renderMarkdown, splitFrontMatter } from '../web/markdown.js';
@@ -386,4 +386,25 @@ test('evidência: o caminho só entre crases vira link, mas não dentro de um bl
     'Evidência: [e1-sync.log](/api/evidence?p=0&id=13&path=evidence%2Fr2%2Fe1-sync.log), [e1-estado.log](/api/evidence?p=0&id=13&path=evidence%2Fr2%2Fe1-estado.log) e `outro/arquivo.log`',
   );
   assert.deepEqual([open, inside, close], [fence, 'cat `evidence/r2/e1-sync.log`', fence]);
+});
+
+test('web --all: só os projetos registrados, na ordem do registro; sem nenhum, a pasta atual', () => {
+  const home = makeTemp('harness-home-');
+  const [b, a, gone] = ['b-projeto', 'a-projeto', 'apagado'].map((name) => path.join(home, name));
+  for (const dir of [a, b]) {
+    fs.mkdirSync(path.join(dir, 'docs'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'docs', 'workflow.md'), '# fluxo\n');
+  }
+  const previous = process.env.HARNESS_HOME;
+  process.env.HARNESS_HOME = home;
+  try {
+    fs.writeFileSync(path.join(home, 'projects.json'), JSON.stringify([b, gone, a, b]));
+    assert.deepEqual(registeredProjects(repo), [b, a]);
+    fs.writeFileSync(path.join(home, 'projects.json'), '[]');
+    assert.deepEqual(registeredProjects(repo), [path.resolve(repo)]);
+  } finally {
+    if (previous === undefined) delete process.env.HARNESS_HOME;
+    else process.env.HARNESS_HOME = previous;
+    fs.rmSync(home, { recursive: true, force: true });
+  }
 });
