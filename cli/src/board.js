@@ -125,7 +125,7 @@ export function loadBoard(dir, { useGitHub = true, pullRequestsFor = listPullReq
     const { repo, branch, worktree, parts, source, cache, pathOf } = locateSlice(project, card);
     const slice = !source ? null : cache ? (cache.slice ??= readSlice(source)) : readSlice(source);
     const prs = parts.filter((part) => part.branch).map((part) => ({ repo: part.repo.name, pr: prFor(prsByRepo.get(part.repo.dir), part.branch) }));
-    const pr = prs.length > 1 ? combinedPr(prs.map((item) => item.pr)) : prs[0]?.pr ?? null;
+    const pr = prs.length > 1 ? combinedPr(prs.map((item) => item.pr)) : prs.length === 1 ? prs[0].pr : null;
     return { card, repo, branch, worktree, slice, pr, prs, pathOf };
   });
   const columnOf = ({ card, branch, pr, slice }, doneIds) =>
