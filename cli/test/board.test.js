@@ -152,8 +152,9 @@ test('o harness.yml do template é lido sem aviso além do dono', () => {
   const template = fileURLToPath(new URL('../../template/project/.harness/harness.yml', import.meta.url));
   const { warnings, sources } = fromYaml(fs.readFileSync(template, 'utf8'));
   assert.deepEqual(warnings, ['harness.yml: "owner" ainda com o texto do modelo']);
-  // O repos é só do workspace: o install --workspace escreve, e o modelo não traz.
-  assert.ok(Object.entries(sources).every(([name, source]) => ['owner', 'repos'].includes(name) || source === 'harness.yml'));
+  // O repos é só do workspace: o install --workspace escreve, e o modelo não traz. O ticket_label e o
+  // ticket_url são só de quem tem board do time: o modelo também não traz, e o update não os acrescenta.
+  assert.ok(Object.entries(sources).every(([name, source]) => ['owner', 'repos', 'ticketLabel', 'ticketUrl'].includes(name) || source === 'harness.yml'));
 });
 
 test('check-epic: rascunho passa com avisos, quebrado sem card sai com 1, slug desconhecido é erro', (t) => {
@@ -284,4 +285,33 @@ test('o card que espera o teste ou o merge do dono sai da trilha e entra na fila
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('ticket do board do time: o card e o épico levam o id, o nome e o link do harness.yml', () => {
+  const root = makeTemp('harness-ticket-');
+  try {
+    git(root, 'init', '-q', '-b', 'dev');
+    card(root, 1, 'com-ticket', { coluna: 'backlog', ticket: 858840, epico: 'pnpm' });
+    card(root, 2, 'sem-ticket', { coluna: 'backlog' });
+    write(root, 'docs/board/epics/pnpm.md', '---\nslug: pnpm\ntitulo: pnpm\nstatus: quebrado\nticket: APP-7\n---\n\n# pnpm\n');
+    write(root, 'harness.yml', 'ticket_label: Kanbanize\nticket_url: https://exemplo.kanbanize.com/ctrl_board/1/cards/{ticket}/details/\n');
+    const board = loadBoard(root, { useGitHub: false });
+    const [withTicket, without] = board.cards;
+    assert.deepEqual([withTicket.ticket, withTicket.ticketLabel, withTicket.ticketUrl], ['858840', 'Kanbanize', 'https://exemplo.kanbanize.com/ctrl_board/1/cards/858840/details/']);
+    assert.deepEqual([without.ticket, without.ticketLabel, without.ticketUrl], [null, undefined, undefined]);
+    assert.deepEqual([board.epics[0].ticket, board.epics[0].ticketUrl], ['APP-7', 'https://exemplo.kanbanize.com/ctrl_board/1/cards/APP-7/details/']);
+    // Sem as chaves, o id aparece com o nome genérico e sem link.
+    fs.rmSync(path.join(root, 'harness.yml'));
+    const plain = loadBoard(root, { useGitHub: false }).cards[0];
+    assert.deepEqual([plain.ticketLabel, plain.ticketUrl], ['Ticket', null]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('ticket_url sem {ticket} ou fora de http(s) vira aviso e fica sem link', () => {
+  const { params, warnings } = fromYaml('ticket_url: https://exemplo.kanbanize.com/cards/\n');
+  assert.equal(params.ticketUrl, null);
+  assert.match(warnings[0], /"ticket_url" precisa ser um endereço http\(s\) com \{ticket\}/);
+  assert.equal(fromYaml('ticket_url: javascript:alert({ticket})\n').params.ticketUrl, null);
 });

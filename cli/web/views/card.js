@@ -1,6 +1,6 @@
 import { useEffect, useState } from '../vendor/preact-htm.mjs';
 import { inline, renderMarkdown } from '../markdown.js';
-import { act, api, COLUMN_LABELS, copyText, fileLabel, html, Loading, REASONS, toast, useEscape } from '../lib.js';
+import { act, api, COLUMN_LABELS, copyText, fileLabel, html, Loading, REASONS, toast, useEscape, TicketLink } from '../lib.js';
 import { AskText } from './ask.js';
 import { CritiqueTopics, docMeta, PlanTopics, VerificationTopics } from './doc-topics.js';
 import { MarkdownDoc } from './markdown-view.js';
@@ -289,6 +289,7 @@ function Details({ card, data, onOpenCard, onOpenEpic }) {
     ['Épico', card.epico && html`<button class="link plain" onClick=${() => onOpenEpic(card.epico)}>${card.epico}</button>`],
     ['Cobre', card.cobre?.length > 0 && card.cobre.join(', ')],
     ['Tipo', card.tipo],
+    [card.ticketLabel ?? 'Ticket', card.ticket && html`<${TicketLink} item=${card} />`],
     ['Depende de', card.depende?.length > 0 && card.depende.map((dep) => html`<button class="link plain" onClick=${() => onOpenCard(dep)}>#${dep} </button>`)],
     ['Tags', card.tags?.length > 0 && card.tags.join(', ')],
     ['Prioridade', card.prioridade],

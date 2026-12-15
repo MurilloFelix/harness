@@ -1,6 +1,6 @@
 import { useEffect, useState } from '../vendor/preact-htm.mjs';
 import { inline, renderMarkdown, splitFrontMatter } from '../markdown.js';
-import { html, statusOf } from '../lib.js';
+import { html, statusOf, TicketLink } from '../lib.js';
 import { PageHead } from './page-head.js';
 
 // Os épicos em três colunas: à esquerda, a lista (com as seções do épico aberto); no meio, o
@@ -192,6 +192,7 @@ function EpicDoc({ epic, intro, sections, coverage, cards, onOpenCard }) {
       <header class="epic-head">
         <span class=${`badge status-${epic.status ?? 'antigo'}`}>${STATUS_LABELS[epic.status] ?? 'formato antigo'}</span>
         <h2>${epic.titulo}</h2>
+        ${epic.ticket && html`<span class="epic-ticket">${epic.ticketLabel} <${TicketLink} item=${epic} /></span>`}
         <code class="epic-path">${epic.relativePath ?? `.harness/board/epics/${epic.slug}.md`}</code>
       </header>
       ${intro && html`<div class="doc" dangerouslySetInnerHTML=${{ __html: renderMarkdown(intro) }}></div>`}

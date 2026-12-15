@@ -5,6 +5,7 @@ import { loadConfig } from './config.js';
 import { parseFrontMatter } from './frontmatter.js';
 import { byBranch, createGit } from './git.js';
 import { readEpics } from './epics.js';
+import { ticketId, ticketLink } from './ticket.js';
 import { coreDrift } from './install.js';
 import { latestByBranch, listPullRequests, prSummary } from './github.js';
 import { HARNESS_DIR, LEGACY_DIR, layoutOf, projectDir, sliceDirOnDisk } from './layout.js';
@@ -152,6 +153,7 @@ export function loadBoard(dir, { useGitHub = true, pullRequestsFor = listPullReq
     const result = withBranch.get(card.id) ?? columnOf(item, doneIds);
     return {
       ...card,
+      ...ticketLink(card.ticket, params),
       repo: !layout.workspace ? null : card.repos.length > 1 ? card.repos.join(', ') : repo?.name ?? card.repo,
       branch,
       worktree,
@@ -175,7 +177,7 @@ export function loadBoard(dir, { useGitHub = true, pullRequestsFor = listPullReq
     warnings.push(`${drift.length} arquivo(s) do core estão atrás do Harness: peça "atualiza o Harness" no chat ou rode harness update`);
   }
   warnings.push(...brokenDependencies(entries));
-  return { root, layout: project.layout, params, cards: entries, epics: readEpics(root), capacity: capacity(entries, params), warnings };
+  return { root, layout: project.layout, params, cards: entries, epics: readEpics(root).map((epic) => ({ ...epic, ...ticketLink(epic.ticket, params) })), capacity: capacity(entries, params), warnings };
 }
 
 // No workspace: repositório da lista que não existe, e card que não diz o repositório (ou
@@ -244,7 +246,7 @@ function readCards(root, layout) {
         tags: data.tags ?? [],
         cobre: (data.cobre ?? []).map(String),
         prioridade: typeof data.prioridade === 'number' ? data.prioridade : null,
-        ticket: data.ticket ?? null,
+        ticket: ticketId(data.ticket),
         repo: repoNames(data.repo)[0] ?? null,
         repos: repoNames(data.repo),
         branch: typeof data.branch === 'string' && data.branch ? data.branch : null,

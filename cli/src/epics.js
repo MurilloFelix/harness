@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseFrontMatter } from './frontmatter.js';
 import { layoutOf } from './layout.js';
+import { ticketId } from './ticket.js';
 import { headingLines, linesOutsideFences, topLevelItems } from './markdown.js';
 
 export const EPIC_STATUSES = ['rascunho', 'refinado', 'quebrado'];
@@ -45,6 +46,7 @@ export function readEpics(root) {
         slug,
         titulo: data.titulo ?? slug,
         status: data.status ?? null,
+        ticket: ticketId(data.ticket),
         file: path.join(dir, name),
         relativePath: `${relative}/${name}`,
         text,

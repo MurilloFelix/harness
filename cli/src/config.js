@@ -22,6 +22,10 @@ const KEYS = {
   owner: { name: 'owner', fallback: null, kind: 'text' },
   fix_model: { name: 'fixModel', fallback: 'haiku', kind: 'model' },
   repos: { name: 'repos', fallback: [], kind: 'list' },
+  // O board do time (Jira, Kanbanize...): só nos projetos que usam um. O nome que o quadro
+  // mostra ao lado do `ticket` do card e o link dele, com `{ticket}` no lugar do id.
+  ticket_label: { name: 'ticketLabel', fallback: null, kind: 'text' },
+  ticket_url: { name: 'ticketUrl', fallback: null, kind: 'ticket-url' },
 };
 
 export const DEFAULT_PARAMS = Object.fromEntries(Object.values(KEYS).map(({ name, fallback }) => [name, fallback]));
@@ -120,6 +124,9 @@ function invalid(spec, value) {
   // Modelo: um nome (haiku, sonnet, opus...) ou vazio, que deixa o do arquivo do agente.
   if (spec.kind === 'list' && !(value === null || (Array.isArray(value) && value.every((item) => typeof item === 'string' && item)))) {
     return 'precisa ser uma lista de pastas, como [app, api]';
+  }
+  if (spec.kind === 'ticket-url' && !(typeof value === 'string' && /^https?:\/\/\S+$/.test(value) && value.includes('{ticket}'))) {
+    return 'precisa ser um endereço http(s) com {ticket} no lugar do id';
   }
   if (spec.kind === 'model' && value !== null && !(typeof value === 'string' && /^[\w.-]+$/.test(value))) return 'precisa ser o nome de um modelo (haiku, sonnet, opus) ou vazio';
   return null;

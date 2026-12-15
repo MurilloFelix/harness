@@ -198,7 +198,7 @@ export function Tile({ card, onOpen, drag, movable = false }) {
       onDragEnd=${movable && drag ? drag.end : undefined}
       onClick=${() => onOpen(card.id)}
     >
-      <span class="id">#${card.id}${card.prioridade !== null && card.prioridade !== undefined && card.column === 'start' ? html` <span class="prio" title="prioridade">p${card.prioridade}</span>` : ''}</span>
+      <span class="id">#${card.id}${card.ticket ? html` <span class="ticket" title=${card.ticketLabel}>${card.ticketLabel} ${card.ticket}</span>` : ''}${card.prioridade !== null && card.prioridade !== undefined && card.column === 'start' ? html` <span class="prio" title="prioridade">p${card.prioridade}</span>` : ''}</span>
       <span class="title">${card.titulo}</span>
       ${detail && html`<span class="detail">${detail}</span>`}
       ${tags.length > 0 && html`<span class="tags">${tags.map((tag) => html`<span>${tag}</span>`)}</span>`}

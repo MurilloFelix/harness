@@ -69,7 +69,7 @@ export function matchesFilter(card, { chips = [], words = [] }) {
   for (const chip of chips) byKey.set(chip.key, [...(byKey.get(chip.key) ?? []), chip]);
   for (const group of byKey.values()) if (!group.some((chip) => chipMatches(card, chip))) return false;
   if (words.length === 0) return true;
-  const haystack = fold([`#${card.id}`, card.titulo, card.epico, ...(card.tags ?? []), card.tipo].filter(Boolean).join(' '));
+  const haystack = fold([`#${card.id}`, card.titulo, card.epico, ...(card.tags ?? []), card.tipo, card.ticket].filter(Boolean).join(' '));
   return words.every((word) => haystack.includes(fold(word)));
 }
 
