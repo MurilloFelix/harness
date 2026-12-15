@@ -39,7 +39,7 @@ template/
     .harness/_vision.md   modelo da visão do projeto (opcional, para projeto que nasce com o Harness)
   project/           DO PROJETO: criado uma vez, depois é seu. Nunca sobrescrito.
     .harness/project.md   regras, verificação, ambiente manual, critérios obrigatórios (antes, o AGENTS.md)
-    .harness/harness.yml  branches e limites do fluxo (trilhas, planos abertos, fila do dono, rodadas, dono) e o modelo das correções; `harness config` mostra os valores
+    .harness/harness.yml  branches e limites do fluxo (trilhas, planos abertos, fila do dono, rodadas, dono; e, se o projeto tiver board do time, `ticket_label` e `ticket_url`) e o modelo das correções; `harness config` mostra os valores
     .harness/architecture.md
     .harness/adr/README.md     índice de ADRs
     .harness/board/cards/      os cards do projeto (um .md por card)

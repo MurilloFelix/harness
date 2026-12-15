@@ -25,7 +25,7 @@ O `.git/info/exclude` do projeto esconde a `.harness/`, o `CLAUDE.local.md`, os 
 
 Dois campos a mais no front matter:
 
-- **`ticket`:** o id do trabalho no board do time (ex.: `APP-123`), se houver. O quadro do Harness é do dono, e o board do time continua sendo o do time.
+- **`ticket`:** o id do trabalho no board do time (ex.: `APP-123`), se houver. O quadro do Harness é do dono, e o board do time continua sendo o do time. Com `ticket_label` e `ticket_url` no `harness.yml`, o quadro mostra o nome do board e o link (veja *O board do time* em [`board/README.md`](../board/README.md)).
 - **`branch`:** o nome da branch da fatia, no padrão do time. É por ele que o quadro acha a fatia, já que o nome não segue o `slice_prefix`.
 
 Quando o dono pedir, monte o texto de um card ou de um épico para o board do time (título, descrição, critérios de aceite), no formato de lá, para ele colar. Depois, grave o id que o board devolver em `ticket`.

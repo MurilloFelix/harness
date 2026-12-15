@@ -162,3 +162,9 @@ export function takeShortcut() {
   pendingShortcut = null;
   return name;
 }
+
+// O id no board do time, com link quando o harness.yml diz o endereço.
+export function TicketLink({ item }) {
+  if (!item.ticket) return null;
+  return item.ticketUrl ? html`<a href=${item.ticketUrl} target="_blank" rel="noopener noreferrer">${item.ticket}</a>` : item.ticket;
+}

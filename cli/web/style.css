@@ -622,6 +622,21 @@ ul.plain {
   color: var(--owner);
 }
 
+/* O id no board do time (Kanbanize, Jira...), ao lado do id do Harness. */
+.card .ticket {
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.epic-ticket {
+  color: var(--muted);
+  font-size: 13px;
+}
+
 /* Arrastar: quem pode ir, para onde. O card que dá para mover mostra a mãozinha. */
 .card.movable {
   cursor: grab;

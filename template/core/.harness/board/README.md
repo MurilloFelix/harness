@@ -24,9 +24,10 @@ Um arquivo por card, `cards/<id>-<slug>.md`, a partir de [`_card.md`](_card.md).
 - **`cobre`**: os requisitos do épico (`R1`, `R2`) que este card entrega. O plano do card tem de entregá-los, e o crítico confere. Card sem épico, ou de épico sem requisitos, deixa vazio.
 - **`tipo`**: `fatia` (o padrão: passa pelo fluxo de plano), `correcao` (pequena, sem plano, ver *Quando pular plano e crítica* em [`workflow/slice.md`](../workflow/slice.md)) ou `release` (leva a integração para a estável).
 - **`prioridade`** (opcional): número. Ordem em que o Start é puxado: primeiro os cards com `prioridade`, do menor para o maior; depois os sem, por `id`. A ordem dos cards no épico não entra aqui: ela orienta o dono ao liberar e priorizar.
+- **`ticket`** (opcional): o id do card no board do time (Jira, Kanbanize...), quando o projeto tem um. O quadro mostra o id ao lado do `#id` do Harness, e a busca acha o card por ele. Com `ticket_label` e `ticket_url` no `harness.yml`, ele aparece com o nome do board e o link para lá (veja *O board do time*, abaixo). O épico aceita o mesmo campo. Projeto sem board do time deixa vazio.
 - **`coluna`**: só as colunas que **o dono** decide (tabela abaixo). As outras são calculadas.
 
-O corpo diz **o que entrega**, do ponto de vista de uso, e o que fica **fora**. É daí que o plano parte, e o crítico confere o plano contra o card. Depois que o plano é aprovado, o card fica congelado: só a `coluna` muda.
+O corpo diz **o que entrega**, do ponto de vista de uso, e o que fica **fora**. É daí que o plano parte, e o crítico confere o plano contra o card. Depois que o plano é aprovado, o card fica congelado: só a `coluna` muda (e o `ticket`, que não é do Harness: gravar o id que o board do time deu não muda o que o card entrega).
 
 ## Épico
 
@@ -41,6 +42,17 @@ O `status` diz onde o épico está, do pedido aos cards:
 | `quebrado` | Os cards foram criados, e todo requisito é coberto por pelo menos um. | o tech lead, pelo `/breakdown` |
 
 Épico de antes dos requisitos (sem `status`) continua valendo: só não passa pelo `/breakdown` sem antes ganhar os requisitos, o que o `/edit-epic` faz, reescrevendo-o no formato novo e citando os cards já feitos. O `/edit-epic` também muda os cards de um épico quebrado, sem tocar nos que já começaram ([`workflow/epic.md`](../workflow/epic.md#mudar-um-épico)). Trabalho pequeno não precisa de épico: um card sozinho basta.
+
+## O board do time
+
+Quando o projeto também é acompanhado num board do time (Jira, Kanbanize...), o card e o épico guardam o id de lá em `ticket`. Duas chaves opcionais do `harness.yml` dizem como mostrá-lo; projeto sem board do time não as tem:
+
+```yaml
+ticket_label: Kanbanize                                              # o nome que o quadro mostra ao lado do id
+ticket_url: https://<empresa>.kanbanize.com/ctrl_board/<board>/cards/{ticket}/details/   # o link; {ticket} vira o id
+```
+
+O Harness não escreve no board do time: o id entra no card quando o dono (ou o agente, a pedido dele) o copia de lá.
 
 ## Colunas
 
