@@ -28,7 +28,9 @@ export function normalizeRole(text) {
   return model ? `${base} (${model})` : base;
 }
 
-const HEADER = ['| Data | Papel | Arquivo | Tokens | Ferramentas | Duração |', '|---|---|---|---|---|---|'];
+// A coluna Agente só se preenche para um subagente continuado (SendMessage): ver countContinuations.
+const HEADER = ['| Data | Papel | Arquivo | Tokens | Ferramentas | Duração | Agente |', '|---|---|---|---|---|---|---|'];
+const OLD_HEADER = /^\|\s*Data\s*\|.*\|\s*Duração\s*\|\s*\n\|(?:\s*-+\s*\|){6}\s*$/im;
 
 // "48.210", "48,210", "48210" e "48k" viram 48210. O que não for número vira null.
 export function parseCount(text) {
@@ -69,7 +71,7 @@ export function parseUsage(text) {
     if (!/^\|/.test(line) || /^\|\s*-/.test(line) || /^\|\s*Data\s*\|/i.test(line)) continue;
     const cells = line.replace(/^\||\|\s*$/g, '').split('|').map((cell) => cell.trim());
     if (cells.length < 4) continue;
-    const [date, role, file, tokens, tools, duration] = cells;
+    const [date, role, file, tokens, tools, duration, agent] = cells;
     const row = {
       date,
       role: normalizeRole(role),
@@ -78,6 +80,7 @@ export function parseUsage(text) {
       tokens: parseCount(tokens),
       tools: parseCount(tools),
       seconds: parseDuration(duration),
+      agent: agent && agent !== '—' && agent !== '-' ? agent : null,
     };
     if (row.role && row.tokens !== null) rows.push(row);
   }
@@ -85,16 +88,43 @@ export function parseUsage(text) {
 }
 
 // Acrescenta uma linha; sem arquivo, cria com o título e o cabeçalho.
-export function addUsageRow(current, { title, date, role, file = null, tokens, tools = null, seconds = null }) {
+export function addUsageRow(current, { title, date, role, file = null, tokens, tools = null, seconds = null, agent = null }) {
   if (!role || !String(role).trim()) throw new Error(`diga o papel do subagente (${ROLES.join(', ')})`);
   if (!Number.isInteger(tokens) || tokens <= 0) throw new Error('os tokens precisam ser um número inteiro positivo');
-  const row = `| ${date} | ${normalizeRole(role)} | ${file ?? '—'} | ${tokens} | ${tools ?? '—'} | ${formatDuration(seconds)} |`;
+  const row = `| ${date} | ${normalizeRole(role)} | ${file ?? '—'} | ${tokens} | ${tools ?? '—'} | ${formatDuration(seconds)} | ${agent ?? '—'} |`;
   if (current === null || current === undefined || !current.trim()) {
     return [`# Consumo: ${title}`, '', 'Uma linha por chamada de subagente, anotada pelo tech lead quando ele volta. Veja `harness usage`.', '', ...HEADER, row, ''].join('\n');
   }
-  const text = current.replace(/\s*$/, '');
+  // Um arquivo de antes da coluna Agente ganha a coluna no cabeçalho; as linhas antigas ficam sem ela.
+  const text = current.replace(/\s*$/, '').replace(OLD_HEADER, HEADER.join('\n'));
   if (!/^\|\s*Data\s*\|/im.test(text)) return `${text}\n\n${HEADER.join('\n')}\n${row}\n`;
   return `${text}\n${row}\n`;
+}
+
+// Um subagente continuado (SendMessage) devolve, a cada chamada, o contexto inteiro dele, não só o
+// que a chamada acrescentou: somar as linhas contaria a mesma leitura várias vezes (no primeiro épico
+// planejado com um autor só, 2,1 milhões somados para um contexto que chegou a 353 mil). Para as
+// linhas com o mesmo Agente, em qualquer fatia, conta só o que cresceu desde a chamada anterior dele;
+// o contexto fica em `context`. Muda as linhas que recebe e as devolve.
+export function countContinuations(rows) {
+  const byAgent = new Map();
+  for (const row of rows) {
+    if (!row.agent) continue;
+    if (!byAgent.has(row.agent)) byAgent.set(row.agent, []);
+    byAgent.get(row.agent).push(row);
+  }
+  for (const calls of byAgent.values()) {
+    if (calls.length < 2) continue;
+    // O contexto só cresce: a ordem das chamadas é a dos tokens, mesmo em arquivos diferentes.
+    const ordered = [...calls].sort((a, b) => a.tokens - b.tokens);
+    let previous = 0;
+    for (const row of ordered) {
+      row.context = row.tokens;
+      row.tokens = Math.max(0, row.context - previous);
+      previous = row.context;
+    }
+  }
+  return rows;
 }
 
 // Totais da fatia: por papel e no total.

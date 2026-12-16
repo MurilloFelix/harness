@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { addUsageRow, compareUsage, normalizeRole, parseCount, parseDuration, parseUsage, summarizeUsage } from '../src/usage.js';
+import { addUsageRow, compareUsage, countContinuations, normalizeRole, parseCount, parseDuration, parseUsage, summarizeUsage } from '../src/usage.js';
 import { makeTemp } from './temp.js';
 
 const BIN = fileURLToPath(new URL('../bin/harness.js', import.meta.url));
@@ -17,7 +17,7 @@ test('consumo: números e durações como as pessoas escrevem', () => {
 test('consumo: o arquivo nasce com o cabeçalho, e as linhas se somam por papel', () => {
   let text = addUsageRow(null, { title: '7 Som', date: '2026-11-29', role: 'plan-critic', file: 'critique-r1.md', tokens: 48210, tools: 23, seconds: 190 });
   assert.match(text, /^# Consumo: 7 Som\n/);
-  assert.match(text, /\| 2026-11-29 \| plan-critic \| critique-r1\.md \| 48210 \| 23 \| 3m10s \|\n$/);
+  assert.match(text, /\| 2026-11-29 \| plan-critic \| critique-r1\.md \| 48210 \| 23 \| 3m10s \| — \|\n$/);
   text = addUsageRow(text, { title: 'x', date: '2026-11-29', role: 'plan-critic', tokens: 30000 });
   text = addUsageRow(text, { title: 'x', date: '2026-11-30', role: 'slice-implementer', tokens: 120000, seconds: 900 });
   const rows = parseUsage(text);
@@ -72,6 +72,24 @@ test('consumo: o papel anotado de qualquer jeito soma no papel certo, com o mode
   assert.deepEqual(comparison.byRole['plan-critic'], { slices: 1, averageTokens: 400, averageCalls: 2, tokensPerCall: 200 });
 });
 
+test('consumo: um agente continuado conta só o que o contexto cresceu, em qualquer fatia', () => {
+  // Um arquivo de antes da coluna Agente ganha a coluna no cabeçalho, e a linha antiga continua lida.
+  const old = '# Consumo: 3 X\n\n| Data | Papel | Arquivo | Tokens | Ferramentas | Duração |\n|---|---|---|---|---|---|\n| d | plan-critic | critique-r1.md | 100 | — | — |\n';
+  const text = addUsageRow(old, { title: 'x', date: 'd', role: 'plano', file: 'plan.md', tokens: 161000, agent: 'a1' });
+  assert.match(text, /\| Data \| Papel \| Arquivo \| Tokens \| Ferramentas \| Duração \| Agente \|\n\|---\|---\|---\|---\|---\|---\|---\|\n/);
+  assert.match(text, /\| d \| plano \| plan\.md \| 161000 \| — \| — \| a1 \|\n$/);
+  assert.deepEqual(parseUsage(text).map((row) => [row.role, row.tokens, row.agent]), [['plan-critic', 100, null], ['plano', 161000, 'a1']]);
+
+  // As chamadas do autor a1 em duas fatias, fora de ordem; o b2 foi chamado uma vez só e conta inteiro.
+  const cardA = [{ role: 'plano', tokens: 161000, agent: 'a1' }, { role: 'plano', tokens: 185000, agent: 'a1' }, { role: 'plan-critic', tokens: 90000, agent: null }];
+  const cardB = [{ role: 'plano', tokens: 353000, agent: 'a1' }, { role: 'plano', tokens: 225000, agent: 'a1' }, { role: 'plano', tokens: 170000, agent: 'b2' }];
+  countContinuations([...cardB, ...cardA]);
+  assert.deepEqual(cardA.map((row) => [row.tokens, row.context]), [[161000, 161000], [24000, 185000], [90000, undefined]]);
+  assert.deepEqual(cardB.map((row) => [row.tokens, row.context]), [[128000, 353000], [40000, 225000], [170000, undefined]]);
+  // O total do autor a1 é o maior contexto que ele teve, não a soma das quatro chamadas.
+  assert.equal([...cardA, ...cardB].filter((row) => row.agent === 'a1').reduce((sum, row) => sum + row.tokens, 0), 353000);
+});
+
 let repo;
 const git = (...args) => execFileSync('git', ['-C', repo, ...args], { stdio: 'pipe' });
 const write = (file, text) => {
@@ -86,12 +104,14 @@ before(() => {
   git('config', 'user.email', 't@t');
   git('config', 'user.name', 't');
   write('docs/board/cards/1-som.md', '---\nid: 1\ntitulo: Som\ncoluna: start\n---\n# 1: Som\n');
+  write('docs/board/cards/3-mudo.md', '---\nid: 3\ntitulo: Mudo\ncoluna: start\n---\n# 3: Mudo\n');
   write('docs/board/cards/2-volume.md', '---\nid: 2\ntitulo: Volume\ncoluna: feito\n---\n# 2: Volume\n');
   // O card 2 já foi mergeado: a pasta da fatia está na integração.
   write('docs/plans/2-volume/usage.md', '# Consumo: 2 Volume\n\n| Data | Papel | Arquivo | Tokens | Ferramentas | Duração |\n|---|---|---|---|---|---|\n| 2026-11-20 | plan-critic | critique-r1.md | 60.000 | 20 | 2m |\n| 2026-11-21 | slice-implementer | — | 140.000 | 80 | 20m |\n');
   git('add', '.');
   git('commit', '-q', '-m', 'quadro');
   git('worktree', 'add', '-q', '-b', 'slice/1-som', path.join(repo, '.worktrees', '1-som'));
+  git('worktree', 'add', '-q', '-b', 'slice/3-mudo', path.join(repo, '.worktrees', '3-mudo'));
 });
 
 after(() => fs.rmSync(repo, { recursive: true, force: true }));
@@ -108,4 +128,17 @@ test('harness usage: anota no worktree, mostra a fatia e compara com a já merge
   assert.match(harness('usage'), /Média por fatia: 120\.000 tokens \(2 fatia\(s\)\)/);
   assert.throws(() => harness('usage', '2', '--add', 'plan-critic', '--tokens', '1'), (error) => /não tem branch/.test(error.stderr));
   assert.throws(() => harness('usage', '1', '--add', 'plan-critic'), (error) => /diga os tokens/.test(error.stderr));
+});
+
+test('harness usage: o autor continuado em dois cards conta o contexto dele uma vez só', () => {
+  assert.match(harness('usage', '1', '--add', 'plano', '--tokens', '160000', '--file', 'plan.md', '--agent', 'a1'), /do agente a1/);
+  harness('usage', '1', '--add', 'plano', '--tokens', '185000', '--file', 'plan.md', '--agent', 'a1');
+  harness('usage', '3', '--add', 'plano', '--tokens', '225000', '--file', 'plan.md', '--agent', 'a1');
+  assert.match(fs.readFileSync(path.join(repo, '.worktrees/3-mudo/docs/plans/3-mudo/usage.md'), 'utf8'), /\| plano \| plan\.md \| 225000 \| — \| — \| a1 \|/);
+  const all = JSON.parse(harness('usage', '--json'));
+  const plano = Object.fromEntries(all.slices.map((slice) => [slice.id, slice.summary.byRole.plano?.tokens]));
+  assert.deepEqual(plano, { 1: 185000, 2: undefined, 3: 40000 });
+  // A fatia 3 sozinha também desconta: a chamada anterior do autor está na pasta do card 1.
+  assert.equal(JSON.parse(harness('usage', '3', '--json')).summary.tokens, 40000);
+  assert.match(harness('usage', '3'), /40\.000 tokens .*\(continuação; contexto 225\.000\)/);
 });
