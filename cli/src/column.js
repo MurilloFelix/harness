@@ -8,7 +8,7 @@ const OWNER_COLUMNS = ['ideias', 'backlog', 'start', 'feito', 'descartado'];
 export function computeColumn({ card, branch, pr, slice, openDependencies = [], releasePr }) {
   if (card.tipo === 'release') return releaseColumn(card, releasePr);
   if (!branch) return columnWithoutBranch(card, openDependencies);
-  const result = columnWithBranch(card, pr, slice);
+  const result = columnWithBranch(card, pr, slice, openDependencies);
   if (slice?.planChanged && result.column !== 'feito') {
     return { ...result, warning: 'o plano mudou depois da aprovação, fora das Emendas: volte o texto ou registre uma emenda' };
   }
@@ -25,7 +25,7 @@ function columnWithoutBranch(card, openDependencies) {
   return { column: card.coluna };
 }
 
-function columnWithBranch(card, pr, slice) {
+function columnWithBranch(card, pr, slice, openDependencies) {
   const shared = sharedRules(pr, slice);
   if (shared) return shared;
   if (card.tipo === 'correcao') {
@@ -33,7 +33,7 @@ function columnWithBranch(card, pr, slice) {
     if (pr === undefined) return agent('corrigindo ou abrindo o PR', { warning: 'estado do PR não conferido (sem gh)' });
     return agent('corrigindo');
   }
-  return sliceRules(pr, slice);
+  return sliceRules(pr, slice, openDependencies);
 }
 
 // Linhas 1 a 4 da tabela, que valem para fatia e correção.
@@ -45,8 +45,8 @@ function sharedRules(pr, slice) {
   return null;
 }
 
-// Linhas 5 a 10.
-function sliceRules(pr, slice) {
+// Linhas 5 a 11.
+function sliceRules(pr, slice, openDependencies = []) {
   if (!slice?.hasPlan) return agent('planejando');
   if (slice.pendingAmendments.length > 0) {
     return owner('emenda', { file: 'plan.md', detail: slice.pendingAmendments.join(', ') });
@@ -56,6 +56,11 @@ function sliceRules(pr, slice) {
     const reason = verification.checklistOpen > 0 ? 'teste' : 'merge';
     const extra = pr === undefined ? { warning: 'estado do PR não conferido (sem gh)' } : { link: pr.url };
     return owner(reason, { file: verification.file, ...extra });
+  }
+  // Plano aprovado antes de a dependência ser mergeada (o /plan-epic planeja o épico inteiro):
+  // ele espera a dependência como um card do Start, e só então vai para a trilha.
+  if (slice.planStatus === 'aprovado' && openDependencies.length > 0) {
+    return { column: 'bloqueado', detail: `plano aprovado; espera ${openDependencies.map((id) => `#${id}`).join(', ')}` };
   }
   const byStatus = {
     aprovado: 'esperando trilha',

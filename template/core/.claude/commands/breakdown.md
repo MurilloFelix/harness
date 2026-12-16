@@ -32,4 +32,4 @@ O dono disse: $ARGUMENTS
    - no épico, a seção *Cards* com cada card e o que ele cobre, e `status: quebrado`.
 5. Confira com `harness check-epic <slug>`, que inclui a cobertura, ou sem a CLI pela regra acima.
 6. **Commitar** na integração: `chore(quadro): cards do épico <slug>`, e push.
-7. Termine com o próximo passo: os cards estão no Backlog, e para o tech lead começar basta o dono dizer "libera o #N" (ou "libera os de cima"). Diga qual você liberaria primeiro e por quê.
+7. Termine com o próximo passo: os cards estão no Backlog, e há dois jeitos de começar. Um a um: basta o dono dizer "libera o #N" (ou "libera os de cima"), e cada plano é escrito quando chega a vez dele; diga qual você liberaria primeiro e por quê. Ou o épico inteiro: o `/plan-epic <slug>` planeja todos agora, o dono aprova em lote, e depois o ciclo só implementa.
