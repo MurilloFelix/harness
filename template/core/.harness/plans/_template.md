@@ -7,6 +7,7 @@
 - **Épico:** [<título>](../../board/epics/<slug>.md) | _nenhum_
 - **ADRs relacionados:** <links>
 - **Spike:** [`spike.md`](spike.md) | _não houve_
+- **Contrato:** _(só quando o plano é escrito antes do merge de uma dependência, no `/plan-epic`)_ planejado antes do merge de #<id> (usa o plano dele: <o que usa>). Antes de implementar, uma revalidação confere o que foi mergeado.
 - **Trilha:** independente de: <cards que podem implementar junto, ou "qualquer um">. Conflita com: <cards que mexem nos mesmos módulos; espera o merge deles>. Arquivos comuns: <lista>. Se outro chegar antes à integração: <o que muda aqui>.
 
 ## Objetivo

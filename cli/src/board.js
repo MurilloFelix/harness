@@ -139,8 +139,8 @@ export function loadBoard(dir, { useGitHub = true, pullRequestsFor = listPullReq
       releasePr: card.tipo === 'release' && !layout.workspace ? releasePrFor(pullRequests.get(root), card, params) : undefined,
     });
   // Dependência cumprida é a que está em Feito no quadro: `coluna: feito` no card, ou o PR já
-  // mergeado, antes de o `harness prune` gravar o feito. A coluna de um card com branch não
-  // depende das dependências, então ela sai primeiro.
+  // mergeado, antes de o `harness prune` gravar o feito. Se um card com branch está feito não
+  // depende das dependências, então isso sai primeiro; a coluna final de cada um, depois.
   const withBranch = new Map(located.filter((item) => item.branch).map((item) => [item.card.id, columnOf(item, new Set())]));
   const doneIds = new Set(
     located
@@ -150,7 +150,7 @@ export function loadBoard(dir, { useGitHub = true, pullRequestsFor = listPullReq
 
   const entries = located.map((item) => {
     const { card, repo, branch, worktree, slice, pr, prs, pathOf } = item;
-    const result = withBranch.get(card.id) ?? columnOf(item, doneIds);
+    const result = columnOf(item, doneIds);
     return {
       ...card,
       ...ticketLink(card.ticket, params),

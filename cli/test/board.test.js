@@ -315,3 +315,24 @@ test('ticket_url sem {ticket} ou fora de http(s) vira aviso e fica sem link', ()
   assert.match(warnings[0], /"ticket_url" precisa ser um endereço http\(s\) com \{ticket\}/);
   assert.equal(fromYaml('ticket_url: javascript:alert({ticket})\n').params.ticketUrl, null);
 });
+
+test('plano aprovado espera a dependência no Bloqueado e vai para a trilha quando ela é feita', () => {
+  const root = makeTemp('harness-plano-epico-');
+  try {
+    git(root, 'init', '-q', '-b', 'dev');
+    card(root, 1, 'base', { coluna: 'start' });
+    card(root, 2, 'depois', { coluna: 'start', depende: '[1]' });
+    git(root, 'add', '.');
+    git(root, 'commit', '-q', '-m', 'quadro');
+    const worktree = path.join(root, '.worktrees', '2-depois');
+    git(root, 'worktree', 'add', '-q', '-b', 'slice/2-depois', worktree);
+    write(worktree, 'docs/plans/2-depois/plan.md', '- **Status:** Aprovado (2026-12-15)\n');
+    const waiting = loadBoard(root, { useGitHub: false }).cards.find((entry) => entry.id === 2);
+    assert.deepEqual([waiting.column, waiting.detail], ['bloqueado', 'plano aprovado; espera #1']);
+    card(root, 1, 'base', { coluna: 'feito' });
+    const free = loadBoard(root, { useGitHub: false }).cards.find((entry) => entry.id === 2);
+    assert.deepEqual([free.column, free.detail], ['agente', 'esperando trilha']);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

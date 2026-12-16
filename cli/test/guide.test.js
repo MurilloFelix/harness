@@ -167,3 +167,15 @@ test('guia: épico no formato antigo e concluído não aparece, porque o que já
   const legacy = fromBoard(board).also.find((line) => line.startsWith('Épico(s) no formato antigo'));
   assert.ok(legacy.startsWith('Épico(s) no formato antigo (remap, vazio):'), legacy);
 });
+
+test('épico quebrado que ainda não começou: o /next oferece liberar um a um ou o /plan-epic', () => {
+  const epics = [{ slug: 'fontes', titulo: 'Fontes', status: 'quebrado' }];
+  const cards = [card(21, 'backlog', { epico: 'fontes' }), card(22, 'backlog', { epico: 'fontes', depende: [21] }), card(23, 'ideias')];
+  const offer = fromBoard({ ...board(cards), epics }).now.find((item) => item.includes('/plan-epic'));
+  assert.match(offer, /Épico "Fontes" pronto para começar \(2 cards\): libere os cards um a um \("libera o #21"/);
+  assert.match(offer, /rode o \/plan-epic fontes para planejar todos agora/);
+  // Começou (um card tem branch) ou tem um card só: o fluxo de sempre, sem a oferta.
+  const started = [card(21, 'agente', { epico: 'fontes', branch: 'slice/21-x' }), card(22, 'backlog', { epico: 'fontes' })];
+  assert.ok(!fromBoard({ ...board(started), epics }).now.some((item) => item.includes('/plan-epic')));
+  assert.ok(!fromBoard({ ...board([card(21, 'backlog', { epico: 'fontes' })]), epics }).now.some((item) => item.includes('/plan-epic')));
+});

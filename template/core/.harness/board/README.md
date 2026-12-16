@@ -61,7 +61,7 @@ O Harness não escreve no board do time: o id entra no card quando o dono (ou o 
 | **Ideias** | dono | `coluna: ideias`. Rascunho; pode nem ter épico. |
 | **Backlog** | dono | `coluna: backlog`. Escrito, mas não liberado. |
 | **Start** | dono | `coluna: start`, sem branch e sem dependência aberta. Liberado: o tech lead pode puxar. |
-| **Bloqueado** | calculado | `coluna: start`, sem branch, com algum card de `depende` ainda não mergeado. |
+| **Bloqueado** | calculado | `coluna: start`, sem branch, com algum card de `depende` ainda não mergeado. Ou: com branch e o plano já aprovado (pelo `/plan-epic`), esperando uma dependência ser mergeada para ir à trilha. |
 | **Com o agente** | calculado | Tem branch (ou PR de release), e a tabela abaixo diz que é a vez do agente. |
 | **Com você** | calculado | Tem branch (ou PR de release), e a tabela abaixo diz que é a vez do dono, com o motivo. |
 | **Feito** | calculado | `coluna: feito` na integração, sem branch aberta. |
@@ -82,9 +82,10 @@ Para card `fatia`. A primeira linha que vale decide. "Branch" é `slice/<id>-<sl
 | 5 | `plan.md` com uma *Emenda* sem "aprovado por" | Com você: **emenda** |
 | 6 | PR aberto, última `verification-rN.md` `APROVADO`, checklist manual toda marcada | Com você: **merge** |
 | 7 | PR aberto, última `verification-rN.md` `APROVADO`, checklist com item aberto | Com você: **teste** |
-| 8 | `Status` do `plan.md` é `Aprovado`, `Em implementação` ou `Implementado` | Com o agente (esperando trilha, implementando, verificando ou abrindo o PR) |
-| 9 | Última `critique-rN.md` `APROVADO` ou `APROVADO COM RESSALVAS`, plano ainda não aprovado | Com você: **plano** |
-| 10 | Qualquer outro caso (rascunho, crítica pedindo revisão) | Com o agente (planejando) |
+| 8 | `Status` do `plan.md` é `Aprovado` com algum card de `depende` ainda não mergeado | Bloqueado (plano aprovado; espera a dependência) |
+| 9 | `Status` do `plan.md` é `Aprovado`, `Em implementação` ou `Implementado` | Com o agente (esperando trilha, implementando, verificando ou abrindo o PR) |
+| 10 | Última `critique-rN.md` `APROVADO` ou `APROVADO COM RESSALVAS`, plano ainda não aprovado | Com você: **plano** |
+| 11 | Qualquer outro caso (rascunho, crítica pedindo revisão) | Com o agente (planejando) |
 
 Card `correcao` não tem plano: a branch é `fix/<id>-<slug>`, e valem as linhas 1 a 4 (o `pendencias.md` fica na mesma pasta `.harness/plans/<id>-<slug>/`, se for preciso); depois, **Com você: merge** com o PR aberto, e **Com o agente** no resto.
 

@@ -23,7 +23,7 @@ export function Home({ data, onOpenCard, onOpenEpic }) {
   const blocked = cards.filter((card) => card.column === 'bloqueado');
   const epics = (board.epics ?? []).filter((epic) => epic.status === 'rascunho' || epic.status === 'refinado');
   const { tracks, openPlans, ownerQueue } = board.capacity;
-  const agentHints = data.guide.now.filter((item) => /\/cycle|\/epic|\/breakdown|vazio|libera o/.test(item));
+  const agentHints = data.guide.now.filter((item) => /\/cycle|\/epic|\/plan-epic|\/breakdown|vazio|libera o/.test(item));
 
   return html`
     <section class="home">

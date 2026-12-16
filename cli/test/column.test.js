@@ -78,24 +78,33 @@ test('sem gh, a verificação aprovada vai para o dono com aviso', () => {
   assert.match(result.warning, /sem gh/);
 });
 
-test('linha 8: plano aprovado ou implementando é do agente', () => {
+test('linha 9: plano aprovado ou implementando é do agente', () => {
   assert.equal(withBranch({ slice: slice({ planStatus: 'aprovado' }) }).detail, 'esperando trilha');
   assert.equal(withBranch({ slice: slice({ planStatus: 'em-implementacao' }) }).detail, 'implementando');
 });
 
-test('linha 8 ganha da 9: plano aprovado não volta para o dono pela crítica', () => {
+test('linha 8: plano aprovado com dependência aberta (planejado com o épico) fica bloqueado; em implementação, não', () => {
+  const waiting = withBranch({ slice: slice({ planStatus: 'aprovado' }), openDependencies: [12, 13] });
+  assert.deepEqual([waiting.column, waiting.detail], ['bloqueado', 'plano aprovado; espera #12, #13']);
+  // Já implementando, a dependência não muda nada: ela só segura o começo.
+  assert.equal(withBranch({ slice: slice({ planStatus: 'em-implementacao' }), openDependencies: [12] }).detail, 'implementando');
+  // Ainda planejando, o card planeja: o /plan-epic escreve o plano antes de a dependência entrar.
+  assert.equal(withBranch({ slice: slice({ planStatus: 'em-critica' }), openDependencies: [12] }).column, 'agente');
+});
+
+test('linha 9 ganha da 10: plano aprovado não volta para o dono pela crítica', () => {
   const result = withBranch({ slice: slice({ planStatus: 'aprovado', lastCritique: { verdict: 'aprovado' } }) });
   assert.equal(result.column, 'agente');
 });
 
-test('linha 9: crítica aprovada com plano não aprovado é do dono', () => {
+test('linha 10: crítica aprovada com plano não aprovado é do dono', () => {
   for (const verdict of ['aprovado', 'aprovado-com-ressalvas']) {
     const result = withBranch({ slice: slice({ lastCritique: { verdict } }) });
     assert.deepEqual([result.reason, result.file], ['plano', 'plan.md']);
   }
 });
 
-test('linha 10: crítica pedindo revisão, rascunho ou sem plano é do agente', () => {
+test('linha 11: crítica pedindo revisão, rascunho ou sem plano é do agente', () => {
   assert.equal(withBranch({ slice: slice({ lastCritique: { verdict: 'precisa-revisao' } }) }).detail, 'revisando o plano');
   assert.equal(withBranch({ slice: slice({ hasPlan: false, planStatus: null }) }).detail, 'planejando');
 });

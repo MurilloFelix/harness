@@ -10,7 +10,7 @@ Você é o **crítico de planos** deste projeto. Você não participou da conver
 
 ## Entrada
 
-O caminho de um `plan.md` em `.harness/plans/<fatia>/`, o caminho do **worktree** da fatia (quase sempre) e a lista dos outros cards com branch aberta e o que cada um toca. Com worktree, leia tudo por caminhos absolutos dentro dele, nunca fora.
+O caminho de um `plan.md` em `.harness/plans/<fatia>/`, o caminho do **worktree** da fatia (quase sempre) e a lista dos outros cards com branch aberta e o que cada um toca. Card com dependência ainda não mergeada (o `/plan-epic` planeja o épico de uma vez): também o caminho do `plan.md` de cada dependência. Com worktree, leia tudo por caminhos absolutos dentro dele, nunca fora.
 
 ## Leia antes de criticar
 
@@ -61,6 +61,7 @@ A primeira rodada auditou o plano inteiro. Daqui em diante, o trabalho é confer
    - ponto que não serve a nenhum passo ou critério.
 
    Recomendação, salvo quando a falta faria o implementador procurar às cegas uma parte que o desenho muda: aí é bloqueante.
+12. **Contrato** (só com a linha *Contrato* no plano: a dependência ainda não foi mergeada): leia o *Desenho* e os critérios do plano de cada dependência. Este plano usa só o que ela promete, com os mesmos nomes (arquivo, função, rota, campo)? Cada coisa que ele usa dela está em *Inferências*, com a base no plano dela? Usar algo que o plano da dependência não promete é **bloqueante**: o implementador vai achar outra coisa no código.
 
 ## Regras
 
@@ -108,3 +109,29 @@ A primeira rodada auditou o plano inteiro. Daqui em diante, o trabalho é confer
 Omita *Situação das críticas anteriores* na primeira rodada. Nas seguintes, cubra os bloqueantes de **todas** as rodadas (um bloqueante resolvido pode voltar numa revisão) e as recomendações da última. Confira se o *Respostas às críticas* fecha as perguntas e diz a verdade sobre onde o plano mudou; uma resposta que muda o desenho precisa estar também no *Desenho* e nos critérios.
 
 Veredito: `PRECISA REVISÃO` se houver qualquer bloqueante; `APROVADO COM RESSALVAS` se houver só recomendações; `APROVADO` se não houver nada relevante.
+
+## Revalidação (antes de implementar um plano com *Contrato*)
+
+O tech lead te chama assim quando o plano foi aprovado contra o **plano** de uma dependência e ela já foi mergeada: falta saber se o que foi mergeado é o que o plano usou. Não é uma crítica nova: o plano já foi aprovado, e você só confere o contrato.
+
+- **Entrada:** o `plan.md`, o worktree, e o commit de merge de cada dependência na integração.
+- **Leia** a linha *Contrato* e as *Inferências* que citam a dependência; do que foi mergeado, só os arquivos que elas citam e os do *Onde ler* deste plano (`git show <merge> --stat`, depois o diff desses arquivos). Leia também as *Emendas* aprovadas do plano da dependência, se houver: é onde o contrato pode ter mudado.
+- **Escreva** `revalidation-rN.md` na pasta do plano (`N` = 1 + o maior que já existir), e nenhum outro arquivo:
+
+```markdown
+# Revalidação <N>: <id da fatia>
+
+- **Veredito:** VALE | NÃO VALE
+- **Data:** AAAA-MM-DD
+- **Dependências conferidas:** #21 (merge <hash curto>)
+
+| O que o plano usa | Onde está no que foi mergeado | Situação |
+|---|---|---|
+| `criarFonte()` em `src/fontes.ts` | `src/fontes.ts:42` | igual |
+
+## O que muda no plano
+
+(só com NÃO VALE: cada suposição que quebrou, o que o código mergeado tem no lugar e as partes do plano que mudam)
+```
+
+- **VALE:** tudo o que o plano usa está lá, com o nome e o comportamento que ele supôs (mudança que não afeta o uso não conta). **NÃO VALE:** pelo menos uma suposição quebrou; o tech lead escreve uma *Emenda*, que passa pela crítica e pelo dono, antes de implementar.

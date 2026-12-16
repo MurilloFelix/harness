@@ -61,6 +61,15 @@ function projectStage(root, { useGitHub, templateRoot }) {
   return fromBoard(loadBoard(root, { useGitHub }));
 }
 
+// Os cards de fatia de um épico quebrado que ainda não começou: nenhum card dele tem branch ou
+// está feito. É aí que o dono escolhe entre liberar um a um e o /plan-epic.
+function epicToStart(epic, cards) {
+  if (epic.status !== 'quebrado') return [];
+  const own = cards.filter((card) => card.epico === epic.slug && card.column !== 'descartado');
+  if (own.some((card) => card.branch || card.column === 'feito')) return [];
+  return own.filter((card) => card.tipo === 'fatia').sort((a, b) => a.id - b.id);
+}
+
 export function fromBoard(board) {
   const by = (column) => board.cards.filter((card) => card.column === column);
   const owner = by('dono');
@@ -97,6 +106,12 @@ export function fromBoard(board) {
   for (const epic of board.epics ?? []) {
     if (epic.status === 'rascunho') now.push(`Épico "${epic.titulo}" em rascunho: rode o /epic ${epic.slug} para refinar (perguntas e inferências).`);
     if (epic.status === 'refinado') now.push(`Épico "${epic.titulo}" refinado: rode o /breakdown ${epic.slug} para virar cards.`);
+    const toStart = epicToStart(epic, board.cards);
+    if (toStart.length >= 2) {
+      now.push(
+        `Épico "${epic.titulo}" pronto para começar (${toStart.length} cards): libere os cards um a um ("libera o #${toStart[0].id}"; cada plano é escrito quando chega a vez dele, o fluxo de sempre) ou rode o /plan-epic ${epic.slug} para planejar todos agora, aprovar os planos em lote e depois o ciclo só implementar.`,
+      );
+    }
   }
   // Épico concluído fica como está: reescrever o que já foi entregue não ajuda ninguém.
   const legacy = (board.epics ?? []).filter((epic) => epic.status === null && !epicDone(epic, board.cards)).map((epic) => epic.slug);

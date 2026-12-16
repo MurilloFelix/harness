@@ -50,3 +50,13 @@ Uma **trilha** é um card com o **agente implementando**: uma fatia com `Status:
 - **Todas saem da integração**, nunca uma da outra, e cada uma no seu worktree.
 - **O plano declara a trilha** (campo **Trilha**): com quais cards pode implementar junto, com quais conflita, quais arquivos tocam em comum (índices, docs compartilhados, arquivos gerados; o `project.md` lista os de sempre) e o que muda se outro chegar antes à integração. O crítico cobra isso, com a lista de cards abertos que o tech lead passa a ele.
 - **Quem chega depois se atualiza** (passo 3.3 do [ciclo](cycle.md#cada-volta)): a branch traz a integração por **merge** (nunca rebase), resolve os arquivos comuns, regenera o que for gerado e roda a **Verificação** de novo. Se o merge mexeu em algo que um critério cita, roda uma nova rodada de verificação.
+
+## Planejar o épico de uma vez
+
+O fluxo de sempre planeja cada card quando ele sai do Start, contra o código daquele momento. O `/plan-epic` é a alternativa, **opcional**: o dono reserva um tempo, o tech lead planeja e critica todos os cards de um épico de uma vez, o dono aprova em lote, e depois o `/cycle` só implementa, verifica e chama para testar.
+
+- **Na ordem das dependências.** Primeiro os cards que não dependem de ninguém do épico; cada camada começa quando os planos de que ela depende passaram pelo crítico.
+- **Contrato.** Card cuja dependência ainda não foi mergeada é planejado contra o **plano** dela, não contra o código: o plano ganha a linha *Contrato*, usa só o que o plano da dependência promete, com os mesmos nomes, e registra cada uso em *Inferências*. O crítico confere esse contrato.
+- **Um autor para o épico.** O mesmo `plan-author` escreve os planos um depois do outro e reaproveita o que já leu do épico e do código.
+- **Plano aprovado espera a dependência.** Com a dependência ainda aberta, o card fica em **Bloqueado** ("plano aprovado; espera #21"), mesmo com o plano aprovado. Quando ela é mergeada, ele vai para a trilha.
+- **Revalidação antes de implementar.** O que foi mergeado pode não ser exatamente o que o plano da dependência prometia (uma emenda, um desvio do implementador). Antes de implementar um plano com *Contrato*, o `plan-critic` confere só isso e escreve `revalidation-rN.md`: `VALE` segue; `NÃO VALE` vira *Emenda*. É o preço de planejar antes, e é pequeno: ele lê só o que o plano usa da dependência.
