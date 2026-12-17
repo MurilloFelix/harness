@@ -7,7 +7,8 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { verificationCommands } from '../src/baseline.js';
 import { loadBoard, locateSlice, openProject } from '../src/board.js';
-import { coreDrift, readRegistry } from '../src/install.js';
+import { coreDrift, mainCheckout, readRegistry, register } from '../src/install.js';
+import { projectList } from '../src/web/server.js';
 import { planPrune } from '../src/prune.js';
 import { layoutOf, projectDir } from '../src/layout.js';
 import { makeTemp } from './temp.js';
@@ -167,6 +168,30 @@ test('o registro de projetos só lista os que ainda têm o Harness', (t) => {
   process.env.HARNESS_HOME = home;
   t.after(() => (before === undefined ? delete process.env.HARNESS_HOME : (process.env.HARNESS_HOME = before)));
   assert.deepEqual(readRegistry(), [installed, legacy]);
+});
+
+test('o registro troca um worktree pelo checkout principal: o mesmo projeto não aparece duas vezes', (t) => {
+  const home = tempDir(t, 'harness-home-');
+  const main = tempDir(t, 'harness-ws-');
+  const git = gitIn(main);
+  git('init', '-q', '-b', 'main');
+  write(main, '.harness/manifest.json', '{"files":{}}');
+  git('add', '.');
+  git('commit', '-q', '-m', 'inicio');
+  const worktree = path.join(main, '.worktrees', 'harness-update');
+  git('worktree', 'add', '-q', '-b', 'chore/harness-update', worktree);
+  const before = process.env.HARNESS_HOME;
+  process.env.HARNESS_HOME = home;
+  t.after(() => (before === undefined ? delete process.env.HARNESS_HOME : (process.env.HARNESS_HOME = before)));
+
+  assert.equal(mainCheckout(worktree), main);
+  assert.equal(mainCheckout(main), main);
+  write(home, 'projects.json', JSON.stringify([main, worktree]));
+  assert.deepEqual(readRegistry(), [main]);
+  write(home, 'projects.json', '[]');
+  register(worktree);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(home, 'projects.json'), 'utf8')), [main]);
+  assert.deepEqual(projectList(worktree), [main]);
 });
 
 test('workspace: o core atrás não acusa o PR template, que o workspace não instala', (t) => {

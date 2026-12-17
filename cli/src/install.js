@@ -246,7 +246,24 @@ export function readRegistry() {
   } catch {
     return [];
   }
-  return projects.filter(isInstalled);
+  return [...new Set(projects.map(mainCheckout))].filter(isInstalled);
+}
+
+// O checkout principal de uma pasta que é um worktree do git, ou a própria pasta. Um
+// `harness update` rodado num worktree (a branch que leva a atualização ao PR) registrava o
+// worktree, e o quadro mostrava o mesmo projeto duas vezes. Só lê arquivos: o `.git` do
+// worktree aponta para `.git/worktrees/<nome>`, e o `commondir` de lá, para o `.git` principal.
+export function mainCheckout(dir) {
+  const resolved = path.resolve(dir);
+  try {
+    const pointer = fs.readFileSync(path.join(resolved, '.git'), 'utf8').match(/^gitdir:\s*(.+?)\s*$/m);
+    if (!pointer) return resolved;
+    const gitDir = path.resolve(resolved, pointer[1]);
+    const common = path.resolve(gitDir, fs.readFileSync(path.join(gitDir, 'commondir'), 'utf8').trim());
+    return path.basename(common) === '.git' ? path.dirname(common) : resolved;
+  } catch {
+    return resolved;
+  }
 }
 
 export function isInstalled(dir) {
@@ -254,7 +271,7 @@ export function isInstalled(dir) {
 }
 
 export function register(target) {
-  const projects = [...new Set([...readRegistry(), path.resolve(target)])].sort();
+  const projects = [...new Set([...readRegistry(), mainCheckout(target)])].sort();
   fs.mkdirSync(path.dirname(registryFile()), { recursive: true });
   fs.writeFileSync(registryFile(), `${JSON.stringify(projects, null, 2)}\n`);
 }

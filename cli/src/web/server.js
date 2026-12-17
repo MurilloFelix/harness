@@ -12,7 +12,7 @@ import { listPullRequestsAsync } from '../github.js';
 import { fromBoard } from '../guide.js';
 import { fileVersion, performAction } from '../owner-actions.js';
 import { layoutOf } from '../layout.js';
-import { HARNESS_ROOT, readRegistry } from '../install.js';
+import { HARNESS_ROOT, mainCheckout, readRegistry } from '../install.js';
 
 const STATIC_DIR = fileURLToPath(new URL('../../web/', import.meta.url));
 const TYPES = {
@@ -51,9 +51,10 @@ export function createServer({ projects, useGitHub = true, pullRequestsFor }) {
   return server;
 }
 
-// O projeto atual primeiro, depois os registrados pelo install/update, sem repetir.
+// O projeto atual primeiro, depois os registrados pelo install/update, sem repetir. Aberto
+// de dentro de um worktree, o atual é o checkout principal: é o mesmo projeto.
 export function projectList(current) {
-  const all = [path.resolve(current), ...readRegistry().map((dir) => path.resolve(dir))];
+  const all = [mainCheckout(current), ...readRegistry().map((dir) => path.resolve(dir))];
   return [...new Set(all)].filter((dir) => fs.existsSync(dir));
 }
 
