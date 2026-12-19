@@ -224,3 +224,17 @@ test('piloto: no modo guiado, nem a aprovação automática nem o merge', (t) =>
   assert.throws(() => harness(root, 'approve', '4', '--auto'), (error) => /modo guiado/.test(error.stderr));
   assert.throws(() => harness(root, 'merge', '4', '--dry-run'), (error) => /modo guiado: o merge é do dono/.test(error.stdout));
 });
+
+test('todo motivo da coluna Com você tem texto no guia, no quadro em texto e na página', async () => {
+  const source = fs.readFileSync(fileURLToPath(new URL('../src/column.js', import.meta.url)), 'utf8');
+  const reasons = [...new Set([...source.matchAll(/owner\('([\w-]+)'/g)].map((match) => match[1]))];
+  assert.ok(reasons.includes('teste-release'));
+  const { OWNER_ACTIONS } = await import('../src/guide.js');
+  const { REASONS: TEXT } = await import('../src/format.js');
+  const { REASONS: PAGE } = await import('../web/lib.js');
+  for (const reason of reasons) {
+    assert.equal(typeof OWNER_ACTIONS[reason], 'function', `guia: ${reason}`);
+    assert.ok(TEXT[reason], `harness status: ${reason}`);
+    assert.ok(PAGE[reason], `página: ${reason}`);
+  }
+});
