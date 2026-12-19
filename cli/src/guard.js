@@ -10,14 +10,15 @@ import { HARNESS_DIR, layoutOf, projectDir } from './layout.js';
 // `{ reason }` é bloqueado, com o motivo dito ao agente. Não é uma caixa de areia: um agente
 // decidido acha outro caminho. É o corrimão que pega o engano comum.
 //
-// - merge do PR (`gh pr merge`): é do dono, no GitHub;
+// - merge do PR (`gh pr merge`): é do dono, no GitHub; no modo piloto, o agente mergeia na
+//   integração só pelo `harness merge`, que confere as condições;
 // - push forçado e rebase: a branch publicada só recebe merge;
 // - plano aprovado: o texto congelado e a aprovação não mudam fora das Emendas, e aprovar
 //   (o plano ou uma emenda) é só pelo `harness approve`, com as palavras do dono;
 // - modo silencioso: nada do Harness entra no git do time.
 
 const REASONS = {
-  merge: 'o merge do PR é só do dono, no GitHub. Diga ao dono que o PR está pronto para o merge.',
+  merge: 'o gh pr merge direto não passa. No modo guiado, o merge é só do dono, no GitHub: diga a ele que o PR está pronto. No modo piloto, rode harness merge <card>, que confere a verificação, o CI e o conflito antes de mergear na integração.',
   force: 'push forçado reescreve a branch publicada. Traga a integração por merge e dê um push normal.',
   rebase: 'rebase reescreve a branch. Traga a integração por merge (git merge), nunca por rebase.',
   frozen: 'o plano está aprovado e o texto dele está congelado (o hash da Aprovação). Registre a mudança como uma Emenda no fim do plano, para o dono aprovar.',

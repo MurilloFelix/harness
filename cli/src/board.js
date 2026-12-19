@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { computeColumn } from './column.js';
+import { autonomyOf, autonomyWarnings } from './pilot.js';
 import { loadConfig } from './config.js';
 import { parseFrontMatter } from './frontmatter.js';
 import { byBranch, createGit } from './git.js';
@@ -135,6 +136,7 @@ export function loadBoard(dir, { useGitHub = true, pullRequestsFor = listPullReq
       branch,
       pr,
       slice,
+      autonomy: autonomyOf(card, params, layout).mode,
       openDependencies: card.depende.filter((id) => !doneIds.has(id)),
       releasePr: card.tipo === 'release' && !layout.workspace ? releasePrFor(pullRequests.get(root), card, params) : undefined,
     });
@@ -171,7 +173,7 @@ export function loadBoard(dir, { useGitHub = true, pullRequestsFor = listPullReq
   if (useGitHub && project.repos.some((repo) => repo.git && pullRequests.get(repo.dir) === null)) {
     warnings.unshift('gh indisponível: o estado dos PRs não foi conferido');
   }
-  warnings.unshift(...config.warnings, ...workspaceWarnings(project));
+  warnings.unshift(...config.warnings, ...workspaceWarnings(project), ...autonomyWarnings(cards, params, layout));
   const drift = coreDrift(root);
   if (drift?.length > 0) {
     warnings.push(`${drift.length} arquivo(s) do core estão atrás do Harness: peça "atualiza o Harness" no chat ou rode harness update`);
@@ -250,6 +252,7 @@ function readCards(root, layout) {
         repo: repoNames(data.repo)[0] ?? null,
         repos: repoNames(data.repo),
         branch: typeof data.branch === 'string' && data.branch ? data.branch : null,
+        autonomia: data.autonomia ?? null,
         cardFile: `${layout.cards}/${name}`,
       };
     })

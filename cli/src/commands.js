@@ -32,6 +32,7 @@ Comandos:
                                  Diz o caminho do próximo arquivo de rodada da fatia.
   approve <card> [--amendment E1] Registra a aprovação do dono: o plano (com a data e o hash) ou uma emenda.
   move <card> <coluna>           Muda a coluna de um card sem branch (ideias, backlog, start, descartado).
+  merge <card> [--dry-run]       Modo piloto: mergeia na integração o PR que passou na verificação, depois de conferir cada condição.
   prune [--dry-run]              Apaga o worktree e a branch (local e remota) dos cards com PR mergeado, depois de o gh confirmar.
   prompt [nome] [texto]          O texto de um comando ou agente do Harness, para usar fora do Claude Code (Codex, Cursor, sessão nova).
   guard                          As travas: o hook do Claude Code que recusa o merge do PR, o push forçado, o rebase,
@@ -49,7 +50,7 @@ Opções:
   --repo <pasta>   Pasta do projeto (padrão: a pasta atual)
   --json           Saída em JSON (next, status, config, check-plan, check-epic, usage, prune e issues)
   --no-gh          Não consulta os PRs no GitHub (status)
-  --dry-run        Mostra o que install, update e prune fariam, sem mudar nada
+  --dry-run        Mostra o que install, update, merge e prune fariam, sem mudar nada
   --force          install e update: sobrescrevem o core alterado no projeto e ignoram mudanças sem commit`;
 
 const REPO = { repo: { type: 'string', default: process.cwd() } };

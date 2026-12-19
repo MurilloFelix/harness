@@ -21,6 +21,10 @@ const KEYS = {
   first_card_id: { name: 'firstCardId', fallback: 1, kind: 'count' },
   owner: { name: 'owner', fallback: null, kind: 'text' },
   fix_model: { name: 'fixModel', fallback: 'haiku', kind: 'model' },
+  // Quanto o agente anda sem o dono: `guiado` (o dono aprova, testa e mergeia cada card) ou
+  // `piloto` (o plano se aprova sem bloqueante, o agente mergeia na integração e o teste do
+  // dono fica para o release). Um card pode trocar pelo campo `autonomia`.
+  autonomy: { name: 'autonomy', fallback: 'guiado', kind: 'choice', choices: ['guiado', 'piloto'] },
   repos: { name: 'repos', fallback: [], kind: 'list' },
   // O board do time (Jira, Kanbanize...): só nos projetos que usam um. O nome que o quadro
   // mostra ao lado do `ticket` do card e o link dele, com `{ticket}` no lugar do id.
@@ -121,6 +125,7 @@ function sourcesFor(given) {
 function invalid(spec, value) {
   if (spec.kind === 'count' && !(Number.isInteger(value) && value >= 1)) return 'precisa ser um número inteiro a partir de 1';
   if (spec.kind === 'text' && (typeof value !== 'string' || value === '')) return 'não pode ficar vazio';
+  if (spec.kind === 'choice' && !spec.choices.includes(value)) return `precisa ser ${spec.choices.join(' ou ')}`;
   // Modelo: um nome (haiku, sonnet, opus...) ou vazio, que deixa o do arquivo do agente.
   if (spec.kind === 'list' && !(value === null || (Array.isArray(value) && value.every((item) => typeof item === 'string' && item)))) {
     return 'precisa ser uma lista de pastas, como [app, api]';

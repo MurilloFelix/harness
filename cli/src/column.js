@@ -2,13 +2,17 @@
 // quem chama junta o card, a branch, o PR e os arquivos da fatia.
 //
 // `pr` é `null` quando não há PR e `undefined` quando o estado dos PRs não pôde ser consultado.
+// `autonomy` é o modo que vale para o card (`guiado` ou `piloto`, ver pilot.js): no piloto, o
+// PR aprovado pelo verificador é mergeado pelo agente, e o teste manual fica para o release.
+
+import { ciSummary } from './github.js';
 
 const OWNER_COLUMNS = ['ideias', 'backlog', 'start', 'feito', 'descartado'];
 
-export function computeColumn({ card, branch, pr, slice, openDependencies = [], releasePr }) {
+export function computeColumn({ card, branch, pr, slice, openDependencies = [], releasePr, autonomy = 'guiado' }) {
   if (card.tipo === 'release') return releaseColumn(card, releasePr);
   if (!branch) return columnWithoutBranch(card, openDependencies);
-  const result = columnWithBranch(card, pr, slice, openDependencies);
+  const result = columnWithBranch(card, pr, slice, openDependencies, autonomy);
   if (slice?.planChanged && result.column !== 'feito') {
     return { ...result, warning: 'o plano mudou depois da aprovação, fora das Emendas: volte o texto ou registre uma emenda' };
   }
@@ -25,15 +29,15 @@ function columnWithoutBranch(card, openDependencies) {
   return { column: card.coluna };
 }
 
-function columnWithBranch(card, pr, slice, openDependencies) {
+function columnWithBranch(card, pr, slice, openDependencies, autonomy) {
   const shared = sharedRules(pr, slice);
   if (shared) return shared;
   if (card.tipo === 'correcao') {
-    if (pr?.state === 'OPEN') return owner('merge', { link: pr.url });
+    if (pr?.state === 'OPEN') return autonomy === 'piloto' ? agentMerge(pr) : owner('merge', { link: pr.url });
     if (pr === undefined) return agent('corrigindo ou abrindo o PR', { warning: 'estado do PR não conferido (sem gh)' });
     return agent('corrigindo');
   }
-  return sliceRules(pr, slice, openDependencies);
+  return sliceRules(pr, slice, openDependencies, autonomy);
 }
 
 // Linhas 1 a 4 da tabela, que valem para fatia e correção.
@@ -46,13 +50,14 @@ function sharedRules(pr, slice) {
 }
 
 // Linhas 5 a 11.
-function sliceRules(pr, slice, openDependencies = []) {
+function sliceRules(pr, slice, openDependencies = [], autonomy = 'guiado') {
   if (!slice?.hasPlan) return agent('planejando');
   if (slice.pendingAmendments.length > 0) {
     return owner('emenda', { file: 'plan.md', detail: slice.pendingAmendments.join(', ') });
   }
   const verification = slice.lastVerification;
   if (verification?.result === 'aprovado' && (pr?.state === 'OPEN' || pr === undefined)) {
+    if (autonomy === 'piloto') return agentMerge(pr, verification.file);
     const reason = verification.checklistOpen > 0 ? 'teste' : 'merge';
     const extra = pr === undefined ? { warning: 'estado do PR não conferido (sem gh)' } : { link: pr.url };
     return owner(reason, { file: verification.file, ...extra });
@@ -82,6 +87,17 @@ function releaseColumn(card, releasePr) {
   }
   if (card.coluna === 'start') return agent('abrir o PR de release');
   return columnWithoutBranch(card, []);
+}
+
+// Piloto: o PR aprovado é do agente, que mergeia na integração pelo `harness merge` quando o
+// CI deixa. A checklist manual que sobrou vai para o teste do release.
+function agentMerge(pr, file) {
+  const extra = file ? { file } : {};
+  if (pr === undefined) return agent('mergear na integração (harness merge)', { ...extra, warning: 'estado do PR não conferido (sem gh)' });
+  const ci = ciSummary(pr.statusCheckRollup);
+  if (ci === 'falhou') return agent('o CI do PR falhou: corrigir antes do merge', { ...extra, link: pr.url });
+  if (ci === 'rodando') return agent('esperando o CI para mergear', { ...extra, link: pr.url });
+  return agent('mergear na integração (harness merge)', { ...extra, link: pr.url });
 }
 
 function owner(reason, extra = {}) {

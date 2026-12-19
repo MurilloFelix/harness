@@ -38,6 +38,11 @@ export function createGit(dir) {
       }
       return tips;
     },
+    // Os arquivos que mudaram entre dois commits, ou null se algum deles não existe aqui.
+    changedFiles(from, to) {
+      const output = tryRun(['diff', '--name-only', '-z', from, to]);
+      return output === null ? null : output.split('\0').filter(Boolean);
+    },
     listFiles(branch, folder) {
       const output = tryRun(['ls-tree', '--name-only', `${branch}:${folder}`]);
       return output ? output.split(/\r?\n/).filter(Boolean) : [];

@@ -33,6 +33,17 @@ export function listPullRequestsAsync(dir) {
   });
 }
 
+// O PR aberto de uma branch, consultado agora (o merge não confia num cache), com o que o
+// merge confere. Devolve null sem PR aberto ou sem o `gh`.
+export function viewPullRequest(dir, branch) {
+  try {
+    const output = execFileSync('gh', ['pr', 'view', branch, '--json', `${FIELDS},mergeable,headRefOid`], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    return JSON.parse(output);
+  } catch {
+    return null;
+  }
+}
+
 // O PR mais recente de cada branch: se um foi fechado e outro aberto depois, vale o novo.
 export function latestByBranch(pullRequests) {
   const map = new Map();

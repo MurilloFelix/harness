@@ -20,5 +20,8 @@ verification_rounds: 3        # rodadas de verificação antes de chamar você
 first_card_id: 1              # id do primeiro card do projeto
 owner: <seu nome>             # quem aprova os planos e faz o merge
 
+# Autonomia: quanto o agente anda sem você
+autonomy: guiado              # guiado: você aprova, testa e mergeia cada card. piloto: o agente mergeia na integração o que o verificador aprovou (harness merge), e o seu teste fica para o release; precisa de integração separada da estável
+
 # Modelos (o tech lead passa ao chamar o subagente; vazio = o do arquivo do agente)
 fix_model: haiku              # slice-implementer num card de correção: pequeno, com um modelo mais barato

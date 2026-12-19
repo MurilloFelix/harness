@@ -79,6 +79,7 @@ test('veredito da crítica', () => {
 test('verificação: resultado e checklist manual', () => {
   const text = [
     '- **Resultado:** APROVADO',
+    '- **Commit:** `abc1234`',
     '',
     '## Critérios',
     '- [ ] isto não é da checklist',
@@ -91,7 +92,7 @@ test('verificação: resultado e checklist manual', () => {
     '',
     '## git status',
   ].join('\n');
-  assert.deepEqual(verificationState(text), { result: 'aprovado', checklistOpen: 1, checklistDone: 1 });
+  assert.deepEqual(verificationState(text), { result: 'aprovado', checklistOpen: 1, checklistDone: 1, commit: 'abc1234' });
 });
 
 test('pendências: conta só os itens de primeiro nível abertos', () => {

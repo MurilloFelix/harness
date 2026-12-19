@@ -129,7 +129,7 @@ test('harness guard: responde a recusa no formato do Claude Code, e erro não bl
   const decision = JSON.parse(denied.output).hookSpecificOutput;
   assert.equal(decision.hookEventName, 'PreToolUse');
   assert.equal(decision.permissionDecision, 'deny');
-  assert.match(decision.permissionDecisionReason, /^Trava do Harness: o merge do PR é só do dono/);
+  assert.match(decision.permissionDecisionReason, /^Trava do Harness: o gh pr merge direto não passa..*harness merge <card>/);
   assert.deepEqual(run(JSON.stringify({ tool_name: 'Bash', cwd: process.cwd(), tool_input: { command: 'git status' } })), { code: 0, output: '' });
   assert.deepEqual(run('não é json'), { code: 0, output: '' });
   assert.deepEqual(run(JSON.stringify({ tool_name: 'Read', tool_input: { file_path: 'x' } })), { code: 0, output: '' });
