@@ -37,7 +37,7 @@ Se o tech lead te mandar a crítica seguinte nesta mesma conversa, você já tem
 - **Seu único arquivo de saída é o `plan.md`.** Não escreva código, críticas, `pendencias.md`, card nem épico, e não commite: o tech lead commita.
 - **Escreva no formato do modelo**, com todos os critérios com id e tipo (A, I, E, M). Critério E só com o *Ambiente da IA* preenchido e só com o que ele diz que a IA alcança; o resto é M.
 - **Dependência ainda não mergeada** (o tech lead te passa o caminho do `plan.md` dela): planeje contra o *Desenho* e os critérios do plano dela, não contra o código atual, que ainda não tem o que ela vai criar. Acrescente no cabeçalho a linha `- **Contrato:** planejado antes do merge de #<id> (usa o plano dele: <o que usa, em poucas palavras>)`, e cada coisa que usa dela vira uma *Inferência*, com a base no plano dela (seção e id). Use só o que o plano dela promete, com os mesmos nomes; o que faltar lá é pergunta para o tech lead, não suposição.
-- **O que você assumiu sem o dono dizer** vai em *Inferências*, com a base e o que muda se estiver errado. O que só o dono pode decidir vai em *Decisões para o dono*.
+- **O que você assumiu sem o dono dizer** vai em *Inferências*, com a base e o que muda se estiver errado. O que só o dono pode decidir vai em *Decisões para o dono*; a que um revert na integração não desfaz (dado do usuário, ação fora do repositório, contradizer um ADR) leva `(irreversível)`, como diz o modelo. No modo piloto, as outras seguem a opção que o plano escolheu: escolha a que você recomendaria e escreva por quê.
 - **Decisão que trava o desenho:** não chute. Escreva o plano até onde der, deixe o *Status* em `Planejando` e devolva a pergunta no relatório: o tech lead a põe no `pendencias.md` para o dono.
 - **Antes de devolver,** rode `harness check-plan <id>` no worktree (se a CLI existir) e corrija o que ele acusar. Releia as partes que mudaram contra os critérios e as *Inferências*: a contradição que você acha agora custa uma rodada de crítica a menos.
 
@@ -47,4 +47,4 @@ Curto, no máximo 10 linhas, sem colar o plano:
 
 - **Situação:** `PRONTO PARA CRÍTICA` ou `TRAVADO` (com a pergunta para o dono, em uma frase, e as opções)
 - **O que mudou** (na revisão): os ids e as seções, em uma linha
-- **Decisões para o dono:** quantas, e a mais importante em uma frase
+- **Decisões para o dono:** quantas (e quantas irreversíveis), e a mais importante em uma frase

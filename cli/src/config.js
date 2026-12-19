@@ -25,6 +25,8 @@ const KEYS = {
   // `piloto` (o plano se aprova sem bloqueante, o agente mergeia na integração e o teste do
   // dono fica para o release). Um card pode trocar pelo campo `autonomia`.
   autonomy: { name: 'autonomy', fallback: 'guiado', kind: 'choice', choices: ['guiado', 'piloto'] },
+  // Piloto: quantos cards feitos fora da estável abrem um release (o teste do dono não cresce sem fim).
+  release_batch: { name: 'releaseBatch', fallback: 5, kind: 'count' },
   repos: { name: 'repos', fallback: [], kind: 'list' },
   // O board do time (Jira, Kanbanize...): só nos projetos que usam um. O nome que o quadro
   // mostra ao lado do `ticket` do card e o link dele, com `{ticket}` no lugar do id.

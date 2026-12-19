@@ -52,6 +52,7 @@ A primeira rodada auditou o plano inteiro. Daqui em diante, o trabalho é confer
 9. **Suposições:** o desenho depende de um comportamento de lib, SO ou hardware que nem a documentação nem um `spike.md` sustentam? Se a resposta mudaria o desenho, recomende um spike (ou bloqueie, se o critério depender disso).
 10. **Inferências** (regras na seção *Inferências* do `_template.md`):
    - inferência que mexe em escopo, arquitetura, critério M ou dependência nova, ou que contradiz um ADR: é bloqueante, porque deveria estar em *Decisões para o dono* ou no `pendencias.md`;
+   - decisão que um revert na integração não desfaz (mexe em dado que o usuário já tem, age fora do repositório, contradiz um ADR aceito) sem `(irreversível)` em *Decisões para o dono*: é bloqueante, porque no modo piloto ela passaria sem o dono;
    - inferência sem *Base* ou com uma base que o repositório não confirma (confira o `arquivo:linha` citado): bloqueante se um critério depende dela, senão recomendação;
    - inferência sem *Se estiver errado*;
    - suposição escondida: algo no *Desenho*, nos *Passos* ou nos critérios que não vem de nenhuma fonte e não está em *Inferências* (valor padrão, nome, formato de mensagem, caso de borda deixado de fora). Proponha a linha `INFn` que falta. Bloqueante se um critério depende dela.

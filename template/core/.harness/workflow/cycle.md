@@ -2,7 +2,7 @@
 
 <!-- Arquivo do Harness (genérico). Não edite aqui: mude no Harness e atualize com `harness update`. O que é do projeto fica no project.md. -->
 
-Parte do [fluxo de trabalho](../workflow.md). É o que o `/cycle` segue. Decisão do dono se registra como manda [O que o dono faz](owner.md); de quem é a vez de cada card sai do `harness status --json` (sem a CLI, da tabela *Colunas* de [`board/README.md`](../board/README.md#colunas)); os limites ficam no `harness.yml`. O fluxo de uma fatia, as trilhas e o spike estão em [`slice.md`](slice.md); branches e PR, em [`branches.md`](branches.md).
+Parte do [fluxo de trabalho](../workflow.md). É o que o `/cycle` segue. No **modo piloto** (`autonomy: piloto` no `harness config`), leia também o [`pilot.md`](pilot.md): ele diz o que muda em cada parada. Decisão do dono se registra como manda [O que o dono faz](owner.md); de quem é a vez de cada card sai do `harness status --json` (sem a CLI, da tabela *Colunas* de [`board/README.md`](../board/README.md#colunas)); os limites ficam no `harness.yml`. O fluxo de uma fatia, as trilhas e o spike estão em [`slice.md`](slice.md); branches e PR, em [`branches.md`](branches.md).
 
 O tech lead trabalha em ciclos. Um ciclo começa quando o dono pede (`/cycle`, "segue", "liberei a 31") e **recomeça sozinho** sempre que um passo termina (um subagente voltou, um commit foi feito). Ele só para quando nada mais pode andar sem o dono. Não pergunta "quer que eu continue?": se há algo liberado para fazer, faz.
 

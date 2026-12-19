@@ -1,4 +1,4 @@
-import { planChangedSinceApproval } from './edits.js';
+import { irreversibleDecisions, planChangedSinceApproval } from './edits.js';
 import { field, normalize, section, topLevelBoxes } from './markdown.js';
 
 const PLAN_STATUSES = [
@@ -19,6 +19,7 @@ export function readSlice(source) {
     planChanged: plan !== null && planChangedSinceApproval(plan),
     planStatus: plan === null ? null : planStatus(plan),
     pendingAmendments: plan === null ? [] : pendingAmendments(plan),
+    irreversible: plan === null ? [] : irreversibleDecisions(plan),
     lastCritique: lastRound(files, /^critique-r(\d+)\.md$/, (text) => ({ verdict: critiqueVerdict(text) }), source),
     lastVerification: lastRound(files, /^verification-r(\d+)\.md$/, verificationState, source),
     pendencias: pendencias(source.read('pendencias.md')),

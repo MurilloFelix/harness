@@ -74,13 +74,21 @@ function sliceRules(pr, slice, openDependencies = [], autonomy = 'guiado') {
   };
   if (byStatus[slice.planStatus]) return agent(byStatus[slice.planStatus]);
   const verdict = slice.lastCritique?.verdict;
-  if (verdict === 'aprovado' || verdict === 'aprovado-com-ressalvas') return owner('plano', { file: 'plan.md' });
+  if (verdict === 'aprovado' || verdict === 'aprovado-com-ressalvas') {
+    // Piloto: sem decisão irreversível, o próprio agente aprova o plano (harness approve --auto).
+    if (autonomy === 'piloto' && !(slice.irreversible?.length > 0)) return agent('aprovar o plano pelo piloto (harness approve --auto)', { file: 'plan.md' });
+    return owner('plano', { file: 'plan.md' });
+  }
   return agent(slice.lastCritique ? 'revisando o plano' : 'planejando');
 }
 
 function releaseColumn(card, releasePr) {
   if (card.coluna === 'feito' || card.coluna === 'descartado') return { column: card.coluna };
-  if (releasePr?.state === 'OPEN') return owner('release', { link: releasePr.url });
+  if (releasePr?.state === 'OPEN') {
+    // Piloto: o teste do release e as decisões do piloto vêm antes do merge na estável.
+    if (card.releaseOpen > 0) return owner('teste-release', { link: releasePr.url, detail: `${card.releaseOpen} item(ns) no teste do release` });
+    return owner('release', { link: releasePr.url });
+  }
   if (releasePr?.state === 'MERGED') return { column: 'feito', detail: 'PR de release mergeado: marcar o card como feito' };
   if (card.coluna === 'start' && releasePr === undefined) {
     return agent('abrir ou acompanhar o PR de release', { warning: 'estado do PR não conferido (sem gh)' });

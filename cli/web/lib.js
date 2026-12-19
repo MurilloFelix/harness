@@ -84,6 +84,7 @@ export const REASONS = {
   teste: 'testar',
   merge: 'fazer o merge',
   release: 'release',
+  'teste-release': 'testar o release',
 };
 
 export function statusOf(card) {
@@ -95,7 +96,7 @@ export function statusOf(card) {
 // de progresso da lista "Em andamento". É uma indicação, não uma medida.
 export function progressOf(card) {
   if (card.column === 'feito') return 100;
-  if (card.column === 'dono') return { plano: 35, decisao: 20, emenda: 60, teste: 90, merge: 95, release: 95 }[card.reason] ?? 50;
+  if (card.column === 'dono') return { plano: 35, decisao: 20, emenda: 60, teste: 90, merge: 95, release: 95, 'teste-release': 92 }[card.reason] ?? 50;
   const byStatus = { 'em-critica': 25, aprovado: 40, 'em-implementacao': 60, implementado: 80 };
   return byStatus[card.planStatus] ?? (card.tipo === 'correcao' ? 50 : 10);
 }

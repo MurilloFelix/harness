@@ -87,7 +87,7 @@ Para card `fatia`. A primeira linha que vale decide. "Branch" é `slice/<id>-<sl
 | 10 | Última `critique-rN.md` `APROVADO` ou `APROVADO COM RESSALVAS`, plano ainda não aprovado | Com você: **plano** |
 | 11 | Qualquer outro caso (rascunho, crítica pedindo revisão) | Com o agente (planejando) |
 
-**Modo piloto** (`autonomy: piloto` no `harness.yml`, ou `autonomia: piloto` no card): as linhas 6 e 7 ficam **Com o agente**, que mergeia na integração pelo `harness merge` assim que o CI deixa; a checklist manual que sobrou vai para o teste do release. O piloto só vale com a integração separada da estável e fora do modo silencioso e do workspace; onde não vale, o card segue o guiado e o `harness status` avisa.
+**Modo piloto** (`autonomy: piloto` no `harness.yml`, ou `autonomia: piloto` no card): as linhas 6 e 7 ficam **Com o agente**, que mergeia na integração pelo `harness merge` assim que o CI deixa; a checklist manual que sobrou vai para o teste do release. A linha 10 também fica **Com o agente** (`harness approve --auto`), a não ser que o plano tenha uma decisão `(irreversível)`. O card `release` com o PR aberto fica **Com você: testar o release** enquanto o *Teste do release* ou as *Decisões do piloto* dele tiverem item aberto ([`pilot.md`](../workflow/pilot.md)). O piloto só vale com a integração separada da estável e fora do modo silencioso e do workspace; onde não vale, o card segue o guiado e o `harness status` avisa.
 
 Card `correcao` não tem plano: a branch é `fix/<id>-<slug>`, e valem as linhas 1 a 4 (o `pendencias.md` fica na mesma pasta `.harness/plans/<id>-<slug>/`, se for preciso); depois, **Com você: merge** com o PR aberto (no piloto, **Com o agente**, que mergeia), e **Com o agente** no resto.
 

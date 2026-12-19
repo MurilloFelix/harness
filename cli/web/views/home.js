@@ -9,6 +9,7 @@ const ACTION_LABEL = {
   teste: 'Abrir a checklist',
   merge: 'Abrir a verificação',
   release: 'Ver o release',
+  'teste-release': 'Abrir o teste do release',
 };
 
 // A tela inicial: o resumo do projeto. Primeiro o que espera o dono, com o botão que leva
@@ -37,6 +38,7 @@ export function Home({ data, onOpenCard, onOpenEpic }) {
         <${Metric} label="Com o agente" value=${agent.length} />
         <${Metric} label="Trilhas" value=${`${tracks.used}/${tracks.limit}`} />
         <${Metric} label="Planos abertos" value=${`${openPlans.used}/${openPlans.limit}`} />
+        ${board.releaseTest && (board.releaseTest.items > 0 || board.releaseTest.decisions > 0) && html`<${Metric} label="Teste do release" value=${board.releaseTest.items + board.releaseTest.decisions} />`}
         ${ownerQueue && html`<${Metric} label="Teste e merge" value=${`${ownerQueue.used}/${ownerQueue.limit}`} tone=${ownerQueue.used >= ownerQueue.limit ? 'owner' : ''} />`}
       </div>
 

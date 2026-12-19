@@ -31,8 +31,12 @@ Comandos:
   round <card> <critique|verification> [--amendment E1]
                                  Diz o caminho do próximo arquivo de rodada da fatia.
   approve <card> [--amendment E1] Registra a aprovação do dono: o plano (com a data e o hash) ou uma emenda.
+  approve <card> --auto          Modo piloto: o agente aprova o plano com a crítica aprovada e sem decisão irreversível.
   move <card> <coluna>           Muda a coluna de um card sem branch (ideias, backlog, start, descartado).
+  move --epic <slug> start       Libera o épico: os cards dele no Backlog vão para o Start.
   merge <card> [--dry-run]       Modo piloto: mergeia na integração o PR que passou na verificação, depois de conferir cada condição.
+  release-test [<card> --write]  Modo piloto: o teste do release (itens M e decisões do piloto dos cards ainda fora da estável);
+                                 com o card de release e --write, grava no card, guardando o que o dono já marcou.
   prune [--dry-run]              Apaga o worktree e a branch (local e remota) dos cards com PR mergeado, depois de o gh confirmar.
   prompt [nome] [texto]          O texto de um comando ou agente do Harness, para usar fora do Claude Code (Codex, Cursor, sessão nova).
   guard                          As travas: o hook do Claude Code que recusa o merge do PR, o push forçado, o rebase,

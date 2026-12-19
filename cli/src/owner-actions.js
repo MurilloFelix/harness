@@ -16,6 +16,7 @@ import {
   today,
 } from './edits.js';
 import { readEpics } from './epics.js';
+import { autonomyOf } from './pilot.js';
 import { readSlice } from './slice.js';
 
 // O que o dono decide, gravado no arquivo certo do jeito que ele mesmo escreveria. Não
@@ -32,6 +33,7 @@ export function performAction(dir, action, { date = today() } = {}) {
   const project = openProject(dir);
   if (action.type === 'vision') return saveVision(project, action, date);
   if (action.type === 'new-idea') return newIdea(project, action, date);
+  if (action.type === 'release-epic') return releaseEpic(project, action);
   const card = findCard(project, Number(action.id));
   const handler = HANDLERS[action.type];
   if (!handler) throw new EditError(`ação desconhecida: ${action.type}`);
@@ -48,14 +50,20 @@ const HANDLERS = {
     return { file, message: `#${card.id} movido para ${column}` };
   },
 
-  'approve-plan'(project, card, { expect }, date) {
+  'approve-plan'(project, card, { expect, auto = false }, date) {
     const { file, state } = sliceFile(project, card, 'plan.md');
     const verdict = state.lastCritique?.verdict;
     if (verdict !== 'aprovado' && verdict !== 'aprovado-com-ressalvas') {
-      throw new EditError(`o plano de #${card.id} ainda não tem uma crítica aprovada: ele chega para você depois do plan-critic`);
+      throw new EditError(`o plano de #${card.id} ainda não tem uma crítica aprovada: ${auto ? 'rode o plan-critic até não sobrar bloqueante' : 'ele chega para você depois do plan-critic'}`);
     }
-    write(file, approvePlan(read(file, expect), date));
-    return { file, message: `plano de #${card.id} aprovado em ${date}; daqui em diante ele está congelado (mudança só por emenda)` };
+    if (auto) {
+      const mode = autonomyOf(card, project.params, project.layout);
+      if (mode.mode !== 'piloto') throw new EditError(`#${card.id} está no modo guiado${mode.blocked ? ` (${mode.blocked})` : ''}: o plano é aprovado pelo dono`);
+      if (state.irreversible.length > 0) throw new EditError(`o plano de #${card.id} tem decisão irreversível, que é do dono: ${state.irreversible.join('; ')}`);
+      if (state.pendencias.owner > 0) throw new EditError(`#${card.id} tem pergunta aberta para o dono no pendencias.md`);
+    }
+    write(file, approvePlan(read(file, expect), date, { pilot: auto }));
+    return { file, message: `plano de #${card.id} aprovado${auto ? ' pelo piloto' : ''} em ${date}; daqui em diante ele está congelado (mudança só por emenda)${auto ? '. As Decisões para o dono vão para a revisão do release' : ''}` };
   },
 
   'approve-amendment'(project, card, { amendment, expect }, date) {
@@ -93,6 +101,20 @@ const HANDLERS = {
     return { file: target, message: `pedido registrado para o agente em #${card.id}` };
   },
 };
+
+// Liberar o épico: os cards dele no Backlog vão todos para o Start, e o `depende` diz a ordem.
+// O que está em Ideias fica (é ideia, não trabalho combinado), e card com branch já anda.
+function releaseEpic(project, { epic }) {
+  const slug = typeof epic === 'string' ? epic.trim() : '';
+  if (!readEpics(project.root).some((candidate) => candidate.slug === slug)) throw new EditError(`o épico "${slug}" não existe em ${project.layout.epics}`);
+  const cards = project.cards.filter((card) => card.epico === slug && card.coluna === 'backlog' && !locateSlice(project, card).branch);
+  if (cards.length === 0) throw new EditError(`o épico "${slug}" não tem card no Backlog para liberar`);
+  for (const card of cards) {
+    const file = path.join(project.root, card.cardFile);
+    write(file, setCardColumn(read(file), 'start'));
+  }
+  return { file: path.join(project.root, project.layout.cards), ids: cards.map((card) => card.id), message: `épico ${slug} liberado: ${cards.map((card) => `#${card.id}`).join(', ')} no Start` };
+}
 
 // Uma ideia nova vira card em Ideias, no checkout principal (card só nasce na integração), com
 // o maior id + 1. `wx` não deixa sobrescrever um arquivo que tenha aparecido no meio tempo.

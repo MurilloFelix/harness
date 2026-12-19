@@ -155,7 +155,10 @@ Uma linha por bloqueante tratado, recomendação adotada ou deixada de fora, e p
 
 Escolhas que o plano faz e que o dono aprova junto com ele: alternativas descartadas, comportamentos discutíveis, divergências do card, cards criados em Ideias por causa desta fatia. Cada uma diz o que sai do plano se o dono não quiser.
 
+Marque com `(irreversível)` a decisão que um revert na integração não desfaz: mexer em dado que o usuário já tem (migração, formato salvo, apagar), agir fora do repositório (publicar, serviço pago, conta) ou contradizer um ADR aceito. No [modo piloto](../workflow/pilot.md), só ela para o plano no dono; as outras seguem a opção do plano e vão para a revisão do release.
+
 - **<decisão>:** <por quê>. Se não quiser: <critérios / seções que mudam>.
+- **<decisão>** (irreversível)**:** <por quê>. Se não quiser: <critérios / seções que mudam>.
 
 ## Inferências (na aprovação)
 

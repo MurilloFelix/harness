@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { computeColumn } from './column.js';
-import { autonomyOf, autonomyWarnings } from './pilot.js';
+import { autonomyOf, autonomyWarnings, pilotBlocked } from './pilot.js';
+import { releaseOpenItems, releaseTest } from './release.js';
 import { loadConfig } from './config.js';
 import { parseFrontMatter } from './frontmatter.js';
 import { byBranch, createGit } from './git.js';
@@ -179,7 +180,15 @@ export function loadBoard(dir, { useGitHub = true, pullRequestsFor = listPullReq
     warnings.push(`${drift.length} arquivo(s) do core estão atrás do Harness: peça "atualiza o Harness" no chat ou rode harness update`);
   }
   warnings.push(...brokenDependencies(entries));
-  return { root, layout: project.layout, params, cards: entries, epics: readEpics(root).map((epic) => ({ ...epic, ...ticketLink(epic.ticket, params) })), capacity: capacity(entries, params), warnings };
+  return { root, layout: project.layout, params, releaseTest: releaseSummary(project), cards: entries, epics: readEpics(root).map((epic) => ({ ...epic, ...ticketLink(epic.ticket, params) })), capacity: capacity(entries, params), warnings };
+}
+
+// O teste do release que se acumulou: os itens M e as decisões do piloto dos cards feitos na
+// integração que a estável ainda não tem. Só onde o piloto pode valer.
+function releaseSummary(project) {
+  if (pilotBlocked(project.params, project.layout) || !project.git) return null;
+  const test = releaseTest(project, project.git.changedFiles(project.params.stable, project.params.integration));
+  return { items: test.items.length, decisions: test.decisions.length, cards: new Set([...test.items, ...test.decisions].map((item) => item.card)).size };
 }
 
 // No workspace: repositório da lista que não existe, e card que não diz o repositório (ou
@@ -235,7 +244,8 @@ function readCards(root, layout) {
     .readdirSync(dir)
     .filter((name) => /^\d+-.+\.md$/.test(name))
     .map((name) => {
-      const { data } = parseFrontMatter(fs.readFileSync(path.join(dir, name), 'utf8'));
+      const text = fs.readFileSync(path.join(dir, name), 'utf8');
+      const { data } = parseFrontMatter(text);
       const base = name.slice(0, -'.md'.length);
       return {
         id: typeof data.id === 'number' ? data.id : Number(base.split('-')[0]),
@@ -253,6 +263,8 @@ function readCards(root, layout) {
         repos: repoNames(data.repo),
         branch: typeof data.branch === 'string' && data.branch ? data.branch : null,
         autonomia: data.autonomia ?? null,
+        // Card de release: os itens do teste do release e das decisões do piloto ainda abertos.
+        releaseOpen: data.tipo === 'release' ? releaseOpenItems(text) : 0,
         cardFile: `${layout.cards}/${name}`,
       };
     })

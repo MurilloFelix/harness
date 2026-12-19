@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { headingLines, linesOutsideFences, normalize, topLevelItems } from './markdown.js';
+import { headingLines, linesOutsideFences, normalize, section, topLevelItems } from './markdown.js';
 
 // As edições que são do dono (.harness/workflow/owner.md, "O que o dono faz"), como transformações de
 // texto puras: recebem o arquivo e devolvem o arquivo novo, ou lançam um erro que explica por
@@ -109,16 +109,27 @@ export function planChangedSinceApproval(plan) {
   return approval !== null && approval.hash !== planHash(plan);
 }
 
-export function approvePlan(plan, date) {
+// `pilot`: a aprovação do modo piloto, sem o dono, que fica dita no Status.
+export function approvePlan(plan, date, { pilot = false } = {}) {
   const status = /^- \*\*Status:\*\*\s*(.*)$/m.exec(plan);
   if (!status) throw new EditError('o plano não tem a linha "Status"');
   if (/^(aprovado|em implementa|implementado)/.test(normalize(status[1]))) throw new EditError('o plano já está aprovado');
-  let text = plan.replace(/^- \*\*Status:\*\*.*$/m, `- **Status:** Aprovado (${date})`);
+  let text = plan.replace(/^- \*\*Status:\*\*.*$/m, `- **Status:** Aprovado${pilot ? ' pelo piloto' : ''} (${date})`);
   const field = `- **Aprovação:** ${date}, hash ${planHash(text)}`;
   text = /^- \*\*Aprovação:\*\*.*$/m.test(text)
     ? text.replace(/^- \*\*Aprovação:\*\*.*$/m, field)
     : text.replace(/^(- \*\*Status:\*\*.*)$/m, `$1\n${field}`);
   return text;
+}
+
+// As *Decisões para o dono* que o autor marcou como irreversíveis (`(irreversível)` no item):
+// no modo piloto, são as únicas que param o plano no dono.
+export function irreversibleDecisions(plan) {
+  const text = section(plan, 'Decisões para o dono') ?? '';
+  return text
+    .split(/\r?\n/)
+    .filter((line) => /^- /.test(line) && /\(irrevers[ií]vel\)/i.test(line) && !line.includes('<decisão>'))
+    .map((line) => line.replace(/^- /, '').trim());
 }
 
 // --- emendas ---

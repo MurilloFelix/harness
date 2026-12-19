@@ -1,6 +1,6 @@
 import { useEffect, useState } from '../vendor/preact-htm.mjs';
 import { inline, renderMarkdown, splitFrontMatter } from '../markdown.js';
-import { html, statusOf, TicketLink } from '../lib.js';
+import { act, html, statusOf, TicketLink, toast } from '../lib.js';
 import { PageHead } from './page-head.js';
 
 // Os épicos em três colunas: à esquerda, a lista (com as seções do épico aberto); no meio, o
@@ -79,7 +79,7 @@ const GROUPS = [
   ['concluido', 'Concluídos'],
 ];
 
-export function Epics({ data, epic: selected, onOpenCard, onOpenEpic }) {
+export function Epics({ data, project, epic: selected, onOpenCard, onOpenEpic, onChanged }) {
   const { board, coverage } = data;
   const subtitle = 'Os marcos do projeto: o texto de cada um, o progresso e os cards que o entregam.';
   if (board.epics.length === 0) {
@@ -104,7 +104,7 @@ export function Epics({ data, epic: selected, onOpenCard, onOpenEpic }) {
           cards=${board.cards}
           onOpenCard=${onOpenCard}
         />
-        <${EpicSide} epic=${current.epic} stats=${current.stats} coverage=${coverage[current.epic.slug] ?? {}} onOpenCard=${onOpenCard} />
+        <${EpicSide} epic=${current.epic} stats=${current.stats} coverage=${coverage[current.epic.slug] ?? {}} project=${project} onOpenCard=${onOpenCard} onChanged=${onChanged} />
       </div>
     </section>
   `;
@@ -237,8 +237,21 @@ function Requirements({ body, coverage, byId, onOpenCard }) {
   `;
 }
 
-function EpicSide({ epic, stats, coverage, onOpenCard }) {
+function EpicSide({ epic, stats, coverage, project, onOpenCard, onChanged }) {
   const [allDone, setAllDone] = useState(false);
+  const backlog = stats.byColumn.backlog ?? [];
+  // Liberar o épico: os cards no Backlog vão para o Start de uma vez (no modo piloto, é a
+  // única parada do dono antes do release).
+  async function release() {
+    if (!confirm(`Liberar o épico ${epic.titulo ?? epic.slug}? ${backlog.length} card(s) do Backlog vão para o Start.`)) return;
+    try {
+      const body = await act(project, { type: 'release-epic', epic: epic.slug });
+      toast(`${body.message}. O tech lead commita no próximo ciclo.`);
+      onChanged?.();
+    } catch (reason) {
+      toast(`Não liberei: ${reason.message}`, true);
+    }
+  }
   const requirements = Object.entries(coverage);
   const uncovered = requirements.filter(([, ids]) => ids.length === 0).map(([id]) => id);
   return html`
@@ -246,6 +259,7 @@ function EpicSide({ epic, stats, coverage, onOpenCard }) {
       <section class="side-section">
         <h3>Progresso</h3>
         <p class="epic-progress"><b>${stats.done}</b> de ${stats.total} card(s) feito(s)</p>
+        ${backlog.length > 0 && html`<button class="btn primary" onClick=${release}>Liberar o épico (${backlog.length} card(s))</button>`}
         <span class="stack" aria-hidden="true">
           ${FLOW.map(([key]) => stats.byColumn[key].length > 0 && html`<span class=${`seg col-${key}`} style=${{ flexGrow: stats.byColumn[key].length }}></span>`)}
         </span>

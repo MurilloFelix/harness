@@ -21,6 +21,8 @@ Quem prefere editar os arquivos também pode. Cada parada do fluxo é um arquivo
 | Com você: **release** | confere o PR da integração para a estável e faz o merge (merge commit) | GitHub |
 | **descartar** um card com branch | pede num item em *Para o agente*; o tech lead fecha o PR, apaga a branch e marca o card | `pendencias.md` |
 
+**No modo piloto** ([`pilot.md`](pilot.md)), o dono libera o épico inteiro, responde só as decisões irreversíveis e testa tudo de uma vez no release: marca `[x]` no *Teste do release* e nas *Decisões do piloto* do card de release, escreve `Falhou: ...` no que falhar (vira card de correção) e faz o merge do release.
+
 ## pendencias.md
 
 Arquivo opcional na pasta da fatia (`.harness/plans/<id>-<slug>/`, também para card `correcao`), o canal entre o tech lead e o dono fora da conversa:

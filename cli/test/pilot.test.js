@@ -1,9 +1,16 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { computeColumn } from '../src/column.js';
 import { DEFAULT_PARAMS, fromYaml } from '../src/config.js';
 import { mergeChecks } from '../src/merge-command.js';
 import { autonomyOf, autonomyWarnings } from '../src/pilot.js';
+import { approvePlan, irreversibleDecisions } from '../src/edits.js';
+import { openChecklistItems, pilotDecisions, releaseOpenItems, withReleaseTest } from '../src/release.js';
+import { makeTemp } from './temp.js';
 
 const params = { ...DEFAULT_PARAMS, autonomy: 'piloto', integration: 'dev', stable: 'main' };
 const layout = { silent: false, workspace: false };
@@ -99,4 +106,121 @@ test('merge de correção: sem CI, só com a Verificação do projeto passando a
   assert.deepEqual(failing({ ...fix, localVerification: { ok: true } }), []);
   assert.match(failing({ ...fix, localVerification: { ok: false, failed: 'npm test' } })[0], /npm test/);
   assert.deepEqual(failing({ ...fix, pr: pr() }), []);
+});
+
+// --- o teste do release e as decisões irreversíveis ---
+
+test('checklist manual: só os itens abertos, com as linhas de baixo e o ambiente do título', () => {
+  const text = [
+    '- **Resultado:** APROVADO',
+    '',
+    '## Checklist manual (dono do projeto, Firefox)',
+    '',
+    '- [x] **M1:** já testado',
+    '- [ ] **M2:** abrir o popup',
+    '  1. clicar no ícone',
+    '- [ ] **E1:** conferir o print',
+    '',
+    '## git status',
+    '- [ ] fora da checklist',
+  ].join('\n');
+  const items = openChecklistItems(text);
+  assert.deepEqual(items.map((item) => [item.environment, item.key, item.body]), [
+    ['dono do projeto, Firefox', 'M2', ['  1. clicar no ícone']],
+    ['dono do projeto, Firefox', 'E1', []],
+  ]);
+});
+
+test('decisões: as do piloto vão para o release, e só a irreversível para o plano', () => {
+  const plan = (status) => `- **Status:** ${status}\n\n## Decisões para o dono (na aprovação)\n\n- **<decisão>:** modelo.\n- **Ordenar por data:** porque sim.\n- **Apagar o cache antigo** (irreversível)**:** some o que o usuário salvou.\n`;
+  assert.deepEqual(pilotDecisions(plan('Aprovado pelo piloto (2026-12-19)')).length, 2);
+  assert.deepEqual(pilotDecisions(plan('Aprovado (2026-12-19)')), []);
+  assert.equal(irreversibleDecisions(plan('Em crítica')).length, 1);
+  assert.match(approvePlan(plan('Em crítica'), '2026-12-19', { pilot: true }), /^- \*\*Status:\*\* Aprovado pelo piloto \(2026-12-19\)$/m);
+  const column = computeColumn({ card: card(), branch: 'slice/10-x', pr: null, slice: slice({ planStatus: 'em-critica', lastVerification: null, irreversible: [] }), autonomy: 'piloto' });
+  assert.equal(column.detail, 'aprovar o plano pelo piloto (harness approve --auto)');
+  const held = computeColumn({ card: card(), branch: 'slice/10-x', pr: null, slice: slice({ planStatus: 'em-critica', lastVerification: null, irreversible: ['x'] }), autonomy: 'piloto' });
+  assert.equal(held.reason, 'plano');
+});
+
+test('teste do release: gravar de novo guarda o que o dono marcou, e o release espera o teste', () => {
+  const test1 = {
+    items: [{ card: 5, environment: 'Firefox', key: 'M2', text: '**M2:** abrir o popup', body: ['  1. clicar'] }],
+    decisions: [{ card: 5, text: '**Ordenar por data:** porque sim.' }],
+  };
+  const first = withReleaseTest('---\nid: 9\ntipo: release\n---\n\n# 9: release\n', test1);
+  assert.match(first, /### Firefox\n\n- \[ \] \*\*#5 M2:\*\* abrir o popup\n {2}1\. clicar/);
+  assert.equal(releaseOpenItems(first), 2);
+  const marked = first.replace('- [ ] **#5 M2:**', '- [x] **#5 M2:**');
+  const again = withReleaseTest(marked, test1);
+  assert.equal(releaseOpenItems(again), 1);
+  assert.equal(again.match(/## Teste do release/g).length, 1, 'a seção é trocada, não repetida');
+  const release = card({ tipo: 'release', coluna: 'start', releaseOpen: 1 });
+  assert.equal(computeColumn({ card: release, releasePr: { state: 'OPEN', url: 'u' } }).reason, 'teste-release');
+  assert.equal(computeColumn({ card: { ...release, releaseOpen: 0 }, releasePr: { state: 'OPEN', url: 'u' } }).reason, 'release');
+});
+
+// --- de ponta a ponta, com git e a CLI ---
+
+const BIN = fileURLToPath(new URL('../bin/harness.js', import.meta.url));
+const harness = (repo, ...args) => execFileSync('node', [BIN, ...args, '--repo', repo], { encoding: 'utf8', stdio: 'pipe' });
+
+function pilotProject(t) {
+  const root = makeTemp('harness-piloto-');
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', ['-C', root, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { encoding: 'utf8', stdio: 'pipe' });
+  const write = (file, text) => {
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    fs.writeFileSync(path.join(root, file), text);
+  };
+  const cardText = (id, slug, fields) => `---\nid: ${id}\ntitulo: Card ${id}\ntipo: ${fields.tipo ?? 'fatia'}\nepico: ${fields.epico ?? ''}\ncoluna: ${fields.coluna}\ndepende: []\n---\n\n# ${id}\n`;
+  git('init', '-q', '-b', 'main');
+  write('.harness/harness.yml', 'integration_branch: dev\nstable_branch: main\nautonomy: piloto\nowner: dono\n');
+  write('.harness/board/cards/5-pronto.md', cardText(5, 'pronto', { coluna: 'backlog' }));
+  write('.harness/board/epics/e1.md', '---\ntitulo: Épico 1\nstatus: quebrado\n---\n\n# Épico 1\n');
+  git('add', '.');
+  git('commit', '-q', '-m', 'inicio');
+  git('switch', '-q', '-c', 'dev');
+  write('.harness/board/cards/5-pronto.md', cardText(5, 'pronto', { coluna: 'feito' }));
+  write('.harness/plans/5-pronto/plan.md', '- **Status:** Aprovado pelo piloto (2026-12-19)\n\n## Decisões para o dono (na aprovação)\n\n- **Ordenar por data:** porque sim.\n');
+  write('.harness/plans/5-pronto/verification-r1.md', '- **Resultado:** APROVADO\n\n## Checklist manual (dono, Firefox)\n\n- [ ] **M1:** abrir o popup\n');
+  write('.harness/board/cards/1-um.md', cardText(1, 'um', { coluna: 'backlog', epico: 'e1' }));
+  write('.harness/board/cards/2-dois.md', cardText(2, 'dois', { coluna: 'ideias', epico: 'e1' }));
+  write('.harness/board/cards/4-plano.md', cardText(4, 'plano', { coluna: 'start' }));
+  write('.harness/board/cards/9-release.md', cardText(9, 'release', { coluna: 'start', tipo: 'release' }));
+  git('add', '.');
+  git('commit', '-q', '-m', 'dev');
+  git('worktree', 'add', '-q', '-b', 'slice/4-plano', '.worktrees/4-plano');
+  const plan = '- **Status:** Em crítica\n\n## Decisões para o dono (na aprovação)\n\n- **Ordenar por data:** porque sim.\n';
+  write('.worktrees/4-plano/.harness/plans/4-plano/plan.md', plan);
+  write('.worktrees/4-plano/.harness/plans/4-plano/critique-r1.md', '- **Veredito:** APROVADO\n');
+  return { root, write };
+}
+
+test('piloto de ponta a ponta: liberar o épico, aprovar o plano sem o dono e gravar o teste do release', (t) => {
+  const { root, write } = pilotProject(t);
+  assert.match(harness(root, 'move', '--epic', 'e1', 'start'), /épico e1 liberado: #1 no Start/);
+  assert.match(fs.readFileSync(path.join(root, '.harness/board/cards/2-dois.md'), 'utf8'), /coluna: ideias/, 'o que está em Ideias fica');
+
+  const before = JSON.parse(harness(root, 'status', '--json', '--no-gh')).cards.find((entry) => entry.id === 4);
+  assert.equal(before.detail, 'aprovar o plano pelo piloto (harness approve --auto)');
+  assert.match(harness(root, 'approve', '4', '--auto'), /aprovado pelo piloto/);
+  assert.match(fs.readFileSync(path.join(root, '.worktrees/4-plano/.harness/plans/4-plano/plan.md'), 'utf8'), /Aprovado pelo piloto/);
+
+  write('.worktrees/4-plano/.harness/plans/4-plano/plan.md', '- **Status:** Em crítica\n\n## Decisões para o dono (na aprovação)\n\n- **Apagar o cache** (irreversível)**:** some o salvo.\n');
+  assert.throws(() => harness(root, 'approve', '4', '--auto'), (error) => /decisão irreversível/.test(error.stderr));
+
+  assert.match(harness(root, 'release-test', '9', '--write'), /1 item\(ns\) manual\(is\) e 1 decisão/);
+  const release = fs.readFileSync(path.join(root, '.harness/board/cards/9-release.md'), 'utf8');
+  assert.match(release, /- \[ \] \*\*#5 M1:\*\* abrir o popup/);
+  assert.match(release, /- \[ \] \*\*#5:\*\* \*\*Ordenar por data:\*\*/);
+  const board = JSON.parse(harness(root, 'status', '--json', '--no-gh'));
+  assert.deepEqual(board.releaseTest, { items: 1, decisions: 1, cards: 1 });
+});
+
+test('piloto: no modo guiado, nem a aprovação automática nem o merge', (t) => {
+  const { root, write } = pilotProject(t);
+  write('.harness/harness.yml', 'integration_branch: dev\nstable_branch: main\nautonomy: guiado\nowner: dono\n');
+  assert.throws(() => harness(root, 'approve', '4', '--auto'), (error) => /modo guiado/.test(error.stderr));
+  assert.throws(() => harness(root, 'merge', '4', '--dry-run'), (error) => /modo guiado: o merge é do dono/.test(error.stdout));
 });
