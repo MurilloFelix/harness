@@ -2303,6 +2303,46 @@ kbd {
   margin: 4px 0;
 }
 
+/* O teste do release: dezenas de itens, com os passos fechados e o aceite pelo uso no topo. */
+.release-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.release-head .btn {
+  flex: 0 0 auto;
+}
+
+.release-group {
+  margin: 18px 0 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.check-steps-wrap {
+  margin-left: 30px;
+}
+
+.check-steps-wrap > summary {
+  cursor: pointer;
+}
+
+.check-steps-wrap .check-steps {
+  margin-left: 0;
+}
+
+.check-item.failed label span {
+  color: var(--bad);
+}
+
+.danger-text {
+  margin: 4px 0 0 30px;
+  color: var(--bad);
+}
+
 .check-steps ol,
 .check-steps ul {
   margin: 4px 0;

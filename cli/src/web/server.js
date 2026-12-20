@@ -3,6 +3,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findCard, loadBoard, locateSlice, openProject } from '../board.js';
+import { releaseItems } from '../release.js';
 import { approvalOf, checklistItems, EditError, openQuestions, OWNER_COLUMNS, pendingAmendmentIds, planChangedSinceApproval } from '../edits.js';
 import { critiqueVerdict, planStatus, verificationState } from '../slice.js';
 import { readEpics } from '../epics.js';
@@ -232,6 +233,10 @@ function availableActions(project, card, slice, context) {
   if (!slice.branch && card.tipo !== 'release') actions.move = OWNER_COLUMNS.filter((column) => column !== card.coluna);
   // Pedir mudança, apontar o que falhou, corrigir uma inferência: vale em qualquer fase da fatia.
   actions.request = Boolean(slice.worktree) && entry.column !== 'feito';
+  // O release com o teste aberto: as caixas do teste do release, marcadas pelo quadro.
+  if (card.tipo === 'release' && entry.column === 'dono') {
+    actions.releaseTest = releaseItems(fs.readFileSync(path.join(project.root, card.cardFile), 'utf8')).map(({ key, part, environment, checked, text, details, failed }) => ({ key, part, environment, checked, text, details, failed }));
+  }
   if (!slice.worktree || entry.column !== 'dono') return actions;
   const plan = slice.source.read('plan.md');
   if (entry.reason === 'plano') actions.approvePlan = true;

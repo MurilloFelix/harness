@@ -16,6 +16,7 @@ import {
   today,
 } from './edits.js';
 import { readEpics } from './epics.js';
+import { acceptRelease, markReleaseFailed, setReleaseItem } from './release.js';
 import { autonomyOf } from './pilot.js';
 import { readSlice } from './slice.js';
 
@@ -41,6 +42,26 @@ export function performAction(dir, action, { date = today() } = {}) {
 }
 
 const HANDLERS = {
+  // O teste do release, no card de release (na integração, como qualquer edição do quadro).
+  'release-item'(project, card, { item, checked, expect }) {
+    const file = releaseCardFile(project, card);
+    write(file, setReleaseItem(read(file, expect), String(item), Boolean(checked)));
+    return { file, message: `${item} ${checked ? 'marcado' : 'desmarcado'} no release #${card.id}` };
+  },
+
+  'release-failed'(project, card, { item, text, expect }, date) {
+    const file = releaseCardFile(project, card);
+    write(file, markReleaseFailed(read(file, expect), String(item), text, date));
+    return { file, message: `falha anotada em ${item}: o tech lead abre o card de correção` };
+  },
+
+  'release-accept'(project, card, { expect }, date) {
+    const file = releaseCardFile(project, card);
+    const { text, count } = acceptRelease(read(file, expect), date);
+    write(file, text);
+    return { file, message: `release #${card.id} aceito pelo uso: ${count} item(ns) marcados sem teste um a um` };
+  },
+
   move(project, card, { column, expect }) {
     const slice = locateSlice(project, card);
     if (slice.branch) throw new EditError(`#${card.id} já tem branch (${slice.branch}): a coluna dele é calculada pela fatia`);
@@ -176,6 +197,11 @@ function sliceFile(project, card, name) {
   const file = path.join(slice.dir, name ?? 'plan.md');
   if (name && !fs.existsSync(file)) throw new EditError(`a fatia de #${card.id} não tem ${name}`);
   return { file, state: readSlice(slice.source) };
+}
+
+function releaseCardFile(project, card) {
+  if (card.tipo !== 'release') throw new EditError(`#${card.id} não é um card de release`);
+  return path.join(project.root, card.cardFile);
 }
 
 function read(file, expect) {
