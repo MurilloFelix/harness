@@ -147,6 +147,9 @@ test('harness.yml: o modelo das correções, com o padrão, vazio (o do agente) 
   assert.equal(DEFAULT_PARAMS.fixModel, 'haiku');
   assert.equal(fromYaml('fix_model:').params.fixModel, null, 'vazio: vale o do arquivo do agente');
   assert.equal(fromYaml('fix_model: sonnet').params.fixModel, 'sonnet');
+  const roles = fromYaml('plan_model: sonnet\ncritic_model:\nimplementer_model: sonnet\nverifier_model: haiku').params;
+  assert.deepEqual([roles.planModel, roles.criticModel, roles.implementerModel, roles.verifierModel], ['sonnet', null, 'sonnet', 'haiku']);
+  assert.equal(DEFAULT_PARAMS.planModel, null, 'sem a chave: o modelo do arquivo do agente');
   const { params, warnings } = fromYaml('fix_model: [haiku]');
   assert.equal(params.fixModel, 'haiku');
   assert.match(warnings[0], /"fix_model" precisa ser o nome de um modelo/);

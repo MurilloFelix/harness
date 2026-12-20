@@ -26,3 +26,7 @@ release_batch: 5              # piloto: com tantos cards feitos fora da estável
 
 # Modelos (o tech lead passa ao chamar o subagente; vazio = o do arquivo do agente)
 fix_model: haiku              # slice-implementer num card de correção: pequeno, com um modelo mais barato
+plan_model:                   # plan-author (escreve e revisa o plano). sonnet gasta bem menos do limite que o opus
+critic_model:                 # plan-critic: é quem pega os problemas do plano; o mais forte rende aqui
+implementer_model:            # slice-implementer numa fatia
+verifier_model:               # plan-verifier

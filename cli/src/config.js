@@ -21,6 +21,11 @@ const KEYS = {
   first_card_id: { name: 'firstCardId', fallback: 1, kind: 'count' },
   owner: { name: 'owner', fallback: null, kind: 'text' },
   fix_model: { name: 'fixModel', fallback: 'haiku', kind: 'model' },
+  // O modelo de cada papel, que o tech lead passa ao chamar o subagente. Vazio: o do arquivo do agente.
+  plan_model: { name: 'planModel', fallback: null, kind: 'model' },
+  critic_model: { name: 'criticModel', fallback: null, kind: 'model' },
+  implementer_model: { name: 'implementerModel', fallback: null, kind: 'model' },
+  verifier_model: { name: 'verifierModel', fallback: null, kind: 'model' },
   // Quanto o agente anda sem o dono: `guiado` (o dono aprova, testa e mergeia cada card) ou
   // `piloto` (o plano se aprova sem bloqueante, o agente mergeia na integração e o teste do
   // dono fica para o release). Um card pode trocar pelo campo `autonomia`.
