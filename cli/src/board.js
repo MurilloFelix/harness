@@ -215,9 +215,11 @@ function capacity(entries, params) {
   const active = entries.filter((entry) => entry.branch && entry.column !== 'feito');
   const implementing = ['em-implementacao', 'implementado'];
   const waitingOwner = (entry) => entry.column === 'dono' && (entry.reason === 'teste' || entry.reason === 'merge');
+  // Card pequeno sem plano: vai direto para a implementação, como uma correção.
+  const small = (entry) => entry.tipo === 'fatia' && entry.tamanho === 'pequeno' && !entry.planStatus;
   return {
     tracks: {
-      used: active.filter((entry) => !waitingOwner(entry) && (entry.tipo === 'correcao' || implementing.includes(entry.planStatus))).length,
+      used: active.filter((entry) => !waitingOwner(entry) && (entry.tipo === 'correcao' || small(entry) || implementing.includes(entry.planStatus))).length,
       limit: params.tracks,
     },
     ownerQueue: {
@@ -225,7 +227,7 @@ function capacity(entries, params) {
       limit: params.ownerQueue,
     },
     openPlans: {
-      used: active.filter((entry) => entry.tipo === 'fatia' && !['aprovado', ...implementing].includes(entry.planStatus)).length,
+      used: active.filter((entry) => entry.tipo === 'fatia' && !small(entry) && !['aprovado', ...implementing].includes(entry.planStatus)).length,
       limit: params.openPlans,
     },
   };
@@ -263,6 +265,8 @@ function readCards(root, layout) {
         repos: repoNames(data.repo),
         branch: typeof data.branch === 'string' && data.branch ? data.branch : null,
         autonomia: data.autonomia ?? null,
+        // Card pequeno (harness risk): sem plano nem crítica. Vazio: a regra decide ao puxar.
+        tamanho: data.tamanho ?? null,
         // Card de release: os itens do teste do release e das decisões do piloto ainda abertos.
         releaseOpen: data.tipo === 'release' ? releaseOpenItems(text) : 0,
         cardFile: `${layout.cards}/${name}`,

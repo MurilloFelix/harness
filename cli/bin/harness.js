@@ -10,9 +10,10 @@ import { approve, move } from '../src/owner-command.js';
 import { guardCommand } from '../src/guard.js';
 import { mergeCommand } from '../src/merge-command.js';
 import { runCommand } from '../src/run-command.js';
+import { riskCommand } from '../src/risk.js';
 import { releaseTestCommand } from '../src/release-command.js';
 
-const commands = { setup, install, update, web, approve, move, status, config, 'check-plan': checkPlanCommand, 'check-epic': checkEpicCommand, next, round, usage, merge: mergeCommand, run: runCommand, 'release-test': releaseTestCommand, prune: pruneCommand, issues, baseline, regression, prompt, guard: guardCommand };
+const commands = { setup, install, update, web, approve, move, status, config, 'check-plan': checkPlanCommand, 'check-epic': checkEpicCommand, next, round, usage, merge: mergeCommand, run: runCommand, risk: riskCommand, 'release-test': releaseTestCommand, prune: pruneCommand, issues, baseline, regression, prompt, guard: guardCommand };
 
 function main(argv) {
   const [name, ...rest] = argv;

@@ -4,6 +4,7 @@ titulo: <título curto>
 epico: <slug do épico, ou vazio>
 coluna: ideias  # ideias | backlog | start | feito | descartado (as outras colunas são calculadas, ver README)
 tipo: fatia     # fatia | correcao | release
+tamanho:        # pequeno | normal: o harness risk grava ao puxar a fatia (pequeno = sem plano nem crítica); preencha para mandar
 depende: []     # ids que precisam estar mergeados antes de começar
 tags: []        # módulos, áreas, assuntos
 cobre: []       # requisitos do épico que este card entrega (R1, R2)

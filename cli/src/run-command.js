@@ -37,7 +37,7 @@ export function pickCard(board) {
   const room = (limit) => !limit || limit.used < limit.limit;
   const start = startOrder(board.cards.filter((card) => card.column === 'start'));
   const card = start.find((candidate) =>
-    candidate.tipo === 'correcao' ? room(tracks) && room(ownerQueue) : candidate.tipo === 'release' || room(openPlans),
+    candidate.tipo === 'correcao' || candidate.tamanho === 'pequeno' ? room(tracks) && room(ownerQueue) : candidate.tipo === 'release' || room(openPlans),
   );
   return card ? { card, kind: 'pull' } : null;
 }

@@ -37,7 +37,7 @@ function columnWithBranch(card, pr, slice, openDependencies, autonomy) {
     if (pr === undefined) return agent('corrigindo ou abrindo o PR', { warning: 'estado do PR não conferido (sem gh)' });
     return agent('corrigindo');
   }
-  return sliceRules(pr, slice, openDependencies, autonomy);
+  return sliceRules(pr, slice, openDependencies, autonomy, card.tamanho === 'pequeno');
 }
 
 // Linhas 1 a 4 da tabela, que valem para fatia e correção.
@@ -49,19 +49,33 @@ function sharedRules(pr, slice) {
   return null;
 }
 
+// Verificação aprovada com o PR aberto: no piloto, o agente mergeia; no guiado, o dono testa ou mergeia.
+function approvedRules(pr, verification, autonomy) {
+  if (autonomy === 'piloto') return agentMerge(pr, verification.file);
+  const reason = verification.checklistOpen > 0 ? 'teste' : 'merge';
+  const extra = pr === undefined ? { warning: 'estado do PR não conferido (sem gh)' } : { link: pr.url };
+  return owner(reason, { file: verification.file, ...extra });
+}
+
+// Card pequeno (`tamanho: pequeno`), sem plano: o implementador trabalha a partir do card, e o
+// verificador confere o *O que entrega*. Daí em diante, como uma fatia.
+function smallRules(pr, slice, autonomy) {
+  const verification = slice?.lastVerification;
+  if (verification?.result === 'aprovado' && (pr?.state === 'OPEN' || pr === undefined)) return approvedRules(pr, verification, autonomy);
+  if (!verification) return agent('implementando (card pequeno, sem plano)');
+  if (verification.result === 'aprovado') return agent('abrindo o PR');
+  return agent('corrigindo o que a verificação apontou');
+}
+
 // Linhas 5 a 11.
-function sliceRules(pr, slice, openDependencies = [], autonomy = 'guiado') {
-  if (!slice?.hasPlan) return agent('planejando');
+function sliceRules(pr, slice, openDependencies = [], autonomy = 'guiado', small = false) {
+  if (!slice?.hasPlan && !small) return agent('planejando');
+  if (!slice?.hasPlan) return smallRules(pr, slice, autonomy);
   if (slice.pendingAmendments.length > 0) {
     return owner('emenda', { file: 'plan.md', detail: slice.pendingAmendments.join(', ') });
   }
   const verification = slice.lastVerification;
-  if (verification?.result === 'aprovado' && (pr?.state === 'OPEN' || pr === undefined)) {
-    if (autonomy === 'piloto') return agentMerge(pr, verification.file);
-    const reason = verification.checklistOpen > 0 ? 'teste' : 'merge';
-    const extra = pr === undefined ? { warning: 'estado do PR não conferido (sem gh)' } : { link: pr.url };
-    return owner(reason, { file: verification.file, ...extra });
-  }
+  if (verification?.result === 'aprovado' && (pr?.state === 'OPEN' || pr === undefined)) return approvedRules(pr, verification, autonomy);
   // Plano aprovado antes de a dependência ser mergeada (o /plan-epic planeja o épico inteiro):
   // ele espera a dependência como um card do Start, e só então vai para a trilha.
   if (slice.planStatus === 'aprovado' && openDependencies.length > 0) {

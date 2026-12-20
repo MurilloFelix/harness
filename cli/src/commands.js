@@ -35,6 +35,7 @@ Comandos:
   move <card> <coluna>           Muda a coluna de um card sem branch (ideias, backlog, start, descartado).
   move --epic <slug> start       Libera o épico: os cards dele no Backlog vão para o Start.
   merge <card> [--dry-run]       Modo piloto: mergeia na integração o PR que passou na verificação, depois de conferir cada condição.
+  risk <card> [--write]          Card pequeno (sem plano nem crítica) ou fatia, por uma regra fixa; --write grava o tamanho no card.
   run [--max N] [--model M]      O ciclo do tech lead, um card por sessão nova do Claude Code (claude -p), até nada andar sem o dono.
   release-test [<card> --write]  Modo piloto: o teste do release (itens M e decisões do piloto dos cards ainda fora da estável);
                                  com o card de release e --write, grava no card, guardando o que o dono já marcou.

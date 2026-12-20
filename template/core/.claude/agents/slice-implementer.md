@@ -14,6 +14,8 @@ O caminho de um `plan.md` em `.harness/plans/<fatia>/` e, quase sempre, o caminh
 
 **Modo correção:** para um card `tipo: correcao` não há plano. Você recebe o caminho do card (`.harness/board/cards/<id>-<slug>.md`) em vez do `plan.md`: o que fazer é o *O que entrega* do card, dentro do *Fora*. Pule a conferência de status (passo 2), não há critérios A/I/M além da **Verificação** do `.harness/project.md`, e o resto deste arquivo vale igual (branch `fix/*`, Regras, Proibido, escalar em vez de improvisar). Se a correção pedir mais do que poucas linhas ou tocar mais de um módulo, escale: ela deveria ser fatia.
 
+**Modo card pequeno:** um card de fatia com `tamanho: pequeno` também não tem plano. Como no modo correção, você recebe o caminho do card e trabalha a partir do *O que entrega*, dentro do *Fora*, na branch `slice/*`, com os testes que a mudança pede e a **Verificação** do `.harness/project.md`. Documento que a mudança deixa desatualizado (guia, arquitetura, `project.md`), atualize junto. Se o card pedir uma decisão de desenho que o card não responde, tocar dado do usuário ou crescer além de uma mudança que se lê de uma vez, escale: ele precisa de plano, e o tech lead o volta para `tamanho: normal`.
+
 ## Antes de começar
 
 1. Rode `git branch --show-current`. Você precisa estar numa branch de fatia ou de correção (`slice/*` ou `fix/*`, ou o `slice_prefix` e o `fix_prefix` do `.harness/harness.yml`, ou a do campo `branch` do card no modo silencioso e no workspace). Se estiver na branch de integração, na estável ou em qualquer outra, **pare e avise**: não crie nem troque de branch.
