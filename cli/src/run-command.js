@@ -1,0 +1,153 @@
+import { spawn } from 'node:child_process';
+import { parseArgs } from 'node:util';
+import { loadBoard, openProject } from './board.js';
+import { startOrder } from './format.js';
+
+export const RUN_USAGE = 'uso: harness run [--model <modelo>] [--permission-mode <modo>] [--max <cards>] [--dry-run]';
+
+// `harness run`: o ciclo do tech lead, um card por sessão nova do Claude Code. Numa sessão só,
+// o contexto do tech lead cresce card após card e cada turno relê tudo (medido no Zen: 36% do
+// consumo, no Opus, com uns 250 mil tokens por turno). Aqui cada card começa limpo, num modelo
+// mais barato, e o comando segue para o próximo até nada mais andar sem o dono.
+
+// Quanto falta para o card sair das mãos do agente: menor é mais perto do fim. O ciclo avança
+// primeiro o que está mais adiantado (passo 4 do cycle.md).
+const STAGES = [
+  [/merge|PR|CI|release/i, 0],
+  [/verific|implement|corrig|reprovad/i, 1],
+  [/crític|critic|plano|planej|aprovar|emenda|pedido/i, 2],
+];
+const IDLE = /esperando o CI/i;
+
+function stageOf(card) {
+  const text = `${card.detail ?? ''} ${card.reason ?? ''}`;
+  return STAGES.find(([pattern]) => pattern.test(text))?.[1] ?? 3;
+}
+
+// O próximo card para uma sessão: o mais adiantado com o agente; sem nenhum, o primeiro do Start
+// que cabe nos limites (planos abertos para fatia, trilhas e fila do dono para correção). Null:
+// nada anda sem o dono.
+export function pickCard(board) {
+  const agent = board.cards.filter((card) => card.column === 'agente' && !IDLE.test(card.detail ?? ''));
+  if (agent.length > 0) {
+    const [card] = [...agent].sort((a, b) => stageOf(a) - stageOf(b) || a.id - b.id);
+    return { card, kind: 'advance' };
+  }
+  const { tracks, ownerQueue, openPlans } = board.capacity ?? {};
+  const room = (limit) => !limit || limit.used < limit.limit;
+  const start = startOrder(board.cards.filter((card) => card.column === 'start'));
+  const card = start.find((candidate) =>
+    candidate.tipo === 'correcao' ? room(tracks) && room(ownerQueue) : candidate.tipo === 'release' || room(openPlans),
+  );
+  return card ? { card, kind: 'pull' } : null;
+}
+
+// O pedido da sessão: o /cycle de sempre, preso a um card. A sessão para quando o card sai das
+// mãos do agente, para o próximo começar com o contexto limpo.
+export function cyclePrompt({ card, kind }) {
+  const first = kind === 'pull' ? `Puxe o card #${card.id} do Start e leve-o` : `Leve o card #${card.id}`;
+  return `/cycle ${first} até ele sair das suas mãos: mergeado na integração, ou parado no dono. Trabalhe só neste card: não puxe nem avance outro, mesmo que esteja liberado. Chame cada subagente em primeiro plano e espere ele voltar: esta sessão termina quando você parar. Quando ele sair das suas mãos, relate em poucas linhas e pare.`;
+}
+
+// O estado do card que importa para saber se a sessão o fez andar.
+export function fingerprint(board, id) {
+  const card = board.cards.find((candidate) => candidate.id === id);
+  if (!card) return 'sumiu';
+  return JSON.stringify([card.column, card.reason ?? null, card.detail ?? null, card.planStatus ?? null, card.branch ?? null, card.pr?.state ?? null, card.file ?? null]);
+}
+
+// Uma sessão do Claude Code sem interface. O pedido vai pela entrada (sem aspas para escapar
+// no Windows) e a saída em JSON traz o resumo, os turnos e o consumo.
+export function runClaude(root, prompt, { model, permissionMode }) {
+  const bin = process.env.HARNESS_CLAUDE || 'claude';
+  const args = ['-p', '--output-format', 'json', '--model', model, '--permission-mode', permissionMode];
+  return new Promise((resolve) => {
+    const child = spawn(bin, args, { cwd: root, shell: process.platform === 'win32' && !process.env.HARNESS_CLAUDE, stdio: ['pipe', 'pipe', 'inherit'], windowsHide: true });
+    let output = '';
+    child.stdout.on('data', (chunk) => (output += chunk));
+    child.on('error', (error) => resolve({ ok: false, error: error.code === 'ENOENT' ? `não achei o "${bin}": instale o Claude Code de linha de comando, ou aponte HARNESS_CLAUDE para ele` : error.message }));
+    child.on('close', (code) => {
+      let result = null;
+      try {
+        result = JSON.parse(output);
+      } catch {
+        // sem JSON: a saída crua serve de relato
+      }
+      if (code !== 0 || !result) return resolve({ ok: false, error: result?.result ?? (output.trim().slice(-2000) || `o claude saiu com o código ${code}`) });
+      resolve({ ok: !result.is_error, result });
+    });
+    child.stdin.end(prompt);
+  });
+}
+
+export function sessionSummary(result) {
+  const usage = result.usage ?? {};
+  const tokens = (usage.input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0) + (usage.output_tokens ?? 0);
+  const minutes = Math.round((result.duration_ms ?? 0) / 60000);
+  return `${result.num_turns ?? '?'} turnos, ${minutes} min, ${tokens.toLocaleString('pt-BR')} tokens`;
+}
+
+// O laço: escolhe, roda, confere que andou, repete. `deps` troca o quadro e a sessão nos testes.
+export async function runLoop(root, options, deps = {}) {
+  const board = deps.board ?? ((dir) => loadBoard(dir));
+  const session = deps.session ?? runClaude;
+  const log = deps.log ?? console.log;
+  const max = options.max ?? 10;
+  let done = 0;
+  for (;;) {
+    const current = board(root);
+    const next = pickCard(current);
+    if (!next) {
+      const owner = current.cards.filter((card) => card.column === 'dono');
+      log(`Nada mais anda sem você.${owner.length ? ` Com você: ${owner.map((card) => `#${card.id} (${card.reason})`).join(', ')}.` : ''}`);
+      return 0;
+    }
+    if (done >= max) {
+      log(`Parei em ${max} card(s) (--max). O próximo seria o #${next.card.id}.`);
+      return 0;
+    }
+    const prompt = cyclePrompt(next);
+    log(`#${next.card.id} ${next.card.titulo ?? ''}: ${next.kind === 'pull' ? 'puxando do Start' : next.card.detail ?? 'avançando'}`);
+    if (options.dryRun) {
+      log(`  sessão: ${prompt}`);
+      return 0;
+    }
+    const before = fingerprint(current, next.card.id);
+    const outcome = await session(root, prompt, options);
+    if (!outcome.ok) {
+      log(`  a sessão falhou: ${outcome.error ?? outcome.result?.result ?? ''}`);
+      return 1;
+    }
+    log(`  ${sessionSummary(outcome.result)}`);
+    const tail = String(outcome.result.result ?? '').trim().split('\n').slice(-6).join('\n  ');
+    if (tail) log(`  ${tail}`);
+    done += 1;
+    if (fingerprint(board(root), next.card.id) === before) {
+      log(`  O #${next.card.id} não andou nesta sessão: parei para não repetir. Veja o relato acima.`);
+      return 1;
+    }
+  }
+}
+
+export function runCommand(args) {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      repo: { type: 'string', default: process.cwd() },
+      model: { type: 'string' },
+      'permission-mode': { type: 'string', default: 'auto' },
+      max: { type: 'string', default: '10' },
+      'dry-run': { type: 'boolean', default: false },
+    },
+  });
+  if (positionals.length > 0) throw new Error(RUN_USAGE);
+  const max = Number(values.max);
+  if (!Number.isInteger(max) || max < 1) throw new Error(`--max precisa ser um número a partir de 1\n${RUN_USAGE}`);
+  const root = values.repo;
+  const model = values.model ?? openProject(root).params.leadModel ?? 'sonnet';
+  return runLoop(root, { model, permissionMode: values['permission-mode'], max, dryRun: values['dry-run'] }).then((code) => {
+    process.exitCode = code;
+    return code;
+  });
+}

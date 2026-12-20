@@ -26,6 +26,8 @@ const KEYS = {
   critic_model: { name: 'criticModel', fallback: null, kind: 'model' },
   implementer_model: { name: 'implementerModel', fallback: null, kind: 'model' },
   verifier_model: { name: 'verifierModel', fallback: null, kind: 'model' },
+  // O tech lead no `harness run` (uma sessão nova por card).
+  lead_model: { name: 'leadModel', fallback: 'sonnet', kind: 'model' },
   // Quanto o agente anda sem o dono: `guiado` (o dono aprova, testa e mergeia cada card) ou
   // `piloto` (o plano se aprova sem bloqueante, o agente mergeia na integração e o teste do
   // dono fica para o release). Um card pode trocar pelo campo `autonomia`.

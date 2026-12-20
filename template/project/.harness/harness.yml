@@ -30,3 +30,4 @@ plan_model:                   # plan-author (escreve e revisa o plano). sonnet g
 critic_model:                 # plan-critic: é quem pega os problemas do plano; o mais forte rende aqui
 implementer_model:            # slice-implementer numa fatia
 verifier_model:               # plan-verifier
+lead_model: sonnet            # o tech lead no harness run, que abre uma sessão nova por card

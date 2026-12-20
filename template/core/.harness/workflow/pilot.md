@@ -34,6 +34,10 @@ Também param no dono, como no guiado: as rodadas de crítica ou de verificaçã
 
 Com a verificação `APROVADO` e o PR aberto, o card fica **Com o agente**. O tech lead roda `harness merge <card>`, que confere o modo, a base do PR (a integração), o conflito, o CI, as pendências, o card com `coluna: feito` na branch, a verificação e que nenhum código mudou depois do commit verificado; numa correção sem CI, roda a **Verificação** do projeto antes. Recusou: CI vermelho, conflito e verificação velha são do agente, e se resolvem como qualquer caso do ciclo. O `gh pr merge` direto continua barrado pelo `harness guard`. Depois do merge, `harness prune`.
 
+## Rodar sem o dono: `harness run`
+
+Numa sessão só, o contexto do tech lead cresce card após card, e cada turno relê tudo: no Zen, isso foi um terço do consumo. No piloto, o dono roda `harness run` num terminal, em vez de um `/cycle` longo. Ele escolhe o card mais adiantado com o agente (ou puxa o próximo do Start que cabe nos limites) e abre, para ele, uma sessão nova do Claude Code sem interface (`claude -p`), com o `lead_model` do `harness.yml` (padrão: sonnet). A sessão roda o `/cycle` preso àquele card até ele ser mergeado ou parar no dono, e termina; o próximo card começa com o contexto limpo. O comando para quando nada mais anda sem o dono, quando uma sessão termina sem o card andar, ou em `--max` cards (padrão 10). Precisa do Claude Code de linha de comando instalado e com a conta entrada; `--permission-mode` (padrão `auto`) é o modo de permissão das sessões, e o `harness guard` vale nelas como em qualquer sessão.
+
 ## O teste do release
 
 O `harness release-test` junta, dos cards feitos na integração que a estável ainda não tem, os itens M que ficaram abertos na última verificação (agrupados pelo ambiente da checklist) e as *Decisões para o dono* dos planos aprovados pelo piloto. O quadro mostra a contagem na tela inicial (*Teste do release*).
