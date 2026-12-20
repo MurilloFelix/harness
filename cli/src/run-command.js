@@ -142,6 +142,10 @@ export function runCommand(args) {
     },
   });
   if (positionals.length > 0) throw new Error(RUN_USAGE);
+  // No Windows o claude é um .cmd e roda pelo shell: só nomes simples passam para a linha.
+  for (const [flag, value] of [['--model', values.model], ['--permission-mode', values['permission-mode']]]) {
+    if (value !== undefined && !/^[\w.-]+$/.test(value)) throw new Error(`${flag} "${value}" não é um nome válido\n${RUN_USAGE}`);
+  }
   const max = Number(values.max);
   if (!Number.isInteger(max) || max < 1) throw new Error(`--max precisa ser um número a partir de 1\n${RUN_USAGE}`);
   const root = values.repo;
