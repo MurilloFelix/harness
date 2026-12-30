@@ -137,3 +137,30 @@ test('run: a sessão que passa do limite é encerrada, com o motivo', async (t) 
   const pid = Number(fs.readFileSync(path.join(dir, 'pid'), 'utf8'));
   assert.throws(() => process.kill(pid, 0), 'o processo de dentro do shell também saiu');
 });
+
+test('run: anota cada sessão que respondeu, e o esforço vai para o claude só quando dito', async (t) => {
+  const recorded = [];
+  let n = 0;
+  await runLoop('x', { max: 1 }, {
+    board: () => ({ capacity: room, cards: [card(7, 'agente', { detail: `planejando ${n}` })] }),
+    session: async () => (n++, { ok: true, result: { result: '', usage: {}, num_turns: 4 } }),
+    record: (entry, result) => recorded.push([entry.id, result.num_turns]),
+    log: () => {},
+  });
+  assert.deepEqual(recorded, [[7, 4]]);
+
+  const dir = makeTemp('harness-run-args-');
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
+  fs.writeFileSync(path.join(dir, 'echo.cjs'), 'console.log(JSON.stringify({ result: process.argv.slice(2).join(" ") }));');
+  fs.writeFileSync(path.join(dir, 'claude.cmd'), '@node "%~dp0echo.cjs" %*\r\n');
+  fs.writeFileSync(path.join(dir, 'claude'), '#!/bin/sh\nexec node "$(dirname "$0")/echo.cjs" "$@"\n', { mode: 0o755 });
+  const before = { HARNESS_CLAUDE: process.env.HARNESS_CLAUDE, PATH: process.env.PATH };
+  delete process.env.HARNESS_CLAUDE;
+  process.env.PATH = `${dir}${path.delimiter}${before.PATH}`;
+  t.after(() => {
+    for (const [key, value] of Object.entries(before)) value === undefined ? delete process.env[key] : (process.env[key] = value);
+  });
+  const args = async (options) => (await runClaude(dir, 'oi', { model: 'sonnet', permissionMode: 'auto', ...options })).result.result;
+  assert.match(await args({ effort: 'medium' }), /--effort medium$/);
+  assert.doesNotMatch(await args({ effort: null }), /--effort/);
+});

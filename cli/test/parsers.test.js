@@ -158,3 +158,12 @@ test('harness.yml: o modelo das correções, com o padrão, vazio (o do agente) 
   assert.equal(full.params.leadModel, 'claude-opus-5-6', 'o --model aceita o ID completo');
   assert.match(full.warnings[0], /"implementer_model" precisa ser um apelido.*vale o padrão \(vazio\)/);
 });
+
+test('harness.yml: o esforço por papel, vazio por padrão, e só os níveis do Claude Code', () => {
+  const names = ['planEffort', 'criticEffort', 'implementerEffort', 'verifierEffort', 'fixEffort', 'leadEffort'];
+  assert.deepEqual(names.map((name) => DEFAULT_PARAMS[name]), names.map(() => null));
+  const { params, warnings } = fromYaml('implementer_effort: medium\ncritic_effort:\nplan_effort: muito');
+  assert.deepEqual([params.implementerEffort, params.criticEffort, params.planEffort], ['medium', null, null]);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /"plan_effort" precisa ser low, medium, high, xhigh, max ou vazio/);
+});

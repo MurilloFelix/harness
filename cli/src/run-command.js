@@ -1,9 +1,11 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { loadBoard, openProject } from './board.js';
+import { EFFORTS } from './config.js';
 import { startOrder } from './format.js';
+import { recordRun, runEntry } from './runs.js';
 
-export const RUN_USAGE = 'uso: harness run [--model <modelo>] [--permission-mode <modo>] [--max <cards>] [--session-timeout <minutos>] [--dry-run]';
+export const RUN_USAGE = 'uso: harness run [--model <modelo>] [--effort <esforço>] [--permission-mode <modo>] [--max <cards>] [--session-timeout <minutos>] [--dry-run]';
 
 // `harness run`: o ciclo do tech lead, um card por sessão nova do Claude Code. Numa sessão só,
 // o contexto do tech lead cresce card após card e cada turno relê tudo (medido no Zen: 36% do
@@ -90,9 +92,9 @@ function claudeVersion() {
 
 // Uma sessão do Claude Code sem interface. O pedido vai pela entrada (sem aspas para escapar
 // no Windows) e a saída em JSON traz o resumo, os turnos e o consumo.
-export function runClaude(root, prompt, { model, permissionMode, sessionTimeout }) {
+export function runClaude(root, prompt, { model, effort, permissionMode, sessionTimeout }) {
   const bin = process.env.HARNESS_CLAUDE || 'claude';
-  const args = ['-p', '--output-format', 'json', '--model', model, '--permission-mode', permissionMode];
+  const args = ['-p', '--output-format', 'json', '--model', model, '--permission-mode', permissionMode, ...(effort ? ['--effort', effort] : [])];
   return new Promise((resolve) => {
     const child = spawn(bin, args, { cwd: root, shell: process.platform === 'win32' && !process.env.HARNESS_CLAUDE, stdio: ['pipe', 'pipe', 'inherit'], windowsHide: true });
     let output = '';
@@ -184,6 +186,7 @@ export async function runLoop(root, options, deps = {}) {
     }
     const before = fingerprint(current, next.card.id);
     const outcome = await session(root, prompt, options);
+    if (outcome.result) deps.record?.(next.card, outcome.result);
     if (!outcome.ok) {
       log(`  a sessão falhou: ${outcome.error ?? outcome.result?.result ?? ''}`);
       return 1;
@@ -206,6 +209,7 @@ export function runCommand(args) {
     options: {
       repo: { type: 'string', default: process.cwd() },
       model: { type: 'string' },
+      effort: { type: 'string' },
       'permission-mode': { type: 'string', default: 'auto' },
       max: { type: 'string', default: '10' },
       'session-timeout': { type: 'string', default: '240' },
@@ -217,16 +221,27 @@ export function runCommand(args) {
   for (const [flag, value] of [['--model', values.model], ['--permission-mode', values['permission-mode']]]) {
     if (value !== undefined && !/^[\w.-]+$/.test(value)) throw new Error(`${flag} "${value}" não é um nome válido\n${RUN_USAGE}`);
   }
+  if (values.effort !== undefined && !EFFORTS.includes(values.effort)) throw new Error(`--effort precisa ser ${EFFORTS.join(', ')}\n${RUN_USAGE}`);
   const max = Number(values.max);
   if (!Number.isInteger(max) || max < 1) throw new Error(`--max precisa ser um número a partir de 1\n${RUN_USAGE}`);
   const sessionTimeout = Number(values['session-timeout']);
   // O setTimeout não passa de uns 24 dias: acima disso, dispararia na hora.
   if (!Number.isInteger(sessionTimeout) || sessionTimeout < 1 || sessionTimeout > 10_000) throw new Error(`--session-timeout precisa ser um número de minutos de 1 a 10000\n${RUN_USAGE}`);
   const root = values.repo;
-  const model = values.model ?? openProject(root).params.leadModel ?? 'sonnet';
+  const project = openProject(root);
+  const model = values.model ?? project.params.leadModel ?? 'sonnet';
+  const effort = values.effort ?? project.params.leadEffort;
+  // Anotar é um extra: um disco cheio não para o ciclo.
+  const record = (card, result) => {
+    try {
+      recordRun(runEntry({ project: project.root, card: card.id, effort, result }));
+    } catch (error) {
+      console.log(`  não anotei o consumo da sessão: ${error.message}`);
+    }
+  };
   const old = outdatedClaude(claudeVersion());
   if (old) console.log(`Aviso: o Claude Code daqui é o ${old}, e o Opus 5.6 e o Sonnet 5.6 pedem o ${MIN_CLAUDE}: opus e sonnet ainda abrem uma versão anterior. Rode claude update.`);
-  return runLoop(root, { model, permissionMode: values['permission-mode'], max, sessionTimeout, dryRun: values['dry-run'] }).then((code) => {
+  return runLoop(root, { model, effort, permissionMode: values['permission-mode'], max, sessionTimeout, dryRun: values['dry-run'] }, { record }).then((code) => {
     process.exitCode = code;
     return code;
   });

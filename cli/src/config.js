@@ -29,6 +29,13 @@ const KEYS = {
   verifier_model: { name: 'verifierModel', fallback: null, kind: 'alias' },
   // O tech lead no `harness run` (uma sessão nova por card): vai no `--model`, que aceita apelido ou ID.
   lead_model: { name: 'leadModel', fallback: 'sonnet', kind: 'model' },
+  // O esforço de cada papel, como o modelo. Vazio: o do arquivo do agente (no tech lead, o do Claude Code).
+  plan_effort: { name: 'planEffort', fallback: null, kind: 'effort' },
+  critic_effort: { name: 'criticEffort', fallback: null, kind: 'effort' },
+  implementer_effort: { name: 'implementerEffort', fallback: null, kind: 'effort' },
+  verifier_effort: { name: 'verifierEffort', fallback: null, kind: 'effort' },
+  fix_effort: { name: 'fixEffort', fallback: null, kind: 'effort' },
+  lead_effort: { name: 'leadEffort', fallback: null, kind: 'effort' },
   // Quanto o agente anda sem o dono: `guiado` (o dono aprova, testa e mergeia cada card) ou
   // `piloto` (o plano se aprova sem bloqueante, o agente mergeia na integração e o teste do
   // dono fica para o release). Um card pode trocar pelo campo `autonomia`.
@@ -44,6 +51,8 @@ const KEYS = {
 
 // Os apelidos do Claude Code: cada um aponta para a versão atual do modelo.
 export const MODEL_ALIASES = ['haiku', 'sonnet', 'opus', 'fable'];
+
+export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 
 export const DEFAULT_PARAMS = Object.fromEntries(Object.values(KEYS).map(({ name, fallback }) => [name, fallback]));
 
@@ -148,6 +157,7 @@ function invalid(spec, value) {
   if (spec.kind === 'alias' && value !== null && !MODEL_ALIASES.includes(value)) {
     return `precisa ser um apelido (${MODEL_ALIASES.join(', ')}) ou vazio: a chamada de subagente não aceita o ID completo. Para fixar uma versão, use ANTHROPIC_DEFAULT_OPUS_MODEL (ou _SONNET_, _HAIKU_) no env do settings do Claude Code`;
   }
+  if (spec.kind === 'effort' && value !== null && !EFFORTS.includes(value)) return `precisa ser ${EFFORTS.join(', ')} ou vazio`;
   if (spec.kind === 'model' && value !== null && !(typeof value === 'string' && /^[\w.-]+$/.test(value))) return 'precisa ser o nome de um modelo (haiku, sonnet, opus) ou vazio';
   return null;
 }

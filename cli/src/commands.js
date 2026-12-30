@@ -36,7 +36,8 @@ Comandos:
   move --epic <slug> start       Libera o épico: os cards dele no Backlog vão para o Start.
   merge <card> [--dry-run]       Modo piloto: mergeia na integração o PR que passou na verificação, depois de conferir cada condição.
   risk <card> [--write]          Card pequeno (sem plano nem crítica) ou fatia, por uma regra fixa; --write grava o tamanho no card.
-  run [--max N] [--model M]      O ciclo do tech lead, um card por sessão nova do Claude Code (claude -p), até nada andar sem o dono.
+  run [--max N] [--model M] [--effort E]
+                                 O ciclo do tech lead, um card por sessão nova do Claude Code (claude -p), até nada andar sem o dono.
   release-test [<card> --write]  Modo piloto: o teste do release (itens M e decisões do piloto dos cards ainda fora da estável);
                                  com o card de release e --write, grava no card, guardando o que o dono já marcou.
   prune [--dry-run]              Apaga o worktree e a branch (local e remota) dos cards com PR mergeado, depois de o gh confirmar.
@@ -49,8 +50,8 @@ Comandos:
   issues add "Título" --signature "..." --cause "..." --solution "..." [--tags a,b]
                                  Registra um erro resolvido, com a assinatura (trecho literal da mensagem).
   usage [card]                   O consumo de tokens por fatia e a média, para comparar; sem card, todas.
-  usage <card> --add <papel> --tokens N [--tools N] [--duration 3m10s] [--file <arquivo>]
-                                 Anota uma chamada de subagente no usage.md da fatia.
+  usage <card> --add <papel> --tokens N [--tools N] [--duration 3m10s] [--file <arquivo>] [--agent <id>]
+                                 Anota uma chamada de subagente no usage.md da fatia, com o modelo e o esforço lidos da transcrição do agente.
 
 Opções:
   --repo <pasta>   Pasta do projeto (padrão: a pasta atual)

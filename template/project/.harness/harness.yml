@@ -32,3 +32,12 @@ critic_model:                 # plan-critic: é quem pega os problemas do plano;
 implementer_model:            # slice-implementer numa fatia
 verifier_model:               # plan-verifier
 lead_model: sonnet            # o tech lead no harness run, que abre uma sessão nova por card
+
+# Esforço: low, medium, high, xhigh ou max (vazio = o do arquivo do agente). Menos esforço gasta menos e pensa menos:
+# mude um papel por vez e compare no harness usage, que mostra o modelo e o esforço de cada chamada
+plan_effort:                  # plan-author (o arquivo do agente diz high)
+critic_effort:                # plan-critic (high)
+implementer_effort:           # slice-implementer numa fatia (high)
+verifier_effort:              # plan-verifier (medium)
+fix_effort:                   # slice-implementer num card de correção (high)
+lead_effort:                  # o tech lead no harness run (vazio = o padrão do Claude Code)
