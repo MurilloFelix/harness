@@ -134,3 +134,61 @@ test('harness guard: responde a recusa no formato do Claude Code, e erro não bl
   assert.deepEqual(run('não é json'), { code: 0, output: '' });
   assert.deepEqual(run(JSON.stringify({ tool_name: 'Read', tool_input: { file_path: 'x' } })), { code: 0, output: '' });
 });
+
+test('guard: a trava vale com o repositório na frente e dentro de outro programa', () => {
+  for (const command of [
+    'gh -R o/r pr merge 5',
+    'gh pr --repo o/r merge 5',
+    'gh.cmd pr merge 5',
+    'env GH_TOKEN=x gh pr merge 5',
+    'timeout -k 5 60 gh pr merge 5',
+    'echo 5 | xargs -n 1 gh pr merge',
+    'pwsh -NoProfile -Command "gh pr merge 5"',
+    'powershell -c git push -f',
+    'cmd /c gh pr merge 5',
+    'eval "gh pr merge 5"',
+    'echo "$(gh pr merge 5)"',
+    'echo `gh pr merge 5`',
+    'git --git-dir .git push -f',
+    'git push --mirror',
+    'git \\\n  push -f',
+  ]) {
+    assert.ok(blocked(command), command);
+  }
+  for (const command of [
+    'gh -R o/r pr view 5',
+    'timeout 60 npm test',
+    'env',
+    'cmd /c gh pr create --title "x; gh pr merge 3"',
+    "echo '$(gh pr merge 5)'",
+    'git commit -m "$(cat <<\'EOF\'\nfix: trava\n\ngit push --force\ngh pr merge (não)\nEOF\n)"',
+  ]) {
+    assert.ok(!blocked(command), command);
+  }
+});
+
+test('guard: no PowerShell, a barra invertida é caminho e a crase é o escape', () => {
+  assert.deepEqual(segments('git -C C:\\repo push', true), [['git', '-C', 'C:\\repo', 'push']]);
+  const call = (command) => checkToolCall({ tool_name: 'PowerShell', cwd: process.cwd(), tool_input: { command } });
+  assert.ok(call('& gh pr merge 5'));
+  assert.ok(call('git `\n push -f'));
+  assert.equal(call('git status'), null);
+});
+
+test('guard: a estável não recebe push direto, só onde ela é separada da integração', (t) => {
+  const root = tempDir(t, 'harness-guard-stable-');
+  const git = gitIn(root);
+  git('init', '-q', '-b', 'dev');
+  write(root, '.harness/harness.yml', 'integration_branch: dev\nstable_branch: main\n');
+  const where = { cwd: root, project: root };
+  for (const command of ['git push origin main', 'git push origin dev:main', 'git push origin HEAD:refs/heads/main', 'git push -o ci.skip origin main', 'git push origin --delete main', 'git push --all', 'git checkout main && git merge dev && git push', 'git switch main; git push origin HEAD']) {
+    assert.ok(blocked(command, where), command);
+  }
+  for (const command of ['git push', 'git push origin dev', 'git push -u origin slice/1-main', 'git push origin main:slice/1-a', 'git push --tags', 'git checkout -b slice/1-a main && git push -u origin HEAD', 'git fetch origin main']) {
+    assert.ok(!blocked(command, where), command);
+  }
+  git('symbolic-ref', 'HEAD', 'refs/heads/main');
+  assert.ok(blocked('git push', where), 'sem dizer a branch, vale a atual');
+  write(root, '.harness/harness.yml', 'integration_branch: main\nstable_branch: main\n');
+  assert.ok(!blocked('git push', where), 'uma branch só: o quadro é commitado nela');
+});

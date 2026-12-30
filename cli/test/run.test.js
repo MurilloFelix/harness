@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
-import { cyclePrompt, fingerprint, MIN_CLAUDE, outdatedClaude, pickCard, runLoop, sessionSummary } from '../src/run-command.js';
+import { cyclePrompt, fingerprint, MIN_CLAUDE, outdatedClaude, pickCard, runClaude, runLoop, sessionSummary } from '../src/run-command.js';
+import { makeTemp } from './temp.js';
 
 const card = (id, column, extra = {}) => ({ id, column, tipo: 'fatia', prioridade: null, titulo: `card ${id}`, ...extra });
 const room = { tracks: { used: 0, limit: 1 }, ownerQueue: { used: 0, limit: 3 }, openPlans: { used: 0, limit: 2 } };
@@ -79,4 +82,58 @@ test('run: o resumo da sessão diz os modelos que rodaram de fato', () => {
   const usage = { input_tokens: 10, output_tokens: 5 };
   assert.match(sessionSummary({ num_turns: 2, usage, modelUsage: { 'claude-sonnet-5-6': {}, 'claude-opus-5-6': {} } }), /15 tokens \(claude-sonnet-5-6, claude-opus-5-6\)$/);
   assert.match(sessionSummary({ num_turns: 2, usage }), /15 tokens$/);
+});
+
+test('run: com um card só esperando o CI, espera e segue; não diz que é a vez do dono', async () => {
+  const waiting = { capacity: room, cards: [card(1, 'agente', { detail: 'esperando o CI para mergear' })] };
+  const green = { capacity: room, cards: [card(1, 'agente', { detail: 'mergear na integração (harness merge)' })] };
+  const merged = { capacity: room, cards: [card(1, 'feito')] };
+  const run = async (options, state) => {
+    const lines = [];
+    let slept = 0;
+    let sessions = 0;
+    const code = await runLoop('x', options, {
+      board: () => state(slept, sessions),
+      session: async () => (sessions++, { ok: true, result: { result: '', usage: {} } }),
+      sleep: async () => void slept++,
+      log: (line) => lines.push(line),
+    });
+    return { code, slept, sessions, text: lines.join('\n') };
+  };
+  const ok = await run({}, (slept, sessions) => (sessions ? merged : slept < 3 ? waiting : green));
+  assert.deepEqual([ok.code, ok.slept, ok.sessions], [0, 3, 1]);
+  assert.equal(ok.text.match(/Esperando o CI de #1/g).length, 1);
+
+  const stuck = await run({}, () => waiting);
+  assert.deepEqual([stuck.code, stuck.slept], [1, 60]);
+  assert.match(stuck.text, /não terminou em 30 min/);
+
+  const dry = await run({ dryRun: true }, () => waiting);
+  assert.deepEqual([dry.code, dry.slept], [0, 0]);
+
+  const full = await run({ max: 1 }, (slept, sessions) => (sessions ? waiting : green));
+  assert.deepEqual([full.code, full.slept], [0, 0]);
+  assert.match(full.text, /Parei em 1 card\(s\)/);
+});
+
+test('run: a sessão que passa do limite é encerrada, com o motivo', async (t) => {
+  const dir = makeTemp('harness-run-');
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
+  // Um "claude" que não termina, achado pelo PATH como o de verdade (no Windows, um .cmd).
+  fs.writeFileSync(path.join(dir, 'hang.cjs'), "require('node:fs').writeFileSync(__dirname + '/pid', String(process.pid)); setTimeout(() => {}, 30000);");
+  fs.writeFileSync(path.join(dir, 'claude.cmd'), '@node "%~dp0hang.cjs"\r\n');
+  fs.writeFileSync(path.join(dir, 'claude'), '#!/bin/sh\nexec node "$(dirname "$0")/hang.cjs"\n', { mode: 0o755 });
+  const before = { HARNESS_CLAUDE: process.env.HARNESS_CLAUDE, PATH: process.env.PATH };
+  delete process.env.HARNESS_CLAUDE;
+  process.env.PATH = `${dir}${path.delimiter}${before.PATH}`;
+  t.after(() => {
+    for (const [key, value] of Object.entries(before)) value === undefined ? delete process.env[key] : (process.env[key] = value);
+  });
+  const started = Date.now();
+  const outcome = await runClaude(dir, 'oi', { model: 'sonnet', permissionMode: 'auto', sessionTimeout: 0.05 });
+  assert.equal(outcome.ok, false);
+  assert.match(outcome.error, /passou de 0\.05 min e foi encerrada/);
+  assert.ok(Date.now() - started < 20_000, 'não esperou o processo terminar sozinho');
+  const pid = Number(fs.readFileSync(path.join(dir, 'pid'), 'utf8'));
+  assert.throws(() => process.kill(pid, 0), 'o processo de dentro do shell também saiu');
 });

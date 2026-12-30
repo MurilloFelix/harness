@@ -37,7 +37,7 @@ export function listPullRequestsAsync(dir) {
 // merge confere. Devolve null sem PR aberto ou sem o `gh`.
 export function viewPullRequest(dir, branch) {
   try {
-    const output = execFileSync('gh', ['pr', 'view', branch, '--json', `${FIELDS},mergeable,headRefOid`], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    const output = execFileSync('gh', ['pr', 'view', branch, '--json', `${FIELDS},mergeable,headRefOid,updatedAt`], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     return JSON.parse(output);
   } catch {
     return null;

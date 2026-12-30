@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { computeColumn } from '../src/column.js';
 import { DEFAULT_PARAMS, fromYaml } from '../src/config.js';
-import { mergeChecks } from '../src/merge-command.js';
+import { ciStillMissing, mergeChecks } from '../src/merge-command.js';
 import { autonomyOf, autonomyWarnings } from '../src/pilot.js';
 import { approvePlan, irreversibleDecisions } from '../src/edits.js';
 import { openChecklistItems, pilotDecisions, releaseOpenItems, withReleaseTest } from '../src/release.js';
@@ -237,4 +237,20 @@ test('todo motivo da coluna Com você tem texto no guia, no quadro em texto e na
     assert.ok(TEXT[reason], `harness status: ${reason}`);
     assert.ok(PAGE[reason], `página: ${reason}`);
   }
+});
+
+test('merge: o CI que ainda não apareceu no PR não vale como projeto sem CI', () => {
+  const now = Date.parse('2026-12-29T12:00:00Z');
+  const fresh = pr({ statusCheckRollup: [], updatedAt: '2026-12-29T11:59:30Z' });
+  const old = pr({ statusCheckRollup: [], updatedAt: '2026-12-29T11:50:00Z' });
+  const workflows = ['on:\n  pull_request:\n'];
+  assert.equal(ciStillMissing({ pr: fresh, workflows, now }), true);
+  assert.equal(ciStillMissing({ pr: old, workflows, now }), false, 'passado o prazo, o CI não roda neste PR');
+  assert.equal(ciStillMissing({ pr: fresh, workflows: [], now }), false, 'projeto sem workflow');
+  assert.equal(ciStillMissing({ pr: fresh, workflows: ['on: workflow_dispatch'], now }), false);
+  assert.equal(ciStillMissing({ pr: pr({ updatedAt: fresh.updatedAt }), workflows, now }), false, 'o CI já respondeu');
+
+  assert.match(failing({ ...ready, pr: fresh, ciMissing: true }).join(), /ainda não apareceu/);
+  const fix = { ...ready, card: card({ tipo: 'correcao' }), pr: fresh, ciMissing: true };
+  assert.equal(failing(fix).length, 1, 'na correção também espera, em vez de rodar a Verificação aqui');
 });

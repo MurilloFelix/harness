@@ -19,8 +19,8 @@ export const MERGE_USAGE = 'uso: harness merge <card> [--dry-run]';
 
 // As condições, cada uma com `ok` e o texto. Função pura: o comando junta o resto.
 // `changedSinceVerified` são os arquivos que mudaram do commit verificado até o PR (null se
-// não deu para saber); `localVerification` é a Verificação rodada aqui, numa correção sem CI.
-export function mergeChecks({ card, mode, pr, slice, params, cardOnBranch, changedSinceVerified, localVerification }) {
+// não deu para saber); `ciMissing` diz que o CI ainda deve aparecer no PR; `localVerification` é a Verificação rodada aqui, numa correção sem CI.
+export function mergeChecks({ card, mode, pr, slice, params, cardOnBranch, changedSinceVerified, ciMissing = false, localVerification }) {
   const checks = [];
   const add = (ok, text) => checks.push({ ok, text });
   if (mode.mode !== 'piloto') {
@@ -44,6 +44,7 @@ export function mergeChecks({ card, mode, pr, slice, params, cardOnBranch, chang
   if (ci === 'ok') add(true, 'CI verde');
   else if (ci === 'falhou') add(false, 'o CI do PR falhou');
   else if (ci === 'rodando') add(false, 'o CI do PR ainda está rodando');
+  else if (ciMissing) add(false, 'o CI do PR ainda não apareceu (o projeto tem workflows, e o PR acabou de mudar): espere um minuto e rode de novo');
 
   const pendencias = slice?.pendencias ?? { owner: 0, agent: 0 };
   if (pendencias.owner > 0) add(false, `${pendencias.owner} pergunta(s) aberta(s) para o dono no pendencias.md`);
@@ -51,7 +52,7 @@ export function mergeChecks({ card, mode, pr, slice, params, cardOnBranch, chang
   add(cardOnBranch?.coluna === 'feito', cardOnBranch?.coluna === 'feito' ? 'card com coluna: feito na branch' : 'o card na branch ainda não tem coluna: feito (o card vira Feito pelo próprio PR)');
 
   if (card.tipo === 'correcao') {
-    if (ci === null) {
+    if (ci === null && !ciMissing) {
       if (!localVerification) add(false, 'sem CI: falta rodar a Verificação do projeto');
       else add(localVerification.ok, localVerification.ok ? 'sem CI: a Verificação do projeto passou aqui' : `sem CI: a Verificação do projeto falhou (${localVerification.failed})`);
     }
@@ -60,7 +61,7 @@ export function mergeChecks({ card, mode, pr, slice, params, cardOnBranch, chang
 
   const verification = slice?.lastVerification;
   if (verification?.result !== 'aprovado') add(false, verification ? `a última verificação (${verification.file}) não está APROVADO` : 'a fatia não tem verificação');
-  else add(true, `${verification.file} APROVADO${ci === null ? ' (sem CI: vale a regressão do verificador)' : ''}`);
+  else add(true, `${verification.file} APROVADO${ci === null && !ciMissing ? ' (sem CI: vale a regressão do verificador)' : ''}`);
   if (slice?.planChanged) add(false, 'o plano mudou depois da aprovação, fora das Emendas');
   if (slice?.pendingAmendments.length > 0) add(false, `emenda sem aprovação: ${slice.pendingAmendments.join(', ')}`);
   if (verification?.result === 'aprovado') {
@@ -72,6 +73,22 @@ export function mergeChecks({ card, mode, pr, slice, params, cardOnBranch, chang
     }
   }
   return checks;
+}
+
+// Logo depois do push, o PR ainda não tem nenhum check, e isso não é o mesmo que não ter CI. Com um
+// workflow que roda em push ou PR, espera o CI aparecer; passado o prazo, ele não roda neste PR.
+const CI_APPEARS_MS = 3 * 60_000;
+
+export function ciStillMissing({ pr, workflows, now = Date.now() }) {
+  if (!pr || ciSummary(pr.statusCheckRollup) !== null) return false;
+  if (!workflows.some((text) => /\b(push|pull_request|pull_request_target)\b/.test(text ?? ''))) return false;
+  const updated = Date.parse(pr.updatedAt ?? '');
+  return Number.isNaN(updated) || now - updated < CI_APPEARS_MS;
+}
+
+function workflowsAt(git, ref) {
+  const folder = '.github/workflows';
+  return (git?.listFiles(ref, folder) ?? []).filter((name) => /\.ya?ml$/.test(name)).map((name) => git.readFile(ref, `${folder}/${name}`));
 }
 
 export function mergeCommand(args) {
@@ -100,6 +117,7 @@ export function mergeCommand(args) {
     params: project.params,
     cardOnBranch: cardText ? parseFrontMatter(cardText).data : null,
     changedSinceVerified: commit && git ? git.changedFiles(commit, head) : null,
+    ciMissing: ciStillMissing({ pr, workflows: workflowsAt(git, head) }),
   };
   let checks = mergeChecks(input);
   // Correção sem CI: a Verificação do projeto roda aqui, e só quando o resto já passou.
@@ -117,7 +135,8 @@ export function mergeCommand(args) {
     console.log('\nTudo certo para o merge. Nada foi feito (--dry-run).');
     return 0;
   }
-  execFileSync('gh', ['pr', 'merge', String(pr.number), '--squash'], { cwd: located.repo.dir, stdio: 'inherit' });
+  // Só o commit conferido: se a branch mudou de lá para cá, o GitHub recusa.
+  execFileSync('gh', ['pr', 'merge', String(pr.number), '--squash', '--match-head-commit', pr.headRefOid], { cwd: located.repo.dir, stdio: 'inherit' });
   console.log(`\nMergeado na ${project.params.integration}. A checklist manual que sobrou vai para o teste do release. Depois: harness prune apaga o worktree e a branch.`);
   return 0;
 }

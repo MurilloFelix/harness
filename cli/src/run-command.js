@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util';
 import { loadBoard, openProject } from './board.js';
 import { startOrder } from './format.js';
 
-export const RUN_USAGE = 'uso: harness run [--model <modelo>] [--permission-mode <modo>] [--max <cards>] [--dry-run]';
+export const RUN_USAGE = 'uso: harness run [--model <modelo>] [--permission-mode <modo>] [--max <cards>] [--session-timeout <minutos>] [--dry-run]';
 
 // `harness run`: o ciclo do tech lead, um card por sessão nova do Claude Code. Numa sessão só,
 // o contexto do tech lead cresce card após card e cada turno relê tudo (medido no Zen: 36% do
@@ -24,9 +24,18 @@ function stageOf(card) {
   return STAGES.find(([pattern]) => pattern.test(text))?.[1] ?? 3;
 }
 
+// Os cards que só esperam o CI: nenhuma sessão os adianta, mas eles voltam a andar sem o dono.
+export function waitingCi(board) {
+  return board.cards.filter((card) => card.column === 'agente' && IDLE.test(card.detail ?? ''));
+}
+
+// De quanto em quanto tempo o `harness run` olha o CI, e até quando.
+const CI_POLL_MS = 30_000;
+const CI_WAIT_MS = 30 * 60_000;
+
 // O próximo card para uma sessão: o mais adiantado com o agente; sem nenhum, o primeiro do Start
 // que cabe nos limites (planos abertos para fatia, trilhas e fila do dono para correção). Null:
-// nada anda sem o dono.
+// nada para uma sessão agora (ver waitingCi).
 export function pickCard(board) {
   const agent = board.cards.filter((card) => card.column === 'agente' && !IDLE.test(card.detail ?? ''));
   if (agent.length > 0) {
@@ -81,15 +90,22 @@ function claudeVersion() {
 
 // Uma sessão do Claude Code sem interface. O pedido vai pela entrada (sem aspas para escapar
 // no Windows) e a saída em JSON traz o resumo, os turnos e o consumo.
-export function runClaude(root, prompt, { model, permissionMode }) {
+export function runClaude(root, prompt, { model, permissionMode, sessionTimeout }) {
   const bin = process.env.HARNESS_CLAUDE || 'claude';
   const args = ['-p', '--output-format', 'json', '--model', model, '--permission-mode', permissionMode];
   return new Promise((resolve) => {
     const child = spawn(bin, args, { cwd: root, shell: process.platform === 'win32' && !process.env.HARNESS_CLAUDE, stdio: ['pipe', 'pipe', 'inherit'], windowsHide: true });
     let output = '';
+    let expired = false;
+    const timer = sessionTimeout ? setTimeout(() => ((expired = true), killTree(child)), sessionTimeout * 60_000) : null;
     child.stdout.on('data', (chunk) => (output += chunk));
-    child.on('error', (error) => resolve({ ok: false, error: error.code === 'ENOENT' ? `não achei o "${bin}": instale o Claude Code de linha de comando, ou aponte HARNESS_CLAUDE para ele` : error.message }));
+    child.on('error', (error) => {
+      clearTimeout(timer);
+      resolve({ ok: false, error: error.code === 'ENOENT' ? `não achei o "${bin}": instale o Claude Code de linha de comando, ou aponte HARNESS_CLAUDE para ele` : error.message });
+    });
     child.on('close', (code) => {
+      clearTimeout(timer);
+      if (expired) return resolve({ ok: false, error: `passou de ${sessionTimeout} min e foi encerrada (--session-timeout). O que ela commitou está na branch, e o resto, no worktree do card` });
       let result = null;
       try {
         result = JSON.parse(output);
@@ -101,6 +117,12 @@ export function runClaude(root, prompt, { model, permissionMode }) {
     });
     child.stdin.end(prompt);
   });
+}
+
+// No Windows o claude roda dentro de um shell: encerrar só o shell deixaria a sessão viva.
+function killTree(child) {
+  if (process.platform !== 'win32') return child.kill();
+  spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true }).on('error', () => child.kill());
 }
 
 export function sessionSummary(result) {
@@ -117,11 +139,34 @@ export async function runLoop(root, options, deps = {}) {
   const board = deps.board ?? ((dir) => loadBoard(dir));
   const session = deps.session ?? runClaude;
   const log = deps.log ?? console.log;
+  const sleep = deps.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   const max = options.max ?? 10;
   let done = 0;
+  let waited = 0;
   for (;;) {
     const current = board(root);
     const next = pickCard(current);
+    const waiting = next ? [] : waitingCi(current);
+    if (waiting.length > 0 && done < max) {
+      const ids = waiting.map((card) => `#${card.id}`).join(', ');
+      if (options.dryRun) {
+        log(`Esperaria o CI de ${ids}.`);
+        return 0;
+      }
+      if (waited >= CI_WAIT_MS) {
+        log(`O CI de ${ids} não terminou em ${CI_WAIT_MS / 60_000} min: parei. Rode de novo quando ele terminar.`);
+        return 1;
+      }
+      if (waited === 0) log(`Esperando o CI de ${ids}.`);
+      await sleep(CI_POLL_MS);
+      waited += CI_POLL_MS;
+      continue;
+    }
+    waited = 0;
+    if (!next && waiting.length > 0) {
+      log(`Parei em ${max} card(s) (--max). ${waiting.map((card) => `#${card.id}`).join(', ')} ainda espera(m) o CI.`);
+      return 0;
+    }
     if (!next) {
       const owner = current.cards.filter((card) => card.column === 'dono');
       log(`Nada mais anda sem você.${owner.length ? ` Com você: ${owner.map((card) => `#${card.id} (${card.reason})`).join(', ')}.` : ''}`);
@@ -163,6 +208,7 @@ export function runCommand(args) {
       model: { type: 'string' },
       'permission-mode': { type: 'string', default: 'auto' },
       max: { type: 'string', default: '10' },
+      'session-timeout': { type: 'string', default: '240' },
       'dry-run': { type: 'boolean', default: false },
     },
   });
@@ -173,11 +219,14 @@ export function runCommand(args) {
   }
   const max = Number(values.max);
   if (!Number.isInteger(max) || max < 1) throw new Error(`--max precisa ser um número a partir de 1\n${RUN_USAGE}`);
+  const sessionTimeout = Number(values['session-timeout']);
+  // O setTimeout não passa de uns 24 dias: acima disso, dispararia na hora.
+  if (!Number.isInteger(sessionTimeout) || sessionTimeout < 1 || sessionTimeout > 10_000) throw new Error(`--session-timeout precisa ser um número de minutos de 1 a 10000\n${RUN_USAGE}`);
   const root = values.repo;
   const model = values.model ?? openProject(root).params.leadModel ?? 'sonnet';
   const old = outdatedClaude(claudeVersion());
   if (old) console.log(`Aviso: o Claude Code daqui é o ${old}, e o Opus 5.6 e o Sonnet 5.6 pedem o ${MIN_CLAUDE}: opus e sonnet ainda abrem uma versão anterior. Rode claude update.`);
-  return runLoop(root, { model, permissionMode: values['permission-mode'], max, dryRun: values['dry-run'] }).then((code) => {
+  return runLoop(root, { model, permissionMode: values['permission-mode'], max, sessionTimeout, dryRun: values['dry-run'] }).then((code) => {
     process.exitCode = code;
     return code;
   });
