@@ -9,12 +9,12 @@ export function approve(args) {
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
-    options: { repo: { type: 'string', default: process.cwd() }, amendment: { type: 'string' } },
+    options: { repo: { type: 'string', default: process.cwd() }, amendment: { type: 'string' }, auto: { type: 'boolean', default: false } },
   });
-  if (positionals.length !== 1) throw new Error('uso: harness approve <card> [--amendment E1]');
+  if (positionals.length !== 1 || (values.auto && values.amendment)) throw new Error('uso: harness approve <card> [--amendment E1 | --auto]');
   const action = values.amendment
     ? { type: 'approve-amendment', id: positionals[0], amendment: values.amendment.toUpperCase() }
-    : { type: 'approve-plan', id: positionals[0] };
+    : { type: 'approve-plan', id: positionals[0], auto: values.auto };
   return run(values.repo, action);
 }
 
@@ -22,9 +22,14 @@ export function move(args) {
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
-    options: { repo: { type: 'string', default: process.cwd() } },
+    options: { repo: { type: 'string', default: process.cwd() }, epic: { type: 'string' } },
   });
-  if (positionals.length !== 2) throw new Error('uso: harness move <card> <ideias|backlog|start|descartado>');
+  // `--epic <slug> start`: libera o épico inteiro (os cards dele no Backlog).
+  if (values.epic) {
+    if (positionals.length !== 1 || positionals[0] !== 'start') throw new Error('uso: harness move --epic <slug> start');
+    return run(values.repo, { type: 'release-epic', epic: values.epic });
+  }
+  if (positionals.length !== 2) throw new Error('uso: harness move <card> <ideias|backlog|start|descartado> | harness move --epic <slug> start');
   return run(values.repo, { type: 'move', id: positionals[0], column: positionals[1] });
 }
 

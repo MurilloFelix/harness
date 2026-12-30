@@ -79,6 +79,7 @@ test('veredito da crítica', () => {
 test('verificação: resultado e checklist manual', () => {
   const text = [
     '- **Resultado:** APROVADO',
+    '- **Commit:** `abc1234`',
     '',
     '## Critérios',
     '- [ ] isto não é da checklist',
@@ -91,7 +92,7 @@ test('verificação: resultado e checklist manual', () => {
     '',
     '## git status',
   ].join('\n');
-  assert.deepEqual(verificationState(text), { result: 'aprovado', checklistOpen: 1, checklistDone: 1 });
+  assert.deepEqual(verificationState(text), { result: 'aprovado', checklistOpen: 1, checklistDone: 1, commit: 'abc1234' });
 });
 
 test('pendências: conta só os itens de primeiro nível abertos', () => {
@@ -146,7 +147,23 @@ test('harness.yml: o modelo das correções, com o padrão, vazio (o do agente) 
   assert.equal(DEFAULT_PARAMS.fixModel, 'haiku');
   assert.equal(fromYaml('fix_model:').params.fixModel, null, 'vazio: vale o do arquivo do agente');
   assert.equal(fromYaml('fix_model: sonnet').params.fixModel, 'sonnet');
+  const roles = fromYaml('plan_model: sonnet\ncritic_model:\nimplementer_model: sonnet\nverifier_model: haiku').params;
+  assert.deepEqual([roles.planModel, roles.criticModel, roles.implementerModel, roles.verifierModel], ['sonnet', null, 'sonnet', 'haiku']);
+  assert.equal(DEFAULT_PARAMS.planModel, null, 'sem a chave: o modelo do arquivo do agente');
   const { params, warnings } = fromYaml('fix_model: [haiku]');
   assert.equal(params.fixModel, 'haiku');
-  assert.match(warnings[0], /"fix_model" precisa ser o nome de um modelo/);
+  assert.match(warnings[0], /"fix_model" precisa ser um apelido/);
+  const full = fromYaml('implementer_model: claude-opus-5-6\nlead_model: claude-opus-5-6');
+  assert.equal(full.params.implementerModel, null, 'a chamada de subagente só aceita apelido');
+  assert.equal(full.params.leadModel, 'claude-opus-5-6', 'o --model aceita o ID completo');
+  assert.match(full.warnings[0], /"implementer_model" precisa ser um apelido.*vale o padrão \(vazio\)/);
+});
+
+test('harness.yml: o esforço por papel, vazio por padrão, e só os níveis do Claude Code', () => {
+  const names = ['planEffort', 'criticEffort', 'implementerEffort', 'verifierEffort', 'fixEffort', 'leadEffort'];
+  assert.deepEqual(names.map((name) => DEFAULT_PARAMS[name]), names.map(() => null));
+  const { params, warnings } = fromYaml('implementer_effort: medium\ncritic_effort:\nplan_effort: muito');
+  assert.deepEqual([params.implementerEffort, params.criticEffort, params.planEffort], ['medium', null, null]);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /"plan_effort" precisa ser low, medium, high, xhigh, max ou vazio/);
 });

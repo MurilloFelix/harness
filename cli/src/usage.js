@@ -1,3 +1,5 @@
+import { MODEL_ALIASES } from './config.js';
+
 // O consumo de cada fatia: uma linha por chamada de subagente no `usage.md` da pasta da fatia,
 // anotada pelo tech lead quando o subagente volta (o resultado traz os tokens, as ferramentas e
 // a duração). Serve para ver se a leitura enxuta funciona e comparar uma fatia com outra.
@@ -6,7 +8,6 @@ export const USAGE_FILE = 'usage.md';
 // Os papéis que o tech lead anota. `plano` é ele escrevendo ou revisando o plano (ou uma emenda)
 // por um subagente: costuma ser a chamada mais cara da fatia.
 export const ROLES = ['plano', 'plan-critic', 'slice-implementer', 'plan-verifier'];
-const MODELS = ['haiku', 'sonnet', 'opus', 'fable'];
 
 // O papel anotado à mão vem de muitos jeitos ("critic", "general-purpose (revisão 3)",
 // "tech lead (plano, general-purpose)"). Para somar, vira um dos ROLES, com o modelo entre
@@ -24,13 +25,14 @@ export function normalizeRole(text) {
           ? 'plano'
           : null;
   if (!base) return raw;
-  const model = MODELS.find((name) => new RegExp(`\\b${name}\\b`).test(lower));
+  const model = MODEL_ALIASES.find((name) => new RegExp(`\\b${name}\\b`).test(lower));
   return model ? `${base} (${model})` : base;
 }
 
-// A coluna Agente só se preenche para um subagente continuado (SendMessage): ver countContinuations.
-const HEADER = ['| Data | Papel | Arquivo | Tokens | Ferramentas | Duração | Agente |', '|---|---|---|---|---|---|---|'];
-const OLD_HEADER = /^\|\s*Data\s*\|.*\|\s*Duração\s*\|\s*\n\|(?:\s*-+\s*\|){6}\s*$/im;
+// O Agente é o id do subagente: junta as chamadas de um que foi continuado (ver countContinuations) e
+// acha a transcrição dele, de onde saem o Modelo e o Esforço (ver transcript.js).
+const HEADER = ['| Data | Papel | Arquivo | Tokens | Ferramentas | Duração | Agente | Modelo | Esforço |', '|---|---|---|---|---|---|---|---|---|'];
+const OLD_HEADER = /^\|\s*Data\s*\|.*\|\s*Duração\s*\|(?:\s*Agente\s*\|)?\s*\n\|(?:\s*-+\s*\|){6,7}\s*$/im;
 
 // "48.210", "48,210", "48210" e "48k" viram 48210. O que não for número vira null.
 export function parseCount(text) {
@@ -71,7 +73,8 @@ export function parseUsage(text) {
     if (!/^\|/.test(line) || /^\|\s*-/.test(line) || /^\|\s*Data\s*\|/i.test(line)) continue;
     const cells = line.replace(/^\||\|\s*$/g, '').split('|').map((cell) => cell.trim());
     if (cells.length < 4) continue;
-    const [date, role, file, tokens, tools, duration, agent] = cells;
+    const [date, role, file, tokens, tools, duration, agent, model, effort] = cells;
+    const given = (cell) => (cell && cell !== '—' && cell !== '-' ? cell : null);
     const row = {
       date,
       role: normalizeRole(role),
@@ -80,7 +83,9 @@ export function parseUsage(text) {
       tokens: parseCount(tokens),
       tools: parseCount(tools),
       seconds: parseDuration(duration),
-      agent: agent && agent !== '—' && agent !== '-' ? agent : null,
+      agent: given(agent),
+      model: given(model),
+      effort: given(effort),
     };
     if (row.role && row.tokens !== null) rows.push(row);
   }
@@ -88,14 +93,14 @@ export function parseUsage(text) {
 }
 
 // Acrescenta uma linha; sem arquivo, cria com o título e o cabeçalho.
-export function addUsageRow(current, { title, date, role, file = null, tokens, tools = null, seconds = null, agent = null }) {
+export function addUsageRow(current, { title, date, role, file = null, tokens, tools = null, seconds = null, agent = null, model = null, effort = null }) {
   if (!role || !String(role).trim()) throw new Error(`diga o papel do subagente (${ROLES.join(', ')})`);
   if (!Number.isInteger(tokens) || tokens <= 0) throw new Error('os tokens precisam ser um número inteiro positivo');
-  const row = `| ${date} | ${normalizeRole(role)} | ${file ?? '—'} | ${tokens} | ${tools ?? '—'} | ${formatDuration(seconds)} | ${agent ?? '—'} |`;
+  const row = `| ${date} | ${normalizeRole(role)} | ${file ?? '—'} | ${tokens} | ${tools ?? '—'} | ${formatDuration(seconds)} | ${agent ?? '—'} | ${model ?? '—'} | ${effort ?? '—'} |`;
   if (current === null || current === undefined || !current.trim()) {
     return [`# Consumo: ${title}`, '', 'Uma linha por chamada de subagente, anotada pelo tech lead quando ele volta. Veja `harness usage`.', '', ...HEADER, row, ''].join('\n');
   }
-  // Um arquivo de antes da coluna Agente ganha a coluna no cabeçalho; as linhas antigas ficam sem ela.
+  // Um arquivo de antes das últimas colunas as ganha no cabeçalho; as linhas antigas ficam sem elas.
   const text = current.replace(/\s*$/, '').replace(OLD_HEADER, HEADER.join('\n'));
   if (!/^\|\s*Data\s*\|/im.test(text)) return `${text}\n\n${HEADER.join('\n')}\n${row}\n`;
   return `${text}\n${row}\n`;
@@ -141,6 +146,28 @@ export function summarizeUsage(rows) {
     seconds += row.seconds ?? 0;
   }
   return { calls: rows.length, tokens, seconds, byRole };
+}
+
+// Para comparar versões e esforços: por papel, a média de cada chamada com o mesmo modelo e esforço. Só
+// as linhas que dizem o modelo. Recebe as linhas de cada fatia.
+export function compareModels(slices) {
+  const groups = new Map();
+  slices.forEach((rows, slice) => {
+    for (const row of rows) {
+      if (!row.model) continue;
+      const role = row.role.replace(/ \(\w+\)$/, '');
+      const key = [role, row.model, row.effort ?? ''].join('|');
+      if (!groups.has(key)) groups.set(key, { role, model: row.model, effort: row.effort, slices: new Set(), calls: 0, tokens: 0, seconds: 0 });
+      const group = groups.get(key);
+      group.slices.add(slice);
+      group.calls += 1;
+      group.tokens += row.tokens;
+      group.seconds += row.seconds ?? 0;
+    }
+  });
+  return [...groups.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, { slices: seen, tokens, seconds, calls, ...group }]) => ({ ...group, slices: seen.size, calls, tokensPerCall: Math.round(tokens / calls), secondsPerCall: Math.round(seconds / calls) }));
 }
 
 // Para comparar fatias: a média por fatia, no total e por papel, só das que têm consumo.

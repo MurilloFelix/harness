@@ -1,10 +1,11 @@
-const REASONS = {
+export const REASONS = {
   plano: 'plano',
   decisao: 'decisão',
   emenda: 'emenda',
   teste: 'teste',
   merge: 'merge',
   release: 'release',
+  'teste-release': 'teste do release',
 };
 
 // O quadro no formato do /board: primeiro o que está com o dono, depois o resto.
@@ -15,7 +16,7 @@ export function formatBoard(board) {
   section(lines, 'Com você', by('dono'), (card) => {
     const where = card.file ?? card.link;
     const detail = card.detail ? ` (${card.detail})` : '';
-    return `${title(card)}: ${REASONS[card.reason]}${detail}${where ? `\n      ${where}` : ''}`;
+    return `${title(card)}: ${REASONS[card.reason] ?? card.reason}${detail}${where ? `\n      ${where}` : ''}`;
   });
   section(lines, 'Com o agente', by('agente'), (card) => `${title(card)}: ${card.detail}`);
   section(lines, 'Bloqueado', by('bloqueado'), (card) => `${title(card)}: ${card.detail}`);

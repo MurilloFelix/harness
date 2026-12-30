@@ -17,6 +17,7 @@ Este arquivo tem o essencial: os princípios, os papéis, o quadro em resumo e o
 | [`workflow/slice.md`](workflow/slice.md) | o fluxo de uma fatia, quando pular plano e crítica, o spike e as trilhas em paralelo | o tech lead, ao planejar; o crítico, o spike e as trilhas |
 | [`workflow/epic.md`](workflow/epic.md) | do pedido aos cards: a visão, o `/epic` e o `/breakdown` | o tech lead, no `/vision`, no `/epic` e no `/breakdown` |
 | [`workflow/branches.md`](workflow/branches.md) | branches, PR, release e merge | o tech lead, ao abrir um PR ou o release |
+| [`workflow/pilot.md`](workflow/pilot.md) | o modo piloto: o épico anda sem o dono, o agente mergeia na integração e o teste do dono fica para o release | o tech lead, em todo `/cycle`, se o `harness config` disser `autonomy: piloto` (ou um card disser `autonomia: piloto`) |
 | [`workflow/silent.md`](workflow/silent.md) | o modo silencioso e o workspace: o Harness num ou em vários repositórios do time, sem aparecer no git deles | o tech lead, em todo passo com git, se o `harness config` disser `Modo: silencioso` ou `Modo: workspace` |
 
 ## Princípios
@@ -39,7 +40,7 @@ Este arquivo tem o essencial: os princípios, os papéis, o quadro em resumo e o
 | Papel | Quem | Escreve | Não pode |
 |---|---|---|---|
 | Dono | humano | cards e épicos (com o tech lead), a `coluna` dos cards, aprovação do plano e das emendas, respostas em `pendencias.md`, checklist manual, merge | — |
-| Tech lead | a sessão principal, que conversa com o dono | cards e épicos quando o dono pede, card em Ideias para trabalho descoberto; no `plan.md`, o `Status` depois da aprovação e as *Emendas*; `pendencias.md`; os commits das saídas dos subagentes e das edições do dono; push; PR; o que o dono decidiu **na conversa**, registrado no arquivo dele ([O que o dono faz](workflow/owner.md)) | aprovar plano ou emenda, mover card para Start ou responder por conta própria (só registra o que o dono disse); fazer merge, rebase ou push forçado |
+| Tech lead | a sessão principal, que conversa com o dono | cards e épicos quando o dono pede, card em Ideias para trabalho descoberto; no `plan.md`, o `Status` depois da aprovação e as *Emendas*; `pendencias.md`; os commits das saídas dos subagentes e das edições do dono; push; PR; o que o dono decidiu **na conversa**, registrado no arquivo dele ([O que o dono faz](workflow/owner.md)) | aprovar plano ou emenda, mover card para Start ou responder por conta própria (só registra o que o dono disse); fazer merge (no modo piloto, só na integração e só pelo `harness merge`), rebase ou push forçado |
 | `plan-author` | subagente, contexto enxuto (o mesmo nas revisões, quando dá) | `plan.md` até a aprovação | escrever código, crítica, `pendencias.md` ou quadro; commitar |
 | `plan-critic` | subagente, contexto limpo | `critique-rN.md` (um por rodada) | reescrever o plano, escrever código, mexer em críticas anteriores |
 | `slice-implementer` | subagente | código, testes, commits de código | editar critérios, plano, quadro ou `pendencias.md`, enfraquecer teste, push |

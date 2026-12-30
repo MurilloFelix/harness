@@ -196,7 +196,7 @@ function App() {
               onOpenEpic=${openEpic}
               onChanged=${refresh}
             />`
-          : !error && html`<${Loading} label=${`Carregando ${projectName}…`} />`}
+          : !error && html`<${Loading} label=${`Carregando ${projectName}… (a primeira abertura consulta os PRs no GitHub)`} />`}
       </main>
     </div>
     ${route.card &&

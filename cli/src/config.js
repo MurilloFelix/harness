@@ -20,13 +20,39 @@ const KEYS = {
   verification_rounds: { name: 'verificationRounds', fallback: 3, kind: 'count' },
   first_card_id: { name: 'firstCardId', fallback: 1, kind: 'count' },
   owner: { name: 'owner', fallback: null, kind: 'text' },
-  fix_model: { name: 'fixModel', fallback: 'haiku', kind: 'model' },
+  fix_model: { name: 'fixModel', fallback: 'haiku', kind: 'alias' },
+  // O modelo de cada papel, que o tech lead passa ao chamar o subagente. Vazio: o do arquivo do agente.
+  // Só apelido: a chamada de subagente do Claude Code não aceita o ID completo.
+  plan_model: { name: 'planModel', fallback: null, kind: 'alias' },
+  critic_model: { name: 'criticModel', fallback: null, kind: 'alias' },
+  implementer_model: { name: 'implementerModel', fallback: null, kind: 'alias' },
+  verifier_model: { name: 'verifierModel', fallback: null, kind: 'alias' },
+  // O tech lead no `harness run` (uma sessão nova por card): vai no `--model`, que aceita apelido ou ID.
+  lead_model: { name: 'leadModel', fallback: 'sonnet', kind: 'model' },
+  // O esforço de cada papel, como o modelo. Vazio: o do arquivo do agente (no tech lead, o do Claude Code).
+  plan_effort: { name: 'planEffort', fallback: null, kind: 'effort' },
+  critic_effort: { name: 'criticEffort', fallback: null, kind: 'effort' },
+  implementer_effort: { name: 'implementerEffort', fallback: null, kind: 'effort' },
+  verifier_effort: { name: 'verifierEffort', fallback: null, kind: 'effort' },
+  fix_effort: { name: 'fixEffort', fallback: null, kind: 'effort' },
+  lead_effort: { name: 'leadEffort', fallback: null, kind: 'effort' },
+  // Quanto o agente anda sem o dono: `guiado` (o dono aprova, testa e mergeia cada card) ou
+  // `piloto` (o plano se aprova sem bloqueante, o agente mergeia na integração e o teste do
+  // dono fica para o release). Um card pode trocar pelo campo `autonomia`.
+  autonomy: { name: 'autonomy', fallback: 'guiado', kind: 'choice', choices: ['guiado', 'piloto'] },
+  // Piloto: quantos cards feitos fora da estável abrem um release (o teste do dono não cresce sem fim).
+  release_batch: { name: 'releaseBatch', fallback: 5, kind: 'count' },
   repos: { name: 'repos', fallback: [], kind: 'list' },
   // O board do time (Jira, Kanbanize...): só nos projetos que usam um. O nome que o quadro
   // mostra ao lado do `ticket` do card e o link dele, com `{ticket}` no lugar do id.
   ticket_label: { name: 'ticketLabel', fallback: null, kind: 'text' },
   ticket_url: { name: 'ticketUrl', fallback: null, kind: 'ticket-url' },
 };
+
+// Os apelidos do Claude Code: cada um aponta para a versão atual do modelo.
+export const MODEL_ALIASES = ['haiku', 'sonnet', 'opus', 'fable'];
+
+export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 
 export const DEFAULT_PARAMS = Object.fromEntries(Object.values(KEYS).map(({ name, fallback }) => [name, fallback]));
 
@@ -73,7 +99,7 @@ export function fromYaml(text) {
     }
     const problem = invalid(spec, value);
     if (problem) {
-      warnings.push(`${CONFIG_FILE}: "${key}" ${problem}; vale o padrão (${spec.fallback})`);
+      warnings.push(`${CONFIG_FILE}: "${key}" ${problem}; vale o padrão (${spec.fallback ?? 'vazio'})`);
       continue;
     }
     params[spec.name] = value;
@@ -121,13 +147,17 @@ function sourcesFor(given) {
 function invalid(spec, value) {
   if (spec.kind === 'count' && !(Number.isInteger(value) && value >= 1)) return 'precisa ser um número inteiro a partir de 1';
   if (spec.kind === 'text' && (typeof value !== 'string' || value === '')) return 'não pode ficar vazio';
-  // Modelo: um nome (haiku, sonnet, opus...) ou vazio, que deixa o do arquivo do agente.
+  if (spec.kind === 'choice' && !spec.choices.includes(value)) return `precisa ser ${spec.choices.join(' ou ')}`;
   if (spec.kind === 'list' && !(value === null || (Array.isArray(value) && value.every((item) => typeof item === 'string' && item)))) {
     return 'precisa ser uma lista de pastas, como [app, api]';
   }
   if (spec.kind === 'ticket-url' && !(typeof value === 'string' && /^https?:\/\/\S+$/.test(value) && value.includes('{ticket}'))) {
     return 'precisa ser um endereço http(s) com {ticket} no lugar do id';
   }
+  if (spec.kind === 'alias' && value !== null && !MODEL_ALIASES.includes(value)) {
+    return `precisa ser um apelido (${MODEL_ALIASES.join(', ')}) ou vazio: a chamada de subagente não aceita o ID completo. Para fixar uma versão, use ANTHROPIC_DEFAULT_OPUS_MODEL (ou _SONNET_, _HAIKU_) no env do settings do Claude Code`;
+  }
+  if (spec.kind === 'effort' && value !== null && !EFFORTS.includes(value)) return `precisa ser ${EFFORTS.join(', ')} ou vazio`;
   if (spec.kind === 'model' && value !== null && !(typeof value === 'string' && /^[\w.-]+$/.test(value))) return 'precisa ser o nome de um modelo (haiku, sonnet, opus) ou vazio';
   return null;
 }

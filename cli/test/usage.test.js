@@ -4,7 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { addUsageRow, compareUsage, countContinuations, normalizeRole, parseCount, parseDuration, parseUsage, summarizeUsage } from '../src/usage.js';
+import { readRuns, recordRun, runEntry } from '../src/runs.js';
+import { agentRun } from '../src/transcript.js';
+import { addUsageRow, compareModels, compareUsage, countContinuations, normalizeRole, parseCount, parseDuration, parseUsage, summarizeUsage } from '../src/usage.js';
 import { makeTemp } from './temp.js';
 
 const BIN = fileURLToPath(new URL('../bin/harness.js', import.meta.url));
@@ -17,7 +19,7 @@ test('consumo: números e durações como as pessoas escrevem', () => {
 test('consumo: o arquivo nasce com o cabeçalho, e as linhas se somam por papel', () => {
   let text = addUsageRow(null, { title: '7 Som', date: '2026-11-29', role: 'plan-critic', file: 'critique-r1.md', tokens: 48210, tools: 23, seconds: 190 });
   assert.match(text, /^# Consumo: 7 Som\n/);
-  assert.match(text, /\| 2026-11-29 \| plan-critic \| critique-r1\.md \| 48210 \| 23 \| 3m10s \| — \|\n$/);
+  assert.match(text, /\| 2026-11-29 \| plan-critic \| critique-r1\.md \| 48210 \| 23 \| 3m10s \| — \| — \| — \|\n$/);
   text = addUsageRow(text, { title: 'x', date: '2026-11-29', role: 'plan-critic', tokens: 30000 });
   text = addUsageRow(text, { title: 'x', date: '2026-11-30', role: 'slice-implementer', tokens: 120000, seconds: 900 });
   const rows = parseUsage(text);
@@ -73,11 +75,11 @@ test('consumo: o papel anotado de qualquer jeito soma no papel certo, com o mode
 });
 
 test('consumo: um agente continuado conta só o que o contexto cresceu, em qualquer fatia', () => {
-  // Um arquivo de antes da coluna Agente ganha a coluna no cabeçalho, e a linha antiga continua lida.
+  // Um arquivo de antes da coluna Agente ganha as colunas novas no cabeçalho, e a linha antiga continua lida.
   const old = '# Consumo: 3 X\n\n| Data | Papel | Arquivo | Tokens | Ferramentas | Duração |\n|---|---|---|---|---|---|\n| d | plan-critic | critique-r1.md | 100 | — | — |\n';
   const text = addUsageRow(old, { title: 'x', date: 'd', role: 'plano', file: 'plan.md', tokens: 161000, agent: 'a1' });
-  assert.match(text, /\| Data \| Papel \| Arquivo \| Tokens \| Ferramentas \| Duração \| Agente \|\n\|---\|---\|---\|---\|---\|---\|---\|\n/);
-  assert.match(text, /\| d \| plano \| plan\.md \| 161000 \| — \| — \| a1 \|\n$/);
+  assert.match(text, /\| Data \| Papel \| Arquivo \| Tokens \| Ferramentas \| Duração \| Agente \| Modelo \| Esforço \|\n\|(---\|){9}\n/);
+  assert.match(text, /\| d \| plano \| plan\.md \| 161000 \| — \| — \| a1 \| — \| — \|\n$/);
   assert.deepEqual(parseUsage(text).map((row) => [row.role, row.tokens, row.agent]), [['plan-critic', 100, null], ['plano', 161000, 'a1']]);
 
   // As chamadas do autor a1 em duas fatias, fora de ordem; o b2 foi chamado uma vez só e conta inteiro.
@@ -96,10 +98,19 @@ const write = (file, text) => {
   fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
   fs.writeFileSync(path.join(repo, file), text);
 };
-const harness = (...args) => execFileSync('node', [BIN, ...args, '--repo', repo], { encoding: 'utf8' });
+// A casa do Harness e a do Claude Code, longe das de verdade.
+let home;
+const harness = (...args) => execFileSync('node', [BIN, ...args, '--repo', repo], { encoding: 'utf8', stdio: 'pipe', env: { ...process.env, HARNESS_HOME: home, CLAUDE_CONFIG_DIR: path.join(home, 'claude') } });
+const transcript = (id, lines) => {
+  const dir = path.join(home, 'claude', 'projects', 'p', 's', 'subagents');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, `agent-${id}.jsonl`), lines.map((line) => (typeof line === 'string' ? line : JSON.stringify(line))).join('\n'));
+};
+const answer = (model, effort) => ({ type: 'assistant', message: { model }, effort });
 
 before(() => {
   repo = makeTemp('harness-usage-');
+  home = makeTemp('harness-usage-home-');
   git('init', '-q', '-b', 'dev');
   git('config', 'user.email', 't@t');
   git('config', 'user.name', 't');
@@ -114,7 +125,7 @@ before(() => {
   git('worktree', 'add', '-q', '-b', 'slice/3-mudo', path.join(repo, '.worktrees', '3-mudo'));
 });
 
-after(() => fs.rmSync(repo, { recursive: true, force: true }));
+after(() => [repo, home].forEach((dir) => fs.rmSync(dir, { recursive: true, force: true })));
 
 test('harness usage: anota no worktree, mostra a fatia e compara com a já mergeada', () => {
   assert.match(harness('usage', '1', '--add', 'plan-critic', '--tokens', '40k', '--tools', '18', '--duration', '2m30s', '--file', 'critique-r1.md'), /plan-critic, 40\.000 tokens/);
@@ -141,4 +152,52 @@ test('harness usage: o autor continuado em dois cards conta o contexto dele uma 
   // A fatia 3 sozinha também desconta: a chamada anterior do autor está na pasta do card 1.
   assert.equal(JSON.parse(harness('usage', '3', '--json')).summary.tokens, 40000);
   assert.match(harness('usage', '3'), /40\.000 tokens .*\(continuação; contexto 225\.000\)/);
+});
+
+test('consumo: compara cada papel por modelo e esforço, só com as linhas que os dizem', () => {
+  const row = (role, tokens, model = null, effort = null, seconds = 60) => ({ role, tokens, model, effort, seconds });
+  const groups = compareModels([
+    [row('plano', 100, 'claude-opus-5-5', 'high'), row('plano', 300, 'claude-opus-5-5', 'high'), row('plano', 999)],
+    [row('plano', 200, 'claude-opus-5-5', 'high'), row('plano (sonnet)', 90, 'claude-sonnet-5-6', 'high'), row('plano', 50, 'claude-opus-5-5', 'medium')],
+  ]);
+  assert.deepEqual(groups.map((entry) => [entry.role, entry.model, entry.effort, entry.calls, entry.slices, entry.tokensPerCall]), [
+    ['plano', 'claude-opus-5-5', 'high', 3, 2, 200],
+    ['plano', 'claude-opus-5-5', 'medium', 1, 1, 50],
+    ['plano', 'claude-sonnet-5-6', 'high', 1, 1, 90],
+  ]);
+});
+
+test('transcrição: o último modelo de verdade e o esforço; sem ela, ou com um id estranho, null', () => {
+  transcript('t1', [{ type: 'user' }, answer('claude-opus-5-5', 'high'), answer('claude-opus-5-6', 'medium'), answer('<synthetic>'), '{"type":"assistant","mess']);
+  const base = path.join(home, 'claude', 'projects');
+  assert.deepEqual(agentRun('t1', base), { model: 'claude-opus-5-6', effort: 'medium' });
+  assert.equal(agentRun('nada', base), null);
+  assert.equal(agentRun('../t1', base), null);
+  assert.equal(agentRun('t1', path.join(home, 'não existe')), null);
+});
+
+test('harness usage: a versão e o esforço saem da transcrição do agente, e dá para dizê-los à mão', () => {
+  transcript('v1', [answer('claude-sonnet-5-6', 'medium')]);
+  assert.match(harness('usage', '3', '--add', 'plan-verifier', '--tokens', '70000', '--agent', 'v1'), /claude-sonnet-5-6 em medium/);
+  harness('usage', '3', '--add', 'plan-critic', '--tokens', '90000', '--model', 'claude-opus-5-6', '--effort', 'high');
+  const text = fs.readFileSync(path.join(repo, '.worktrees/3-mudo/docs/plans/3-mudo/usage.md'), 'utf8');
+  assert.match(text, /\| v1 \| claude-sonnet-5-6 \| medium \|\n/);
+  assert.match(text, /\| — \| claude-opus-5-6 \| high \|\n/);
+  assert.match(harness('usage'), /Por modelo e esforço[^]*plan-critic +claude-opus-5-6\/high +90\.000 tokens/);
+  assert.throws(() => harness('usage', '3', '--add', 'plano', '--tokens', '1', '--effort', 'muito'), (error) => /esforço inválido/.test(error.stderr));
+});
+
+test('sessões do harness run: gravadas por projeto e card, com os modelos e o custo', () => {
+  const file = path.join(home, 'runs.jsonl');
+  const result = { num_turns: 12, duration_ms: 90_000, total_cost_usd: 1.5, modelUsage: { 'claude-sonnet-5-6': { inputTokens: 1, cacheReadInputTokens: 20, cacheCreationInputTokens: 300, outputTokens: 4000, costUSD: 1.5 } } };
+  const root = JSON.parse(harness('status', '--json', '--no-gh')).root;
+  recordRun(runEntry({ project: root, card: 1, effort: 'medium', result }), file);
+  recordRun(runEntry({ project: root, card: 1, result }), file);
+  recordRun(runEntry({ project: 'outro', card: 1, result }), file);
+  fs.appendFileSync(file, 'linha quebrada\n');
+  const runs = readRuns(root, file);
+  assert.equal(runs.length, 2);
+  assert.deepEqual([runs[0].turns, runs[0].seconds, runs[0].effort, runs[0].models['claude-sonnet-5-6'].tokens], [12, 90, 'medium', 4321]);
+  assert.match(harness('usage'), /#1 +2 sessão\(ões\) +24 turnos +3m +US\$ 3,00 +claude-sonnet-5-6/);
+  assert.deepEqual(readRuns(root, path.join(home, 'nada.jsonl')), []);
 });

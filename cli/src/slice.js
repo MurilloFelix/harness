@@ -1,4 +1,4 @@
-import { planChangedSinceApproval } from './edits.js';
+import { irreversibleDecisions, planChangedSinceApproval } from './edits.js';
 import { field, normalize, section, topLevelBoxes } from './markdown.js';
 
 const PLAN_STATUSES = [
@@ -19,6 +19,7 @@ export function readSlice(source) {
     planChanged: plan !== null && planChangedSinceApproval(plan),
     planStatus: plan === null ? null : planStatus(plan),
     pendingAmendments: plan === null ? [] : pendingAmendments(plan),
+    irreversible: plan === null ? [] : irreversibleDecisions(plan),
     lastCritique: lastRound(files, /^critique-r(\d+)\.md$/, (text) => ({ verdict: critiqueVerdict(text) }), source),
     lastVerification: lastRound(files, /^verification-r(\d+)\.md$/, verificationState, source),
     pendencias: pendencias(source.read('pendencias.md')),
@@ -68,6 +69,9 @@ export function verificationState(text) {
     result: ['aprovado', 'reprovado', 'incompleto'].includes(result) ? result : null,
     checklistOpen: checklist.open,
     checklistDone: checklist.done,
+    // O commit verificado (`- **Commit:** abc1234`): o merge do piloto confere que só a
+    // `.harness/` mudou depois dele.
+    commit: /^[0-9a-f]{7,40}$/i.exec((field(text, 'Commit') ?? '').replace(/`/g, '').trim().split(/\s/)[0])?.[0] ?? null,
   };
 }
 

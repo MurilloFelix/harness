@@ -325,6 +325,48 @@ test('PRs na página do quadro: responde sem esperar o gh, busca em segundo plan
   }
 });
 
+test('cache dos PRs: ready dá a primeira resposta e some depois dela', async () => {
+  let release;
+  const prs = cachedPullRequests(() => {}, () => new Promise((resolve) => (release = () => resolve([]))));
+  const first = prs.ready('a');
+  assert.ok(first instanceof Promise, 'antes da primeira resposta, uma promessa');
+  release();
+  await first;
+  assert.equal(prs.ready('a'), null, 'depois dela, nada a esperar');
+  assert.deepEqual(prs('a'), []);
+});
+
+test('servidor: a primeira abertura espera os PRs antes de montar o quadro', async () => {
+  let release;
+  const answer = new Promise((resolve) => (release = resolve));
+  let known = false;
+  const pullRequestsFor = () => (known ? [] : undefined);
+  pullRequestsFor.ready = () => (known ? null : answer);
+  const other = createServer({ projects: [repo], useGitHub: true, pullRequestsFor });
+  await new Promise((resolve) => other.listen(0, '127.0.0.1', resolve));
+  try {
+    const { port: otherPort } = other.address();
+    let done = false;
+    const response = new Promise((resolve, reject) => {
+      http
+        .get({ host: '127.0.0.1', port: otherPort, path: '/api/board?p=0', headers: { host: `127.0.0.1:${otherPort}` } }, (res) => {
+          let data = '';
+          res.on('data', (chunk) => (data += chunk));
+          res.on('end', () => ((done = true), resolve(JSON.parse(data))));
+        })
+        .on('error', reject);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    assert.equal(done, false, 'sem os PRs, o quadro não sai');
+    known = true;
+    release();
+    const body = await response;
+    assert.ok(body.board.cards.every((card) => !card.warning?.includes('PR não conferido')), 'o quadro sai já com os PRs');
+  } finally {
+    other.close();
+  }
+});
+
 const bytes = (pathname) =>
   new Promise((resolve, reject) => {
     http

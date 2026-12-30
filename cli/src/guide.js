@@ -18,7 +18,7 @@ const ADOPTION_FILES = [
 ];
 const NOT_MARKERS = new Set(['<id>', '<slug>', '<prefixo>']);
 
-const OWNER_ACTIONS = {
+export const OWNER_ACTIONS = {
   plano: (card) =>
     `aprovar o plano: leia *Decisões para o dono* e *Inferências* e diga "aprovo o plano do #${card.id}", ou o que quer mudar`,
   decisao: (card) => `responder as perguntas de *Para o dono*${card.detail ? ` (${card.detail})` : ''}: pode ser aqui no chat`,
@@ -26,7 +26,12 @@ const OWNER_ACTIONS = {
   teste: () => 'testar os itens M da checklist e dizer o que passou e o que falhou (ou marcar [x] no arquivo)',
   merge: () => 'revisar o PR e fazer o merge (squash) no GitHub',
   release: () => 'conferir o PR de release e fazer o merge (merge commit) no GitHub',
+  'teste-release': (card) =>
+    `testar o release: marcar [x] no *Teste do release* e nas *Decisões do piloto* do card (${card.detail ?? 'itens abertos'}) e escrever "Falhou: ..." no que falhar; depois, o merge do PR de release (merge commit) no GitHub`,
 };
+
+// Um motivo que esta versão não conhece (de uma coluna nova) não derruba o guia.
+const ownerAction = (card) => (OWNER_ACTIONS[card.reason] ?? (() => 'ver o card no quadro'))(card);
 
 export function guide(dir, { useGitHub = true, templateRoot = path.join(HARNESS_ROOT, 'template') } = {}) {
   // O workspace não é um repositório: os repositórios ficam dentro dele.
@@ -85,7 +90,7 @@ export function fromBoard(board) {
   const now = [];
   const also = [];
 
-  for (const card of owner) now.push(`#${card.id} ${card.titulo}: ${OWNER_ACTIONS[card.reason](card)}.${where(card)}`);
+  for (const card of owner) now.push(`#${card.id} ${card.titulo}: ${ownerAction(card)}.${where(card)}`);
 
   const pullable = start.filter((card) =>
     card.tipo === 'fatia' ? openPlans.used < openPlans.limit : card.tipo === 'correcao' ? canImplement : true,

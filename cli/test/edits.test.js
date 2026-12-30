@@ -141,7 +141,7 @@ test('checklist: item E (conferir a evidência) junto com os M; id que não é E
 
 test('checklist com item E: o quadro conta o E como aberto, e a página o mostra com a evidência', () => {
   const verification = '- **Resultado:** APROVADO\n\n## Checklist manual (dono)\n\n- [ ] **E1:** A tela abre.\n\n  ![E1](evidence/r1/E1.png)\n\n- [x] **M1:** Abrir.\n';
-  assert.deepEqual(verificationState(verification), { result: 'aprovado', checklistOpen: 1, checklistDone: 1 });
+  assert.deepEqual(verificationState(verification), { result: 'aprovado', checklistOpen: 1, checklistDone: 1, commit: null });
   const { items } = parseChecklist(verification.split('## Checklist manual (dono)\n')[1]);
   assert.deepEqual(items.map((item) => [item.id, item.checked]), [['E1', false], ['M1', true]]);
   assert.equal(items[0].details, '![E1](evidence/r1/E1.png)');

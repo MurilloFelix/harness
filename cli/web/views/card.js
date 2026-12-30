@@ -5,6 +5,7 @@ import { AskText } from './ask.js';
 import { CritiqueTopics, docMeta, PlanTopics, VerificationTopics } from './doc-topics.js';
 import { MarkdownDoc } from './markdown-view.js';
 import { PendenciasView } from './questions.js';
+import { ReleaseTest, withoutReleaseSections } from './release-test.js';
 
 const MOVES = { ideias: 'Ideias', backlog: 'Backlog', start: 'Liberar (Start)', descartado: 'Descartar' };
 const OUTCOMES = {
@@ -130,6 +131,12 @@ function Content({ tab, text, file, data, saving, decide, request }) {
   if (tab === 'verification') return html`<${VerificationTopics} text=${text} file=${file} actions=${data.actions} saving=${saving} decide=${decide} request=${request} />`;
   if (tab === 'plan') return html`<${PlanTopics} text=${text} actions=${data.actions} saving=${saving} request=${request} />`;
   if (tab === 'critique') return html`<${CritiqueTopics} text=${text} />`;
+  if (tab === 'card' && data.actions.releaseTest?.length > 0) {
+    return html`
+      <${ReleaseTest} items=${data.actions.releaseTest} saving=${saving} decide=${(action, confirmation) => decide(action, 'card', confirmation)} />
+      <${MarkdownDoc} text=${withoutReleaseSections(text)} fields=${false} title=${false} />
+    `;
+  }
   if (tab === 'pendencias' && data.actions.questions.length > 0) return html`<${PendenciasView} text=${text} questions=${data.actions.questions} saving=${saving} decide=${decide} />`;
   return html`<${MarkdownDoc} text=${text} fields=${tab !== 'card'} title=${tab !== 'card'} />`;
 }

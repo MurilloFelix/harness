@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { computeColumn } from './column.js';
+import { autonomyOf, autonomyWarnings, pilotBlocked } from './pilot.js';
+import { releaseOpenItems, releaseTest } from './release.js';
 import { loadConfig } from './config.js';
 import { parseFrontMatter } from './frontmatter.js';
 import { byBranch, createGit } from './git.js';
@@ -135,6 +137,7 @@ export function loadBoard(dir, { useGitHub = true, pullRequestsFor = listPullReq
       branch,
       pr,
       slice,
+      autonomy: autonomyOf(card, params, layout).mode,
       openDependencies: card.depende.filter((id) => !doneIds.has(id)),
       releasePr: card.tipo === 'release' && !layout.workspace ? releasePrFor(pullRequests.get(root), card, params) : undefined,
     });
@@ -171,13 +174,21 @@ export function loadBoard(dir, { useGitHub = true, pullRequestsFor = listPullReq
   if (useGitHub && project.repos.some((repo) => repo.git && pullRequests.get(repo.dir) === null)) {
     warnings.unshift('gh indisponível: o estado dos PRs não foi conferido');
   }
-  warnings.unshift(...config.warnings, ...workspaceWarnings(project));
+  warnings.unshift(...config.warnings, ...workspaceWarnings(project), ...autonomyWarnings(cards, params, layout));
   const drift = coreDrift(root);
   if (drift?.length > 0) {
     warnings.push(`${drift.length} arquivo(s) do core estão atrás do Harness: peça "atualiza o Harness" no chat ou rode harness update`);
   }
   warnings.push(...brokenDependencies(entries));
-  return { root, layout: project.layout, params, cards: entries, epics: readEpics(root).map((epic) => ({ ...epic, ...ticketLink(epic.ticket, params) })), capacity: capacity(entries, params), warnings };
+  return { root, layout: project.layout, params, releaseTest: releaseSummary(project), cards: entries, epics: readEpics(root).map((epic) => ({ ...epic, ...ticketLink(epic.ticket, params) })), capacity: capacity(entries, params), warnings };
+}
+
+// O teste do release que se acumulou: os itens M e as decisões do piloto dos cards feitos na
+// integração que a estável ainda não tem. Só onde o piloto pode valer.
+function releaseSummary(project) {
+  if (pilotBlocked(project.params, project.layout) || !project.git) return null;
+  const test = releaseTest(project, project.git.changedFiles(project.params.stable, project.params.integration));
+  return { items: test.items.length, decisions: test.decisions.length, cards: new Set([...test.items, ...test.decisions].map((item) => item.card)).size };
 }
 
 // No workspace: repositório da lista que não existe, e card que não diz o repositório (ou
@@ -204,9 +215,11 @@ function capacity(entries, params) {
   const active = entries.filter((entry) => entry.branch && entry.column !== 'feito');
   const implementing = ['em-implementacao', 'implementado'];
   const waitingOwner = (entry) => entry.column === 'dono' && (entry.reason === 'teste' || entry.reason === 'merge');
+  // Card pequeno sem plano: vai direto para a implementação, como uma correção.
+  const small = (entry) => entry.tipo === 'fatia' && entry.tamanho === 'pequeno' && !entry.planStatus;
   return {
     tracks: {
-      used: active.filter((entry) => !waitingOwner(entry) && (entry.tipo === 'correcao' || implementing.includes(entry.planStatus))).length,
+      used: active.filter((entry) => !waitingOwner(entry) && (entry.tipo === 'correcao' || small(entry) || implementing.includes(entry.planStatus))).length,
       limit: params.tracks,
     },
     ownerQueue: {
@@ -214,7 +227,7 @@ function capacity(entries, params) {
       limit: params.ownerQueue,
     },
     openPlans: {
-      used: active.filter((entry) => entry.tipo === 'fatia' && !['aprovado', ...implementing].includes(entry.planStatus)).length,
+      used: active.filter((entry) => entry.tipo === 'fatia' && !small(entry) && !['aprovado', ...implementing].includes(entry.planStatus)).length,
       limit: params.openPlans,
     },
   };
@@ -233,7 +246,8 @@ function readCards(root, layout) {
     .readdirSync(dir)
     .filter((name) => /^\d+-.+\.md$/.test(name))
     .map((name) => {
-      const { data } = parseFrontMatter(fs.readFileSync(path.join(dir, name), 'utf8'));
+      const text = fs.readFileSync(path.join(dir, name), 'utf8');
+      const { data } = parseFrontMatter(text);
       const base = name.slice(0, -'.md'.length);
       return {
         id: typeof data.id === 'number' ? data.id : Number(base.split('-')[0]),
@@ -250,6 +264,11 @@ function readCards(root, layout) {
         repo: repoNames(data.repo)[0] ?? null,
         repos: repoNames(data.repo),
         branch: typeof data.branch === 'string' && data.branch ? data.branch : null,
+        autonomia: data.autonomia ?? null,
+        // Card pequeno (harness risk): sem plano nem crítica. Vazio: a regra decide ao puxar.
+        tamanho: data.tamanho ?? null,
+        // Card de release: os itens do teste do release e das decisões do piloto ainda abertos.
+        releaseOpen: data.tipo === 'release' ? releaseOpenItems(text) : 0,
         cardFile: `${layout.cards}/${name}`,
       };
     })

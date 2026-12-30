@@ -3,6 +3,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findCard, loadBoard, locateSlice, openProject } from '../board.js';
+import { releaseItems } from '../release.js';
 import { approvalOf, checklistItems, EditError, openQuestions, OWNER_COLUMNS, pendingAmendmentIds, planChangedSinceApproval } from '../edits.js';
 import { critiqueVerdict, planStatus, verificationState } from '../slice.js';
 import { readEpics } from '../epics.js';
@@ -24,6 +25,10 @@ const TYPES = {
 };
 const KEEPALIVE_MS = 25_000;
 const PR_CACHE_MS = 30_000;
+// Na primeira abertura, o quadro espera a primeira resposta do gh até este limite. Sem os PRs, um
+// card já mergeado (com a branch ainda por apagar) aparece com o dono: melhor carregar mais um pouco
+// do que mostrar o quadro errado. Passado o limite, o quadro sai sem os PRs, com o aviso nos cards.
+export const FIRST_PR_WAIT_MS = 20_000;
 const MAX_BODY = 64 * 1024;
 
 // A página do quadro. Lê os arquivos do projeto e o git; grava só as decisões do dono
@@ -85,9 +90,46 @@ function handle(request, response, context) {
   };
   const route = routes[url.pathname];
   if (!route) return send(response, 404, { error: 'não encontrado' });
-  const result = route(url.searchParams, context);
-  if (result instanceof HttpError) return send(response, result.status, { error: result.message });
-  return send(response, 200, result);
+  const answer = () => {
+    const result = route(url.searchParams, context);
+    if (result instanceof HttpError) return send(response, result.status, { error: result.message });
+    return send(response, 200, result);
+  };
+  const waiting = firstPullRequests(url, context);
+  if (!waiting) return answer();
+  waiting.then(() => {
+    try {
+      answer();
+    } catch (error) {
+      send(response, 500, { error: error.message });
+    }
+  });
+}
+
+// O que o quadro desta rota ainda espera da primeira consulta ao gh, ou null se nada. Só as rotas
+// que montam o quadro esperam, e só a primeira vez de cada repositório: depois vale o cache.
+function firstPullRequests(url, context) {
+  const ready = context.pullRequestsFor.ready;
+  if (!context.useGitHub || !ready || !['/api/overview', '/api/board', '/api/card'].includes(url.pathname)) return null;
+  let roots;
+  try {
+    roots = url.pathname === '/api/overview' ? context.projects : [projectOf(url.searchParams, context)];
+  } catch {
+    return null;
+  }
+  const pending = [];
+  for (const root of roots) {
+    let repos;
+    try {
+      repos = openProject(root).repos;
+    } catch {
+      continue;
+    }
+    for (const repo of repos) if (repo.git) pending.push(ready(repo.dir));
+  }
+  const open = pending.filter(Boolean);
+  if (open.length === 0) return null;
+  return Promise.race([Promise.all(open), new Promise((resolve) => setTimeout(resolve, FIRST_PR_WAIT_MS).unref?.())]);
 }
 
 class HttpError extends Error {
@@ -191,6 +233,10 @@ function availableActions(project, card, slice, context) {
   if (!slice.branch && card.tipo !== 'release') actions.move = OWNER_COLUMNS.filter((column) => column !== card.coluna);
   // Pedir mudança, apontar o que falhou, corrigir uma inferência: vale em qualquer fase da fatia.
   actions.request = Boolean(slice.worktree) && entry.column !== 'feito';
+  // O release com o teste aberto: as caixas do teste do release, marcadas pelo quadro.
+  if (card.tipo === 'release' && entry.column === 'dono') {
+    actions.releaseTest = releaseItems(fs.readFileSync(path.join(project.root, card.cardFile), 'utf8')).map(({ key, part, environment, checked, text, details, failed }) => ({ key, part, environment, checked, text, details, failed }));
+  }
   if (!slice.worktree || entry.column !== 'dono') return actions;
   const plan = slice.source.read('plan.md');
   if (entry.reason === 'plano') actions.approvePlan = true;
@@ -388,19 +434,25 @@ function send(response, status, body) {
 // Os PRs de cada repositório, sem fazer a página esperar o `gh` (segundos, às vezes dezenas):
 // devolve o que já tem e, vencido o prazo, busca de novo em segundo plano. Até a primeira resposta,
 // `undefined` (o quadro sai sem os PRs). Quando a resposta muda algo, `onChange` avisa.
+// `ready(dir)` dá a promessa da primeira resposta (disparando a busca), ou null se ela já chegou.
 export function cachedPullRequests(onChange, list = listPullRequestsAsync) {
   const cache = new Map();
-  return (dir) => {
+  const entryOf = (dir) => {
     let entry = cache.get(dir);
-    if (!entry) cache.set(dir, (entry = { at: 0, value: undefined, pending: false }));
+    if (!entry) cache.set(dir, (entry = { at: 0, value: undefined, pending: null }));
     if (!entry.pending && Date.now() - entry.at >= PR_CACHE_MS) {
-      entry.pending = true;
-      list(dir).then((value) => {
+      entry.pending = list(dir).then((value) => {
         const changed = JSON.stringify(value) !== JSON.stringify(entry.value);
-        Object.assign(entry, { at: Date.now(), value, pending: false });
+        Object.assign(entry, { at: Date.now(), value, pending: null });
         if (changed) onChange(dir);
       });
     }
-    return entry.value;
+    return entry;
   };
+  const prs = (dir) => entryOf(dir).value;
+  prs.ready = (dir) => {
+    const entry = entryOf(dir);
+    return entry.at > 0 ? null : entry.pending;
+  };
+  return prs;
 }

@@ -20,5 +20,24 @@ verification_rounds: 3        # rodadas de verificação antes de chamar você
 first_card_id: 1              # id do primeiro card do projeto
 owner: <seu nome>             # quem aprova os planos e faz o merge
 
-# Modelos (o tech lead passa ao chamar o subagente; vazio = o do arquivo do agente)
+# Autonomia: quanto o agente anda sem você
+autonomy: guiado              # guiado: você aprova, testa e mergeia cada card. piloto: o agente mergeia na integração o que o verificador aprovou (harness merge), e o seu teste fica para o release; precisa de integração separada da estável
+release_batch: 5              # piloto: com tantos cards feitos fora da estável, o tech lead abre o release
+
+# Modelos (o tech lead passa ao chamar o subagente; vazio = o do arquivo do agente). Use o apelido: haiku,
+# sonnet, opus ou fable. Ele segue a versão atual (opus e sonnet são o 5.6 a partir do Claude Code 2.1.354)
 fix_model: haiku              # slice-implementer num card de correção: pequeno, com um modelo mais barato
+plan_model:                   # plan-author (escreve e revisa o plano). sonnet gasta bem menos do limite que o opus
+critic_model:                 # plan-critic: é quem pega os problemas do plano; o mais forte rende aqui
+implementer_model:            # slice-implementer numa fatia
+verifier_model:               # plan-verifier
+lead_model: sonnet            # o tech lead no harness run, que abre uma sessão nova por card
+
+# Esforço: low, medium, high, xhigh ou max (vazio = o do arquivo do agente). Menos esforço gasta menos e pensa menos:
+# mude um papel por vez e compare no harness usage, que mostra o modelo e o esforço de cada chamada
+plan_effort:                  # plan-author (o arquivo do agente diz high)
+critic_effort:                # plan-critic (high)
+implementer_effort:           # slice-implementer numa fatia (high)
+verifier_effort:              # plan-verifier (medium)
+fix_effort:                   # slice-implementer num card de correção (high)
+lead_effort:                  # o tech lead no harness run (vazio = o padrão do Claude Code)

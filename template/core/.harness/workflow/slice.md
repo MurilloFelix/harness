@@ -20,6 +20,8 @@ Parte do [fluxo de trabalho](../workflow.md): o caminho de um card de fatia, da 
 
 **Quando pular plano e crítica:** correção de poucas linhas, docs, ajuste de lint/format. Nesses casos o card é `tipo: correcao` (branch `fix/<id>-<slug>`): o implementador trabalha a partir do card, e basta a verificação padrão. Na dúvida (adiciona funcionalidade pública, toca mais de um módulo, mexe em segurança), é fatia.
 
+**Card pequeno:** uma fatia curta, que cobre no máximo um requisito e não toca dado do usuário, segurança, contrato com outro sistema nem pede escolha do dono, também vai sem plano nem crítica. Quem decide é uma regra fixa, o `harness risk <card>`, que o tech lead roda ao puxar e que grava `tamanho: pequeno` ou `normal` no card; preenchido à mão, o campo manda. O implementador trabalha a partir do card, e o `plan-verifier` confere o que o *O que entrega* promete, com a checklist manual do dono como numa fatia.
+
 **Fora do Claude Code** (Codex etc.): o quadro e o fluxo são só arquivos e git, então qualquer agente faz o papel de tech lead seguindo esta página. Para crítico e verificador, abra uma sessão **nova** e passe como prompt o corpo do arquivo do agente (`.claude/agents/*.md`, sem o cabeçalho), junto com o caminho do plano e do worktree: `harness prompt <agente> "Plano: <caminho>. Worktree: <caminho>"` imprime o texto pronto. Sessão nova = sem contexto, que é o objetivo. Os comandos (`/cycle`, `/next`...) também são arquivos: veja *Em outro agente* no [`guide.md`](../guide.md).
 
 ## Revisar o plano

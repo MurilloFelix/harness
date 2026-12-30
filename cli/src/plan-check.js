@@ -1,4 +1,4 @@
-import { field, headingLines, linesOutsideFences, topLevelItems } from './markdown.js';
+import { field, headingLines, linesOutsideFences, section, topLevelItems } from './markdown.js';
 import { planStatus } from './slice.js';
 import { planChangedSinceApproval } from './edits.js';
 
@@ -31,6 +31,11 @@ const TEMPLATE_MARKERS = [
 ];
 
 const LARGE_FILE_LINES = 300;
+// O plano é lido por todos os subagentes da fatia, e relido a cada turno de cada um: o tamanho
+// dele multiplica o custo do resto (no Zen, 53 KB em média, para cards de uma tela). Acima disto,
+// um aviso. As *Respostas às críticas* ficam de fora: crescem a cada rodada e servem de mapa.
+export const PLAN_TARGET_KB = 20;
+export const DESIGN_TARGET_KB = 10;
 
 export function checkPlan(plan, { fileInfo = () => null } = {}) {
   const errors = [];
@@ -46,8 +51,25 @@ export function checkPlan(plan, { fileInfo = () => null } = {}) {
   checkCriteria(headingLines(lines, 2, 'Critérios de aceite'), errors, warnings);
   checkInferences(headingLines(lines, 2, 'Inferências'), errors);
   checkReadPoints(headingLines(lines, 3, 'Onde ler'), headingLines(lines, 2, 'Desenho'), fileInfo, errors, warnings);
+  checkSize(plan, warnings);
 
   return { errors, warnings };
+}
+
+export function planSize(plan) {
+  const kb = (text) => Buffer.byteLength(text ?? '', 'utf8') / 1024;
+  return { plan: kb(plan) - kb(section(plan, 'Respostas às críticas')), design: kb(section(plan, 'Desenho')) };
+}
+
+function checkSize(plan, warnings) {
+  const size = planSize(plan);
+  const round = (value) => Math.round(value);
+  if (size.plan > PLAN_TARGET_KB) {
+    warnings.push(`plano longo: ${round(size.plan)} KB sem as Respostas às críticas (alvo: até ${PLAN_TARGET_KB} KB). Todo subagente lê o plano a cada turno: diga o que muda e onde, sem copiar código nem o texto inteiro dos documentos`);
+  }
+  if (size.design > DESIGN_TARGET_KB) {
+    warnings.push(`Desenho longo: ${round(size.design)} KB (alvo: até ${DESIGN_TARGET_KB} KB). Interfaces e regras, não o código linha a linha; o texto novo de um documento, numa frase com a regra, e o implementador escreve`);
+  }
 }
 
 function checkHeader(plan, errors) {

@@ -31,7 +31,15 @@ Comandos:
   round <card> <critique|verification> [--amendment E1]
                                  Diz o caminho do próximo arquivo de rodada da fatia.
   approve <card> [--amendment E1] Registra a aprovação do dono: o plano (com a data e o hash) ou uma emenda.
+  approve <card> --auto          Modo piloto: o agente aprova o plano com a crítica aprovada e sem decisão irreversível.
   move <card> <coluna>           Muda a coluna de um card sem branch (ideias, backlog, start, descartado).
+  move --epic <slug> start       Libera o épico: os cards dele no Backlog vão para o Start.
+  merge <card> [--dry-run]       Modo piloto: mergeia na integração o PR que passou na verificação, depois de conferir cada condição.
+  risk <card> [--write]          Card pequeno (sem plano nem crítica) ou fatia, por uma regra fixa; --write grava o tamanho no card.
+  run [--max N] [--model M] [--effort E]
+                                 O ciclo do tech lead, um card por sessão nova do Claude Code (claude -p), até nada andar sem o dono.
+  release-test [<card> --write]  Modo piloto: o teste do release (itens M e decisões do piloto dos cards ainda fora da estável);
+                                 com o card de release e --write, grava no card, guardando o que o dono já marcou.
   prune [--dry-run]              Apaga o worktree e a branch (local e remota) dos cards com PR mergeado, depois de o gh confirmar.
   prompt [nome] [texto]          O texto de um comando ou agente do Harness, para usar fora do Claude Code (Codex, Cursor, sessão nova).
   guard                          As travas: o hook do Claude Code que recusa o merge do PR, o push forçado, o rebase,
@@ -42,14 +50,14 @@ Comandos:
   issues add "Título" --signature "..." --cause "..." --solution "..." [--tags a,b]
                                  Registra um erro resolvido, com a assinatura (trecho literal da mensagem).
   usage [card]                   O consumo de tokens por fatia e a média, para comparar; sem card, todas.
-  usage <card> --add <papel> --tokens N [--tools N] [--duration 3m10s] [--file <arquivo>]
-                                 Anota uma chamada de subagente no usage.md da fatia.
+  usage <card> --add <papel> --tokens N [--tools N] [--duration 3m10s] [--file <arquivo>] [--agent <id>]
+                                 Anota uma chamada de subagente no usage.md da fatia, com o modelo e o esforço lidos da transcrição do agente.
 
 Opções:
   --repo <pasta>   Pasta do projeto (padrão: a pasta atual)
   --json           Saída em JSON (next, status, config, check-plan, check-epic, usage, prune e issues)
   --no-gh          Não consulta os PRs no GitHub (status)
-  --dry-run        Mostra o que install, update e prune fariam, sem mudar nada
+  --dry-run        Mostra o que install, update, merge e prune fariam, sem mudar nada
   --force          install e update: sobrescrevem o core alterado no projeto e ignoram mudanças sem commit`;
 
 const REPO = { repo: { type: 'string', default: process.cwd() } };
