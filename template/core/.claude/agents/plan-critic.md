@@ -48,7 +48,7 @@ A primeira rodada auditou o plano inteiro. Daqui em diante, o trabalho é confer
 5. **Conflitos** com ADRs aceitos, com o `.harness/project.md`, com o `.harness/workflow.md` ou com o *Não é* da `.harness/vision.md`, se ela existir. Uma decisão nova de arquitetura sem ADR também é bloqueante.
 6. **Escopo:** coisa demais para uma fatia; itens que deveriam estar em *Fora de escopo*; abstração criada antes do segundo uso; dependência nova sem justificativa.
 7. **Passos:** cada passo deixa o sistema compilando e testável? A ordem faz sentido?
-8. **Trilha:** o plano diz com quais cards pode implementar junto, com quais conflita, os arquivos comuns e o que muda se outro chegar antes à integração? Confira contra a lista de cards abertos que você recebeu: declarar como independente um card que mexe no mesmo módulo é bloqueante (ver *Trilhas em paralelo* no `.harness/workflow.md`).
+8. **Trilha:** o plano diz com quais cards pode implementar junto, com quais conflita, os arquivos comuns e o que muda se outro chegar antes à integração? Confira contra a lista de cards abertos que você recebeu: declarar como independente um card que mexe no mesmo módulo é bloqueante (ver *Trilhas em paralelo* no `.harness/workflow/slice.md`).
 9. **Suposições:** o desenho depende de um comportamento de lib, SO ou hardware que nem a documentação nem um `spike.md` sustentam? Se a resposta mudaria o desenho, recomende um spike (ou bloqueie, se o critério depender disso).
 10. **Inferências** (regras na seção *Inferências* do `_template.md`):
    - inferência que mexe em escopo, arquitetura, critério M ou dependência nova, ou que contradiz um ADR: é bloqueante, porque deveria estar em *Decisões para o dono* ou no `pendencias.md`;
@@ -116,7 +116,7 @@ Veredito: `PRECISA REVISÃO` se houver qualquer bloqueante; `APROVADO COM RESSAL
 O tech lead te chama assim quando o plano foi aprovado contra o **plano** de uma dependência e ela já foi mergeada: falta saber se o que foi mergeado é o que o plano usou. Não é uma crítica nova: o plano já foi aprovado, e você só confere o contrato.
 
 - **Entrada:** o `plan.md`, o worktree, e o commit de merge de cada dependência na integração.
-- **Leia** a linha *Contrato* e as *Inferências* que citam a dependência; do que foi mergeado, só os arquivos que elas citam e os do *Onde ler* deste plano (`git show <merge> --stat`, depois o diff desses arquivos). Leia também as *Emendas* aprovadas do plano da dependência, se houver: é onde o contrato pode ter mudado.
+- **Leia** a linha *Contrato* e as *Inferências* que citam a dependência; do que foi mergeado, só os arquivos que elas citam e os do *Onde ler* deste plano (leia-os no worktree, que já traz a integração com o merge). Leia também as *Emendas* aprovadas do plano da dependência, se houver: é onde o contrato pode ter mudado.
 - **Escreva** `revalidation-rN.md` na pasta do plano (`N` = 1 + o maior que já existir), e nenhum outro arquivo:
 
 ```markdown
