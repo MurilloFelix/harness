@@ -20,13 +20,14 @@ const KEYS = {
   verification_rounds: { name: 'verificationRounds', fallback: 3, kind: 'count' },
   first_card_id: { name: 'firstCardId', fallback: 1, kind: 'count' },
   owner: { name: 'owner', fallback: null, kind: 'text' },
-  fix_model: { name: 'fixModel', fallback: 'haiku', kind: 'model' },
+  fix_model: { name: 'fixModel', fallback: 'haiku', kind: 'alias' },
   // O modelo de cada papel, que o tech lead passa ao chamar o subagente. Vazio: o do arquivo do agente.
-  plan_model: { name: 'planModel', fallback: null, kind: 'model' },
-  critic_model: { name: 'criticModel', fallback: null, kind: 'model' },
-  implementer_model: { name: 'implementerModel', fallback: null, kind: 'model' },
-  verifier_model: { name: 'verifierModel', fallback: null, kind: 'model' },
-  // O tech lead no `harness run` (uma sessão nova por card).
+  // Só apelido: a chamada de subagente do Claude Code não aceita o ID completo.
+  plan_model: { name: 'planModel', fallback: null, kind: 'alias' },
+  critic_model: { name: 'criticModel', fallback: null, kind: 'alias' },
+  implementer_model: { name: 'implementerModel', fallback: null, kind: 'alias' },
+  verifier_model: { name: 'verifierModel', fallback: null, kind: 'alias' },
+  // O tech lead no `harness run` (uma sessão nova por card): vai no `--model`, que aceita apelido ou ID.
   lead_model: { name: 'leadModel', fallback: 'sonnet', kind: 'model' },
   // Quanto o agente anda sem o dono: `guiado` (o dono aprova, testa e mergeia cada card) ou
   // `piloto` (o plano se aprova sem bloqueante, o agente mergeia na integração e o teste do
@@ -40,6 +41,9 @@ const KEYS = {
   ticket_label: { name: 'ticketLabel', fallback: null, kind: 'text' },
   ticket_url: { name: 'ticketUrl', fallback: null, kind: 'ticket-url' },
 };
+
+// Os apelidos do Claude Code: cada um aponta para a versão atual do modelo.
+export const MODEL_ALIASES = ['haiku', 'sonnet', 'opus', 'fable'];
 
 export const DEFAULT_PARAMS = Object.fromEntries(Object.values(KEYS).map(({ name, fallback }) => [name, fallback]));
 
@@ -86,7 +90,7 @@ export function fromYaml(text) {
     }
     const problem = invalid(spec, value);
     if (problem) {
-      warnings.push(`${CONFIG_FILE}: "${key}" ${problem}; vale o padrão (${spec.fallback})`);
+      warnings.push(`${CONFIG_FILE}: "${key}" ${problem}; vale o padrão (${spec.fallback ?? 'vazio'})`);
       continue;
     }
     params[spec.name] = value;
@@ -135,12 +139,14 @@ function invalid(spec, value) {
   if (spec.kind === 'count' && !(Number.isInteger(value) && value >= 1)) return 'precisa ser um número inteiro a partir de 1';
   if (spec.kind === 'text' && (typeof value !== 'string' || value === '')) return 'não pode ficar vazio';
   if (spec.kind === 'choice' && !spec.choices.includes(value)) return `precisa ser ${spec.choices.join(' ou ')}`;
-  // Modelo: um nome (haiku, sonnet, opus...) ou vazio, que deixa o do arquivo do agente.
   if (spec.kind === 'list' && !(value === null || (Array.isArray(value) && value.every((item) => typeof item === 'string' && item)))) {
     return 'precisa ser uma lista de pastas, como [app, api]';
   }
   if (spec.kind === 'ticket-url' && !(typeof value === 'string' && /^https?:\/\/\S+$/.test(value) && value.includes('{ticket}'))) {
     return 'precisa ser um endereço http(s) com {ticket} no lugar do id';
+  }
+  if (spec.kind === 'alias' && value !== null && !MODEL_ALIASES.includes(value)) {
+    return `precisa ser um apelido (${MODEL_ALIASES.join(', ')}) ou vazio: a chamada de subagente não aceita o ID completo. Para fixar uma versão, use ANTHROPIC_DEFAULT_OPUS_MODEL (ou _SONNET_, _HAIKU_) no env do settings do Claude Code`;
   }
   if (spec.kind === 'model' && value !== null && !(typeof value === 'string' && /^[\w.-]+$/.test(value))) return 'precisa ser o nome de um modelo (haiku, sonnet, opus) ou vazio';
   return null;

@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { loadBoard, openProject } from './board.js';
 import { startOrder } from './format.js';
@@ -56,6 +56,29 @@ export function fingerprint(board, id) {
   return JSON.stringify([card.column, card.reason ?? null, card.detail ?? null, card.planStatus ?? null, card.branch ?? null, card.pr?.state ?? null, card.file ?? null]);
 }
 
+// Os apelidos (opus, sonnet) apontam para o 5.6 só a partir desta versão do Claude Code. Numa mais
+// velha eles abrem o 5.5 sem dizer nada, nas sessões e nos subagentes.
+export const MIN_CLAUDE = '2.1.354';
+
+export function outdatedClaude(text) {
+  const found = /(\d+)\.(\d+)\.(\d+)/.exec(text ?? '');
+  if (!found) return null;
+  const have = found.slice(1).map(Number);
+  const want = MIN_CLAUDE.split('.').map(Number);
+  const index = want.findIndex((value, i) => value !== have[i]);
+  return index >= 0 && have[index] < want[index] ? found[0] : null;
+}
+
+function claudeVersion() {
+  const custom = process.env.HARNESS_CLAUDE;
+  const options = { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true, timeout: 15_000 };
+  try {
+    return process.platform === 'win32' && !custom ? execFileSync('claude --version', { ...options, shell: true }) : execFileSync(custom || 'claude', ['--version'], options);
+  } catch {
+    return null; // sem o claude, a própria sessão diz o que falta
+  }
+}
+
 // Uma sessão do Claude Code sem interface. O pedido vai pela entrada (sem aspas para escapar
 // no Windows) e a saída em JSON traz o resumo, os turnos e o consumo.
 export function runClaude(root, prompt, { model, permissionMode }) {
@@ -84,7 +107,9 @@ export function sessionSummary(result) {
   const usage = result.usage ?? {};
   const tokens = (usage.input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0) + (usage.output_tokens ?? 0);
   const minutes = Math.round((result.duration_ms ?? 0) / 60000);
-  return `${result.num_turns ?? '?'} turnos, ${minutes} min, ${tokens.toLocaleString('pt-BR')} tokens`;
+  // Os modelos que rodaram de fato (o tech lead e os subagentes), com a versão.
+  const models = Object.keys(result.modelUsage ?? {});
+  return `${result.num_turns ?? '?'} turnos, ${minutes} min, ${tokens.toLocaleString('pt-BR')} tokens${models.length ? ` (${models.join(', ')})` : ''}`;
 }
 
 // O laço: escolhe, roda, confere que andou, repete. `deps` troca o quadro e a sessão nos testes.
@@ -150,6 +175,8 @@ export function runCommand(args) {
   if (!Number.isInteger(max) || max < 1) throw new Error(`--max precisa ser um número a partir de 1\n${RUN_USAGE}`);
   const root = values.repo;
   const model = values.model ?? openProject(root).params.leadModel ?? 'sonnet';
+  const old = outdatedClaude(claudeVersion());
+  if (old) console.log(`Aviso: o Claude Code daqui é o ${old}, e o Opus 5.6 e o Sonnet 5.6 pedem o ${MIN_CLAUDE}: opus e sonnet ainda abrem uma versão anterior. Rode claude update.`);
   return runLoop(root, { model, permissionMode: values['permission-mode'], max, dryRun: values['dry-run'] }).then((code) => {
     process.exitCode = code;
     return code;

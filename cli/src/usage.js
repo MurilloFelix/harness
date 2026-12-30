@@ -1,3 +1,5 @@
+import { MODEL_ALIASES } from './config.js';
+
 // O consumo de cada fatia: uma linha por chamada de subagente no `usage.md` da pasta da fatia,
 // anotada pelo tech lead quando o subagente volta (o resultado traz os tokens, as ferramentas e
 // a duração). Serve para ver se a leitura enxuta funciona e comparar uma fatia com outra.
@@ -6,7 +8,6 @@ export const USAGE_FILE = 'usage.md';
 // Os papéis que o tech lead anota. `plano` é ele escrevendo ou revisando o plano (ou uma emenda)
 // por um subagente: costuma ser a chamada mais cara da fatia.
 export const ROLES = ['plano', 'plan-critic', 'slice-implementer', 'plan-verifier'];
-const MODELS = ['haiku', 'sonnet', 'opus', 'fable'];
 
 // O papel anotado à mão vem de muitos jeitos ("critic", "general-purpose (revisão 3)",
 // "tech lead (plano, general-purpose)"). Para somar, vira um dos ROLES, com o modelo entre
@@ -24,7 +25,7 @@ export function normalizeRole(text) {
           ? 'plano'
           : null;
   if (!base) return raw;
-  const model = MODELS.find((name) => new RegExp(`\\b${name}\\b`).test(lower));
+  const model = MODEL_ALIASES.find((name) => new RegExp(`\\b${name}\\b`).test(lower));
   return model ? `${base} (${model})` : base;
 }
 

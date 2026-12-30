@@ -152,5 +152,9 @@ test('harness.yml: o modelo das correções, com o padrão, vazio (o do agente) 
   assert.equal(DEFAULT_PARAMS.planModel, null, 'sem a chave: o modelo do arquivo do agente');
   const { params, warnings } = fromYaml('fix_model: [haiku]');
   assert.equal(params.fixModel, 'haiku');
-  assert.match(warnings[0], /"fix_model" precisa ser o nome de um modelo/);
+  assert.match(warnings[0], /"fix_model" precisa ser um apelido/);
+  const full = fromYaml('implementer_model: claude-opus-5-6\nlead_model: claude-opus-5-6');
+  assert.equal(full.params.implementerModel, null, 'a chamada de subagente só aceita apelido');
+  assert.equal(full.params.leadModel, 'claude-opus-5-6', 'o --model aceita o ID completo');
+  assert.match(full.warnings[0], /"implementer_model" precisa ser um apelido.*vale o padrão \(vazio\)/);
 });

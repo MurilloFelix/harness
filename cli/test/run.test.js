@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cyclePrompt, fingerprint, pickCard, runLoop } from '../src/run-command.js';
+import { cyclePrompt, fingerprint, MIN_CLAUDE, outdatedClaude, pickCard, runLoop, sessionSummary } from '../src/run-command.js';
 
 const card = (id, column, extra = {}) => ({ id, column, tipo: 'fatia', prioridade: null, titulo: `card ${id}`, ...extra });
 const room = { tracks: { used: 0, limit: 1 }, ownerQueue: { used: 0, limit: 3 }, openPlans: { used: 0, limit: 2 } };
@@ -67,4 +67,16 @@ test('run: --max segura quantos cards uma chamada roda', async () => {
   });
   assert.equal(n, 2);
   assert.match(lines.at(-1), /Parei em 2 card\(s\)/);
+});
+
+test('run: o Claude Code mais velho que o do 5.6 é avisado; igual, mais novo ou ilegível, não', () => {
+  assert.equal(outdatedClaude('2.1.353 (Claude Code)'), '2.1.353');
+  assert.equal(outdatedClaude('1.9.999 (Claude Code)'), '1.9.999');
+  for (const text of [`${MIN_CLAUDE} (Claude Code)`, '2.2.0', '3.0.0', 'sem versão', null]) assert.equal(outdatedClaude(text), null);
+});
+
+test('run: o resumo da sessão diz os modelos que rodaram de fato', () => {
+  const usage = { input_tokens: 10, output_tokens: 5 };
+  assert.match(sessionSummary({ num_turns: 2, usage, modelUsage: { 'claude-sonnet-5-6': {}, 'claude-opus-5-6': {} } }), /15 tokens \(claude-sonnet-5-6, claude-opus-5-6\)$/);
+  assert.match(sessionSummary({ num_turns: 2, usage }), /15 tokens$/);
 });
