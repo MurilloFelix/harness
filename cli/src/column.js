@@ -99,6 +99,8 @@ function sliceRules(pr, slice, openDependencies = [], autonomy = 'guiado', small
 function releaseColumn(card, releasePr) {
   if (card.coluna === 'feito' || card.coluna === 'descartado') return { column: card.coluna };
   if (releasePr?.state === 'OPEN') {
+    // Itens demais para o dono: antes, o tech lead escreve o roteiro das principais experiências.
+    if (card.releaseNeedsScript) return agent('escrever o roteiro do teste do release', { link: releasePr.url });
     // Piloto: o teste do release e as decisões do piloto vêm antes do merge na estável.
     if (card.releaseOpen > 0) return owner('teste-release', { link: releasePr.url, detail: `${card.releaseOpen} item(ns) no teste do release` });
     return owner('release', { link: releasePr.url });

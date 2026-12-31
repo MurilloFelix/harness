@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { computeColumn } from './column.js';
 import { autonomyOf, autonomyWarnings, pilotBlocked } from './pilot.js';
-import { releaseOpenItems, releaseTest } from './release.js';
+import { releaseNeedsScript, releaseOpenItems, releaseTest } from './release.js';
 import { loadConfig } from './config.js';
 import { parseFrontMatter } from './frontmatter.js';
 import { byBranch, createGit } from './git.js';
@@ -187,8 +187,9 @@ export function loadBoard(dir, { useGitHub = true, pullRequestsFor = listPullReq
 // integração que a estável ainda não tem. Só onde o piloto pode valer.
 function releaseSummary(project) {
   if (pilotBlocked(project.params, project.layout) || !project.git) return null;
-  const test = releaseTest(project, project.git.changedFiles(project.params.stable, project.params.integration));
-  return { items: test.items.length, decisions: test.decisions.length, cards: new Set([...test.items, ...test.decisions].map((item) => item.card)).size };
+  const test = releaseTest(project, project.git.changedFiles(project.git.publishedRef(project.params.stable), project.params.integration));
+  // `tests` é o que chega ao dono: acima do limite, os itens viram um roteiro de até `release_tests`.
+  return { items: test.items.length, tests: Math.min(test.items.length, project.params.releaseTests), decisions: test.decisions.length, cards: new Set([...test.items, ...test.decisions].map((item) => item.card)).size };
 }
 
 // No workspace: repositório da lista que não existe, e card que não diz o repositório (ou
@@ -269,6 +270,7 @@ function readCards(root, layout) {
         tamanho: data.tamanho ?? null,
         // Card de release: os itens do teste do release e das decisões do piloto ainda abertos.
         releaseOpen: data.tipo === 'release' ? releaseOpenItems(text) : 0,
+        releaseNeedsScript: data.tipo === 'release' && releaseNeedsScript(text),
         cardFile: `${layout.cards}/${name}`,
       };
     })

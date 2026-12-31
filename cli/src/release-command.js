@@ -3,7 +3,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { findCard, openProject } from './board.js';
 import { pilotBlocked } from './pilot.js';
-import { releaseTest, renderReleaseTest, withReleaseTest } from './release.js';
+import { newSinceScript, releaseNeedsScript, releaseTest, renderReleaseTest, scriptProblems, withReleaseTest } from './release.js';
 
 export const RELEASE_TEST_USAGE = 'uso: harness release-test [<card de release> --write] [--json]';
 
@@ -21,7 +21,9 @@ export function releaseTestCommand(args) {
   const blocked = pilotBlocked(project.params, project.layout);
   if (blocked) throw new Error(`não há teste do release aqui: ${blocked}`);
   const git = project.git;
-  const changed = git?.changedFiles(project.params.stable, project.params.integration) ?? null;
+  // O release é mergeado no GitHub: a estável local pode estar velha e repetir itens já lançados.
+  git?.fetchBranch(project.params.stable);
+  const changed = git?.changedFiles(git.publishedRef(project.params.stable), project.params.integration) ?? null;
   if (changed === null) throw new Error(`não consegui comparar ${project.params.stable} com ${project.params.integration}: as duas branches existem nesta máquina?`);
   const test = releaseTest(project, changed);
 
@@ -36,7 +38,15 @@ export function releaseTestCommand(args) {
   const card = findCard(project, Number(positionals[0]));
   if (card.tipo !== 'release') throw new Error(`#${card.id} não é um card de release (tipo: ${card.tipo})`);
   const file = path.join(project.root, card.cardFile);
-  fs.writeFileSync(file, withReleaseTest(fs.readFileSync(file, 'utf8'), test));
+  const text = fs.readFileSync(file, 'utf8');
+  const limit = project.params.releaseTests;
+  const problems = scriptProblems(text, test, limit);
+  if (problems.length > 0) throw new Error(`nada foi gravado em #${card.id}: ${problems.join('; ')}`);
+  const written = withReleaseTest(text, test, limit);
+  fs.writeFileSync(file, written);
   console.log(`Teste do release gravado em #${card.id}: ${test.items.length} item(ns) manual(is) e ${test.decisions.length} decisão(ões) do piloto.\n  ${file}\nCommite na integração como chore(quadro).`);
+  const added = newSinceScript(text, test);
+  if (added.length > 0) console.log(`Chegaram depois do roteiro: ${added.join(', ')}. Se mudam uma experiência principal, acerte o roteiro.`);
+  if (releaseNeedsScript(written)) console.log(`Falta o roteiro: escreva em *Teste do release* até ${limit} testes das principais experiências (R1, R2...; ver pilot.md) e rode de novo. Os passos de cada item: harness release-test.`);
   return 0;
 }

@@ -10,6 +10,13 @@ import { section, topLevelBoxes } from './markdown.js';
 
 export const TEST_SECTION = 'Teste do release';
 export const DECISIONS_SECTION = 'Decisões do piloto';
+export const REST_SECTION = 'Itens dos planos';
+
+// Com mais itens M que o `release_tests`, o dono não recebe a lista inteira: o tech lead escreve
+// um roteiro (R1, R2...) com as principais experiências, cada uma citando os itens que cobre, e
+// o resto fica listado sem caixa, à vista, como não testado.
+const MISSING_SCRIPT = '> Falta o roteiro: ';
+const SCRIPT_KEY = /^R\d+$/;
 
 // Os cards feitos na integração que a estável ainda não tem: os arquivos de card que mudaram
 // entre as duas branches (uma chamada ao git) e que estão com `coluna: feito` na integração.
@@ -71,7 +78,7 @@ export function releaseTest(project, changedFiles) {
 
 // As duas seções do card de release, guardando o [x] do que o dono já marcou (pela chave
 // `#<card> <item>` ou, na decisão, pelo texto).
-export function renderReleaseTest({ items, decisions }, previous = '') {
+export function renderReleaseTest({ items, decisions }, previous = '', limit = Infinity) {
   const done = checkedKeys(previous);
   const box = (key) => (done.has(key) ? 'x' : ' ');
   // O que o dono escreveu no card fica: o "Falhou:" embaixo de cada item e o aceite pelo uso.
@@ -80,11 +87,21 @@ export function renderReleaseTest({ items, decisions }, previous = '') {
   const accepted = previous.split(/\r?\n/).filter((line) => line.startsWith(ACCEPTED_PREFIX));
   const lines = [`## ${TEST_SECTION}`, '', '<!-- harness release-test: os itens M que os cards mergeados pelo piloto deixaram. Marque [x] no que passou; no que falhar, escreva "Falhou: <o que aconteceu>" embaixo do item, ou diga no chat: vira um card de correção. -->', '', ...(accepted.length ? [...accepted, ''] : [])];
   if (items.length === 0) lines.push('Nenhum teste manual pendente.', '');
-  const environments = [...new Set(items.map((item) => item.environment))];
+  const script = before.filter((item) => SCRIPT_KEY.test(item.key));
+  const scripted = script.length > 0 || items.length > limit;
+  if (scripted) {
+    if (script.length === 0) lines.push(`${MISSING_SCRIPT}${items.length} itens, e o dono recebe no máximo ${limit}. O tech lead escreve aqui as principais experiências (ver pilot.md).`, '');
+    const previousLines = previous.split(/\r?\n/);
+    for (const item of script) lines.push(...previousLines.slice(item.line, item.last + 1));
+    if (script.length) lines.push('');
+  }
+  // Com roteiro, só fica com caixa o item em que o dono já mexeu (marcou ou anotou a falha).
+  const boxed = scripted ? items.filter((item) => done.has(testKey(item)) || failures.get(testKey(item))?.length > 0) : items;
+  const environments = [...new Set(boxed.map((item) => item.environment))];
   for (const environment of environments) {
     lines.push(`### ${environment}`, '');
-    for (const item of items.filter((candidate) => candidate.environment === environment)) {
-      const key = `#${item.card} ${item.key ?? item.text}`;
+    for (const item of boxed.filter((candidate) => candidate.environment === environment)) {
+      const key = testKey(item);
       const text = item.key ? item.text.replace(/\*\*([A-Z]+\d+)(:?)\*\*/, `**#${item.card} $1$2**`) : `**#${item.card}:** ${item.text}`;
       lines.push(`- [${box(key)}] ${text}`, ...item.body, ...(failures.get(key) ?? []));
     }
@@ -94,14 +111,62 @@ export function renderReleaseTest({ items, decisions }, previous = '') {
   if (decisions.length === 0) lines.push('Nenhuma decisão tomada pelo piloto.', '');
   for (const decision of decisions) lines.push(`- [${box(`#${decision.card} ${decision.text}`)}] **#${decision.card}:** ${decision.text}`);
   if (decisions.length > 0) lines.push('');
+  const rest = items.filter((item) => !boxed.includes(item));
+  if (rest.length > 0) {
+    const covered = scriptCoverage(script);
+    const untested = rest.filter((item) => !covered.has(testKey(item))).length;
+    lines.push(`## ${REST_SECTION}`, '', `Nada a marcar aqui. Dos ${rest.length} itens que os planos deixaram, o roteiro cobre ${rest.length - untested}; ${untested} vão sem teste, e o que aparecer no uso vira card de correção.`, '');
+    for (const item of rest) {
+      const by = covered.get(testKey(item));
+      lines.push(`- #${item.card} ${item.key ? item.text.replace(/\*\*/g, '') : item.text}${by ? ` (${by})` : ''}`);
+    }
+    lines.push('');
+  }
   return lines.join('\n');
 }
 
-// O card de release com as duas seções trocadas (ou acrescentadas no fim).
-export function withReleaseTest(cardText, test) {
-  const rendered = renderReleaseTest(test, cardText);
+const testKey = (item) => `#${item.card} ${item.key ?? item.text}`;
+
+// Que passo do roteiro cobre cada item: `#84 M1`, ou `#84 M1, M3` para vários do mesmo card.
+function scriptCoverage(script) {
+  const covered = new Map();
+  for (const item of script) {
+    for (const [, card, keys] of `${item.text}\n${item.details}`.matchAll(/#(\d+)((?:(?:,| e)? *[A-Z]+\d+\b)+)/g)) {
+      for (const key of keys.match(/[A-Z]+\d+/g)) if (!covered.has(`#${card} ${key}`)) covered.set(`#${card} ${key}`, item.key);
+    }
+  }
+  return covered;
+}
+
+// O que o tech lead precisa acertar no roteiro: passos demais, ou um item citado que não existe.
+export function scriptProblems(cardText, { items }, limit) {
+  const script = releaseItems(cardText).filter((item) => SCRIPT_KEY.test(item.key));
+  const problems = [];
+  if (script.length > limit) problems.push(`o roteiro tem ${script.length} testes, e o limite é ${limit} (release_tests): junte ou corte`);
+  if (new Set(script.map((item) => item.key)).size < script.length) problems.push('o roteiro repete um id (R1, R2...)');
+  const known = new Set(items.map(testKey));
+  const unknown = [...scriptCoverage(script).keys()].filter((key) => !known.has(key));
+  if (unknown.length > 0) problems.push(`o roteiro cita itens que não estão neste release: ${unknown.join(', ')}`);
+  return problems;
+}
+
+// Os itens que chegaram depois do roteiro escrito (um card mergeado com o release já aberto).
+export function newSinceScript(cardText, { items }) {
+  if (section(cardText, REST_SECTION) === null) return [];
+  const listed = new Set([...section(cardText, REST_SECTION).matchAll(/^- (#\d+ [A-Z]+\d+)\b/gm)].map((match) => match[1]));
+  const boxed = new Set(releaseItems(cardText).map((item) => item.key));
+  return items.filter((item) => item.key).map(testKey).filter((key) => !listed.has(key) && !boxed.has(key));
+}
+
+export function releaseNeedsScript(cardText) {
+  return (section(cardText, TEST_SECTION) ?? '').split(/\r?\n/).some((line) => line.startsWith(MISSING_SCRIPT)) && !releaseItems(cardText).some((item) => SCRIPT_KEY.test(item.key));
+}
+
+// O card de release com as nossas seções trocadas (ou acrescentadas no fim).
+export function withReleaseTest(cardText, test, limit) {
+  const rendered = renderReleaseTest(test, cardText, limit);
   const lines = cardText.replace(/\s+$/, '').split(/\r?\n/);
-  const isOurs = (line) => line === `## ${TEST_SECTION}` || line === `## ${DECISIONS_SECTION}`;
+  const isOurs = (line) => line === `## ${TEST_SECTION}` || line === `## ${DECISIONS_SECTION}` || line === `## ${REST_SECTION}`;
   const kept = [];
   let skipping = false;
   for (const line of lines) {
@@ -126,8 +191,10 @@ function checkedKeys(text) {
   return keys;
 }
 
-// A chave de um item: `#37 M1` no teste, `#40 <texto>` na decisão.
+// A chave de um item: `R1` no roteiro, `#37 M1` no teste, `#40 <texto>` na decisão.
 function itemKey(text) {
+  const step = /^\*\*(R\d+):?\*\*/.exec(text);
+  if (step) return step[1];
   const item = /^\*\*#(\d+) ([A-Z]+\d+):?\*\*/.exec(text);
   if (item) return `#${item[1]} ${item[2]}`;
   const other = /^\*\*#(\d+):\*\*\s*(.*)$/.exec(text);

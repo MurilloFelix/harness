@@ -42,6 +42,8 @@ const KEYS = {
   autonomy: { name: 'autonomy', fallback: 'guiado', kind: 'choice', choices: ['guiado', 'piloto'] },
   // Piloto: quantos cards feitos fora da estável abrem um release (o teste do dono não cresce sem fim).
   release_batch: { name: 'releaseBatch', fallback: 5, kind: 'count' },
+  // Piloto: quantos testes o dono recebe num release; com mais itens M, eles viram um roteiro.
+  release_tests: { name: 'releaseTests', fallback: 7, kind: 'count' },
   repos: { name: 'repos', fallback: [], kind: 'list' },
   // O board do time (Jira, Kanbanize...): só nos projetos que usam um. O nome que o quadro
   // mostra ao lado do `ticket` do card e o link dele, com `{ticket}` no lugar do id.

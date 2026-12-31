@@ -23,6 +23,7 @@ owner: <seu nome>             # quem aprova os planos e faz o merge
 # Autonomia: quanto o agente anda sem você
 autonomy: guiado              # guiado: você aprova, testa e mergeia cada card. piloto: o agente mergeia na integração o que o verificador aprovou (harness merge), e o seu teste fica para o release; precisa de integração separada da estável
 release_batch: 5              # piloto: com tantos cards feitos fora da estável, o tech lead abre o release
+release_tests: 7              # piloto: o máximo de testes que você recebe num release; com mais itens, eles viram um roteiro das principais experiências
 
 # Modelos (o tech lead passa ao chamar o subagente; vazio = o do arquivo do agente). Use o apelido: haiku,
 # sonnet, opus ou fable. Ele segue a versão atual (opus e sonnet são o 5.6 a partir do Claude Code 2.1.354)

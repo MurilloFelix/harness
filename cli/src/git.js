@@ -38,6 +38,17 @@ export function createGit(dir) {
       }
       return tips;
     },
+    // A versão publicada de uma branch: a do GitHub (origin/<branch>), porque o PR é mergeado lá
+    // e a cópia local pode ter parado num release antigo. A local só vale se já contém a remota.
+    publishedRef(branch) {
+      const remote = `refs/remotes/origin/${branch}`;
+      if (tryRun(['rev-parse', '--verify', '--quiet', remote]) === null) return branch;
+      return tryRun(['merge-base', '--is-ancestor', remote, `refs/heads/${branch}`]) === null ? remote : branch;
+    },
+    // Atualiza a cópia da branch remota; sem rede ou sem remoto, fica a que está aqui.
+    fetchBranch(branch) {
+      return tryRun(['fetch', '--quiet', 'origin', branch]) !== null;
+    },
     // Os arquivos que mudaram entre dois commits, ou null se algum deles não existe aqui.
     changedFiles(from, to) {
       const output = tryRun(['diff', '--name-only', '-z', from, to]);

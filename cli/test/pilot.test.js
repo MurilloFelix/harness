@@ -215,7 +215,23 @@ test('piloto de ponta a ponta: liberar o épico, aprovar o plano sem o dono e gr
   assert.match(release, /- \[ \] \*\*#5 M1:\*\* abrir o popup/);
   assert.match(release, /- \[ \] \*\*#5:\*\* \*\*Ordenar por data:\*\*/);
   const board = JSON.parse(harness(root, 'status', '--json', '--no-gh'));
-  assert.deepEqual(board.releaseTest, { items: 1, decisions: 1, cards: 1 });
+  assert.deepEqual(board.releaseTest, { items: 1, tests: 1, decisions: 1, cards: 1 });
+});
+
+test('teste do release: compara com a estável do GitHub, não com a cópia local parada', (t) => {
+  const { root } = pilotProject(t);
+  const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: 'pipe' });
+  const items = () => JSON.parse(harness(root, 'release-test', '--json')).items.length;
+  assert.equal(items(), 1);
+  // O release foi mergeado no GitHub (squash: outro commit, mesmo conteúdo), e a main local não andou.
+  const released = git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit-tree', 'dev^{tree}', '-p', 'main', '-m', 'release').trim();
+  git('update-ref', 'refs/remotes/origin/main', released);
+  assert.equal(items(), 0, 'o que já foi lançado não volta');
+  assert.equal(JSON.parse(harness(root, 'status', '--json', '--no-gh')).releaseTest.items, 0);
+  // A local à frente da remota (release feito aqui, sem push) vale.
+  git('update-ref', 'refs/remotes/origin/main', 'main');
+  git('update-ref', 'refs/heads/main', released);
+  assert.equal(items(), 0);
 });
 
 test('piloto: no modo guiado, nem a aprovação automática nem o merge', (t) => {

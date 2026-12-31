@@ -91,7 +91,7 @@ Para card `fatia`. A primeira linha que vale decide. "Branch" é `slice/<id>-<sl
 
 Card `correcao` não tem plano: a branch é `fix/<id>-<slug>`, e valem as linhas 1 a 4 (o `pendencias.md` fica na mesma pasta `.harness/plans/<id>-<slug>/`, se for preciso); depois, **Com você: merge** com o PR aberto (no piloto, **Com o agente**, que mergeia), e **Com o agente** no resto.
 
-Card `release` não tem branch própria: está **Com você: release** enquanto o PR da integração para a estável (título com `[<id>]`) estiver aberto, **Com o agente** em Start sem esse PR, e vira Feito quando o PR é mergeado.
+Card `release` não tem branch própria: está **Com você: release** enquanto o PR da integração para a estável (título com `[<id>]`) estiver aberto (no piloto, antes disso, **Com o agente** se falta o roteiro do teste e **Com você: testar o release** com teste aberto), **Com o agente** em Start sem esse PR, e vira Feito quando o PR é mergeado.
 
 ## Regras
 
