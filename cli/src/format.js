@@ -6,6 +6,7 @@ export const REASONS = {
   merge: 'merge',
   release: 'release',
   'teste-release': 'teste do release',
+  tela: 'tela',
 };
 
 // O quadro no formato do /board: primeiro o que está com o dono, depois o resto.

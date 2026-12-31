@@ -25,6 +25,8 @@ O dono disse: $ARGUMENTS
    |---|---|---|---|---|---|
    | 1 | ... | fatia | - | R1, R2 | ... |
 
+   **Tela nova ou redesenho** vira um card próprio, antes do card da lógica (que o põe no `depende`): `tipo: correcao`, `tags: [tela]`, feito com o dono pelo `/tela`. O dono vê o visual antes de se gastar plano com ele. Um botão ou campo numa tela que já existe não precisa disso: vai junto com a lógica.
+
    Abaixo dela: a ordem sugerida e por quê, os arquivos que mais de um card toca e a confirmação de que todo `R` está coberto. Pare e espere o dono.
 3. Ajuste o que o dono pedir, até o sim explícito.
 4. **Criar**, na integração:

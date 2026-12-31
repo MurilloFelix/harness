@@ -85,6 +85,7 @@ export const REASONS = {
   merge: 'fazer o merge',
   release: 'release',
   'teste-release': 'testar o release',
+  tela: 'ajustar a tela',
 };
 
 export function statusOf(card) {

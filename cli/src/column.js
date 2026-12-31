@@ -26,14 +26,20 @@ function columnWithoutBranch(card, openDependencies) {
   if (card.coluna === 'start' && openDependencies.length > 0) {
     return { column: 'bloqueado', detail: `espera ${openDependencies.map((id) => `#${id}`).join(', ')}` };
   }
+  if (card.coluna === 'start' && isScreen(card)) return owner('tela', { detail: 'esperando você começar' });
   return { column: card.coluna };
 }
+
+// Card de tela (correção com a tag `tela`, ver o comando /tela): o dono ajusta olhando, numa
+// sessão com ele. Até o PR, a vez é dele, e nem o /cycle nem o `harness run` pegam o card.
+const isScreen = (card) => card.tipo === 'correcao' && (card.tags ?? []).includes('tela');
 
 function columnWithBranch(card, pr, slice, openDependencies, autonomy) {
   const shared = sharedRules(pr, slice);
   if (shared) return shared;
   if (card.tipo === 'correcao') {
     if (pr?.state === 'OPEN') return autonomy === 'piloto' ? agentMerge(pr) : owner('merge', { link: pr.url });
+    if (isScreen(card)) return owner('tela', { detail: 'ajustando com você' });
     if (pr === undefined) return agent('corrigindo ou abrindo o PR', { warning: 'estado do PR não conferido (sem gh)' });
     return agent('corrigindo');
   }

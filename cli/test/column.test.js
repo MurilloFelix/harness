@@ -27,6 +27,19 @@ test('sem branch: start com dependência aberta fica bloqueado', () => {
   assert.deepEqual(result, { column: 'bloqueado', detail: 'espera #3, #4' });
 });
 
+test('card de tela: fica com o dono até o PR, e a tag só vale em correção', () => {
+  const tela = card({ tipo: 'correcao', tags: ['tela'] });
+  const column = (extra) => computeColumn({ card: tela, branch: 'fix/10-x', pr: null, slice: null, autonomy: 'piloto', ...extra });
+  assert.equal(column({ branch: null }).reason, 'tela');
+  assert.equal(column({ branch: null, openDependencies: [3] }).column, 'bloqueado');
+  assert.equal(column().reason, 'tela');
+  assert.equal(column({ pr: undefined }).reason, 'tela');
+  assert.equal(column({ pr: open }).column, 'agente', 'com o PR aberto, o piloto mergeia');
+  assert.equal(column({ pr: open, autonomy: 'guiado' }).reason, 'merge');
+  assert.equal(computeColumn({ card: card({ tags: ['tela'] }), branch: null }).column, 'start');
+  assert.equal(computeColumn({ card: { ...tela, coluna: 'ideias' }, branch: null }).column, 'ideias');
+});
+
 test('sem branch: coluna desconhecida vira ideias com aviso', () => {
   const result = computeColumn({ card: card({ coluna: 'fazendo' }), branch: null });
   assert.equal(result.column, 'ideias');

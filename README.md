@@ -28,7 +28,7 @@ cli/                 a CLI `harness` (Node, sem dependências): instala e atuali
 template/
   core/              GENÉRICO: igual em todo projeto. Atualizado com `harness update`.
     .claude/agents/  plan-author, plan-critic, slice-implementer, plan-verifier
-    .claude/commands/ /next (o que fazer agora), /epic, /breakdown, /plan-epic, /edit-epic, /vision, /board, /cycle, /adopt e /update-harness
+    .claude/commands/ /next (o que fazer agora), /epic, /breakdown, /plan-epic, /edit-epic, /vision, /tela, /board, /cycle, /adopt e /update-harness
     .github/         template de PR (fora do modo silencioso)
     .harness/guide.md     carregado em toda sessão pelo CLAUDE.md: orientar o dono, próximo passo sempre, tudo pelo chat
     .harness/workflow.md  índice curto: princípios, papéis, o quadro em resumo, o que vale sempre, definição de pronto
@@ -184,6 +184,7 @@ Você não precisa decorar nada. Em qualquer projeto com o Harness, o agente car
 | `/breakdown` | quebrar o épico refinado em cards verticais, cobrindo todos os requisitos |
 | `/plan-epic` | opcional: planejar e criticar todos os cards de um épico de uma vez, para o dono aprovar em lote e o ciclo depois só implementar; o card cuja dependência ainda não foi mergeada é planejado contra o plano dela e revalidado antes de implementar |
 | `/vision` | ver ou mudar a visão do projeto: para quem, o problema, o que é, o que não é e a ordem dos marcos. Opcional, pensada para projeto que nasce com o Harness |
+| `/tela` | mudar ou criar uma tela vendo o resultado: o agente mostra a tela rodando, você ajusta na hora, e teste, commit e PR vêm só depois do "ficou bom". Sem plano, crítica nem verificador |
 | `/board` | ver o quadro |
 | `/cycle` | o tech lead avança tudo o que está liberado e para no que é seu |
 | `/adopt` | logo depois de instalar o Harness |

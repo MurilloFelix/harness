@@ -59,6 +59,13 @@ Onde e como o verificador executa os critérios **E**: o que a IA usa como o don
 - <O que a IA não alcança aqui (fica M). Ex.: "o hardware X", "a conta real da empresa".>
 - <Se duas trilhas podem usar o ambiente ao mesmo tempo. Ex.: "um simulador só: um verificador por vez".>
 
+## Ver a tela
+
+O jeito mais rápido de ver uma mudança de tela, usado pelo `/tela`:
+
+- <Comando que sobe a tela com recarga automática e o endereço. Ex.: "`npm run dev`, em `http://localhost:5173`". Projeto sem tela: apague esta seção.>
+- <De onde vêm os dados de exemplo e como tirar o print.>
+
 ## Ambiente manual
 
 Onde e como o dono executa os critérios **M** (o que a IA não consegue ver):
