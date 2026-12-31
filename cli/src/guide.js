@@ -25,7 +25,7 @@ export const OWNER_ACTIONS = {
   emenda: (card) => `aprovar ou recusar a emenda ${card.detail}: diga "aprovo a ${card.detail} do #${card.id}" ou o que não serve`,
   teste: () => 'testar os itens M da checklist e dizer o que passou e o que falhou (ou marcar [x] no arquivo)',
   merge: () => 'revisar o PR e fazer o merge (squash) no GitHub',
-  tela: (card) => `ajustar a tela com o agente: rode /tela ${card.id} e diga o que muda; quando gostar, diga "ficou bom"`,
+  tela: (card) => `ajustar a tela com o agente: rode /ui ${card.id} e diga o que muda; quando gostar, diga "ficou bom"`,
   release: () => 'conferir o PR de release e fazer o merge (merge commit) no GitHub',
   'teste-release': (card) =>
     `testar o release: marcar [x] no *Teste do release* e nas *Decisões do piloto* do card (${card.detail ?? 'itens abertos'}) e escrever "Falhou: ..." no que falhar; depois, o merge do PR de release (merge commit) no GitHub`,

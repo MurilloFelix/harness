@@ -61,7 +61,7 @@ Onde e como o verificador executa os critérios **E**: o que a IA usa como o don
 
 ## Ver a tela
 
-O jeito mais rápido de ver uma mudança de tela, usado pelo `/tela`:
+O jeito mais rápido de ver uma mudança de tela, usado pelo `/ui`:
 
 - <Comando que sobe a tela com recarga automática e o endereço. Ex.: "`npm run dev`, em `http://localhost:5173`". Projeto sem tela: apague esta seção.>
 - <De onde vêm os dados de exemplo e como tirar o print.>

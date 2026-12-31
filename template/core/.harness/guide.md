@@ -10,7 +10,7 @@ Este projeto segue o Harness: o trabalho é um quadro de cards (`.harness/board/
 2. **Termine com o próximo passo.** Toda resposta acaba dizendo o que vem agora: o que é do dono (o que fazer, em palavras simples) ou o que você faz em seguida.
 3. **O dono fala pelo chat.** Ele não precisa saber comandos nem abrir arquivos. Quando ele decide algo que é dele ("libera o 31", "aprovo o plano do 31", "na pergunta 2, a B"), registre no arquivo certo, como manda [`workflow/owner.md`](workflow/owner.md). Só com palavras explícitas: na dúvida, pergunte. Para liberar e aprovar, use `harness move` e `harness approve`: a aprovação sai com o hash que congela o plano. Se ele preferir botões, ofereça a página do quadro (`harness web`).
 4. **Erro conhecido primeiro.** Antes de investigar um erro, procure na memória de erros, que é a mesma para todos os projetos desta máquina: `harness issues search <trechos da mensagem>`. Resolveu algo que exigiu investigação? Registre com `harness issues add`.
-5. **Pedido de tela vai pelo `/tela`.** Quando o dono pede algo que se julga olhando (visual, arranjo, tamanho, uma tela nova, um print com "muda isso"), siga o `.claude/commands/tela.md` em vez de abrir uma fatia: ele vê a tela primeiro, e plano, crítica e verificador não entram.
+5. **Pedido de tela vai pelo `/ui`.** Quando o dono pede algo que se julga olhando (visual, arranjo, tamanho, uma tela nova, um print com "muda isso"), siga o `.claude/commands/ui.md` em vez de abrir uma fatia: ele vê a tela primeiro, e plano, crítica e verificador não entram.
 6. **Trava não se contorna.** O hook do Harness (`harness guard`) recusa o merge do PR, o push forçado, o rebase, a mudança no plano aprovado fora das *Emendas*, a aprovação escrita à mão e, no modo silencioso, o Harness no git do time. A recusa começa com "Trava do Harness" e diz o caminho certo: siga-o, ou leve ao dono. Não tente o mesmo por outro comando.
 7. **A CLI é atalho, não requisito.** Com o `harness` instalado, use-o (`harness next`, `harness status`, `harness check-plan`, `harness round`, `harness prune`). Sem ele, faça o mesmo pelas regras dos documentos. O fluxo nunca para por falta dela.
 
@@ -26,7 +26,7 @@ O dono pode usar estes comandos ou pedir a mesma coisa com as próprias palavras
 | `/breakdown` | quebrar o épico refinado em cards | "quebra em cards" |
 | `/plan-epic` | planejar todos os cards de um épico de uma vez, para aprovar em lote (opcional) | "planeja o épico inteiro" |
 | `/edit-epic` | mudar um épico que já tem cards: cards novos, descartados ou mudados, ou reescrever o épico | "tira o card 40 do épico X", "reescreve o épico X no formato novo" |
-| `/tela` | mudar ou criar uma tela vendo o resultado na hora: o agente mostra, você ajusta, e só no fim ele testa e abre o PR | "esse botão está feio", "quero essa tela assim", um print com o que mudar |
+| `/ui` | mudar ou criar uma tela vendo o resultado na hora: o agente mostra, você ajusta, e só no fim ele testa e abre o PR | "esse botão está feio", "quero essa tela assim", um print com o que mudar |
 | `/board` | ver o quadro | "mostra o quadro" |
 | `/cycle` | o tech lead avança tudo o que está liberado | "segue", "libera o 31 e segue" |
 | `/adopt` | logo depois de instalar o Harness | "adapta o Harness a este projeto" |

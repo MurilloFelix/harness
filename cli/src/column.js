@@ -30,7 +30,7 @@ function columnWithoutBranch(card, openDependencies) {
   return { column: card.coluna };
 }
 
-// Card de tela (correção com a tag `tela`, ver o comando /tela): o dono ajusta olhando, numa
+// Card de tela (correção com a tag `tela`, ver o comando /ui): o dono ajusta olhando, numa
 // sessão com ele. Até o PR, a vez é dele, e nem o /cycle nem o `harness run` pegam o card.
 const isScreen = (card) => card.tipo === 'correcao' && (card.tags ?? []).includes('tela');
 
